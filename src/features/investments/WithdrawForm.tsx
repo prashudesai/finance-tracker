@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { holdingValue, withdrawalLedger } from '../../domain/holdings';
+import { addDays } from '../../domain/calendar';
+import { checksFrom, holdingValue, shiftChecks, withdrawalLedger } from '../../domain/holdings';
 import type { Holding, Valuation, Withdrawal } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatPercent, localDate } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
+import { checkWrites, InValueChoice } from './InValue';
 
 const DRAFT = 'draft';
 
@@ -17,6 +19,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
   const [amount, setAmount] = useState('');
   const [after, setAfter] = useState('');
   const [afterEdited, setAfterEdited] = useState(false);
+  const [included, setIncluded] = useState(false);
 
   const taken = Number(amount);
   const before = date >= holding.date ? holdingValue(holding, data, date) : 0;
@@ -54,6 +57,8 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
       ).entries.find((row) => row.id === DRAFT)
     : undefined;
   const invested = entry ? withdrawalLedger(holding, data, date).invested : 0;
+  // The value left after covers its own day; checks after it may not have taken it out.
+  const later = date === '' ? [] : checksFrom(holding.id, data.valuations, addDays(date, 1));
 
   return (
     <form
@@ -63,6 +68,13 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
         if (!ready) return;
         const id = crypto.randomUUID();
         const valuationId = crypto.randomUUID();
+        const lowered = included
+          ? []
+          : shiftChecks(
+              data.valuations,
+              later.map((row) => row.id),
+              -taken,
+            );
         commit([
           {
             type: 'set',
@@ -74,8 +86,14 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
             type: 'set',
             collection: 'withdrawals',
             id,
-            value: { ...withdrawal, id, valuationId },
+            value: {
+              ...withdrawal,
+              id,
+              valuationId,
+              ...(lowered.length > 0 ? { shifted: lowered.map((row) => row.id) } : {}),
+            },
           },
+          ...checkWrites(lowered),
         ]);
         onDone();
       }}
@@ -109,6 +127,16 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
           value={left}
         />
       </Field>
+      {later.length > 0 ? (
+        <div className={ui.formWide}>
+          <InValueChoice
+            checks={later}
+            included={included}
+            no="No, take it out of the value"
+            onChange={setIncluded}
+          />
+        </div>
+      ) : null}
       {error && (amount !== '' || date !== today) ? (
         <p className={`${ui.fieldError} ${ui.formWide}`} role="alert">
           {error}

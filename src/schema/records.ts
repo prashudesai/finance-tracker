@@ -231,6 +231,11 @@ export const contributionSchema = z.object({
   skipped: z.boolean().optional(),
   /** Checked against a statement. */
   confirmed: z.boolean().optional(),
+  /**
+   * Value checks dated on or after it that didn't include it, moved by its amount when it was
+   * saved. Deleting it moves them back.
+   */
+  shifted: z.array(id).max(400).optional(),
 });
 export type Contribution = z.infer<typeof contributionSchema>;
 
@@ -354,6 +359,11 @@ export const withdrawalSchema = z.object({
   amount: positiveMoney,
   /** The valuation saved with it, removed along with it. */
   valuationId: id.optional(),
+  /**
+   * Value checks dated on or after it that didn't include it, moved by its amount when it was
+   * saved. Deleting it moves them back.
+   */
+  shifted: z.array(id).max(400).optional(),
 });
 export type Withdrawal = z.infer<typeof withdrawalSchema>;
 
@@ -364,6 +374,11 @@ export const interestCreditSchema = z.object({
   financialYearStartYear: z.number().int().min(1900).max(2200),
   creditedDate: date,
   amount: money,
+  /**
+   * Value checks dated on or after it that didn't include it, moved by its amount when it was
+   * saved. Deleting it moves them back.
+   */
+  shifted: z.array(id).max(400).optional(),
 });
 export type InterestCredit = z.infer<typeof interestCreditSchema>;
 

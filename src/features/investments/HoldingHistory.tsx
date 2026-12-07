@@ -2,10 +2,12 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { financialYearLabel, financialYearRange, financialYearStart } from '../../domain/calendar';
 import {
+  checksFrom,
   epsLedger,
   holdingContributions,
   holdingPosition,
   interestCreditId,
+  shiftChecks,
   withdrawalLedger,
 } from '../../domain/holdings';
 import type { RecordWrite } from '../../data/repository';
@@ -14,11 +16,13 @@ import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, localDate, signedMoney } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
+import { checkWrites, InValueChoice } from './InValue';
 
 type View = 'contributions' | 'withdrawals' | 'interest' | 'eps';
 
 function ContributionHistory({ holdingId }: { holdingId: string }) {
   const contributions = useTracker((state) => state.data.contributions);
+  const valuations = useTracker((state) => state.data.valuations);
   const commit = useTracker((state) => state.commit);
   const rows = holdingContributions(holdingId, contributions).reverse();
   if (rows.length === 0) return <p className={ui.empty}>No contributions recorded yet.</p>;
@@ -47,6 +51,8 @@ function ContributionHistory({ holdingId }: { holdingId: string }) {
                       value: { ...row, skipped: true },
                     }
                   : { type: 'delete', collection: 'contributions', id: row.id },
+                // Checks it raised go back down.
+                ...checkWrites(shiftChecks(valuations, row.shifted, -row.amount)),
               ])
             }
             type="button"
@@ -90,6 +96,10 @@ function WithdrawalHistory({ holding }: { holding: Holding }) {
               ) {
                 writes.push({ type: 'delete', collection: 'valuations', id: saved.valuationId });
               }
+              // Checks it lowered go back up.
+              writes.push(
+                ...checkWrites(shiftChecks(data.valuations, saved?.shifted, saved?.amount ?? 0)),
+              );
               commit(writes);
             }}
             type="button"
@@ -112,6 +122,9 @@ function InterestCredits({ holding }: { holding: Holding }) {
   const [year, setYear] = useState(String(lastYear));
   const [date, setDate] = useState(financialYearRange(lastYear).end);
   const [amount, setAmount] = useState('');
+  const [included, setIncluded] = useState(false);
+  const valuations = useTracker((state) => state.data.valuations);
+  const checks = date === '' ? [] : checksFrom(holding.id, valuations, date);
   const rows = credits
     .filter((row) => row.holdingId === holding.id)
     .sort((a, b) => b.financialYearStartYear - a.financialYearStartYear);
@@ -130,6 +143,13 @@ function InterestCredits({ holding }: { holding: Holding }) {
             return;
           }
           const id = interestCreditId(holding.id, parsedYear);
+          const raised = included
+            ? []
+            : shiftChecks(
+                valuations,
+                checks.map((row) => row.id),
+                Number(amount),
+              );
           commit([
             {
               type: 'set',
@@ -141,8 +161,10 @@ function InterestCredits({ holding }: { holding: Holding }) {
                 financialYearStartYear: parsedYear,
                 creditedDate: date,
                 amount: Number(amount),
+                ...(raised.length > 0 ? { shifted: raised.map((row) => row.id) } : {}),
               },
             },
+            ...checkWrites(raised),
           ]);
           setAmount('');
         }}
@@ -162,6 +184,12 @@ function InterestCredits({ holding }: { holding: Holding }) {
             value={amount}
           />
         </Field>
+        <InValueChoice
+          checks={checks}
+          included={included}
+          no="No, add it to the value"
+          onChange={setIncluded}
+        />
         <div className={ui.formActions}>
           <button className={ui.button} disabled={!valid} type="submit">
             Save interest credit
@@ -183,7 +211,11 @@ function InterestCredits({ holding }: { holding: Holding }) {
                 aria-label={`Delete interest for ${financialYearLabel(row.financialYearStartYear)}`}
                 className={ui.smallIcon}
                 onClick={() =>
-                  commit([{ type: 'delete', collection: 'interestCredits', id: row.id }])
+                  commit([
+                    { type: 'delete', collection: 'interestCredits', id: row.id },
+                    // Checks it raised go back down.
+                    ...checkWrites(shiftChecks(valuations, row.shifted, -row.amount)),
+                  ])
                 }
                 type="button"
                 data-tip="Delete"

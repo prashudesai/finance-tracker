@@ -4,13 +4,12 @@ import type { CategoryRow, PositionRow } from '../../domain/analytics';
 import type { RecordWrite } from '../../data/repository';
 import {
   averageMonthlyPayout,
-  latestValuation,
+  checksFrom,
   returnMeasure,
-  valuationsWithAdded,
+  shiftChecks,
   valueHistory,
 } from '../../domain/holdings';
 import { useSettings, useTracker } from '../../store/tracker';
-import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, formatPercent, localDate, signedMoney } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
@@ -20,6 +19,7 @@ import { CategoryDetail } from './CategoryDetail';
 import styles from './CategoryDetail.module.css';
 import { HoldingForm } from './HoldingForm';
 import { HoldingHistory } from './HoldingHistory';
+import { checkWrites, InValueChoice } from './InValue';
 import { counted, receivedWrites, singular } from './payouts';
 import { IRREGULAR, type Holding } from '../../schema/records';
 import { WithdrawForm } from './WithdrawForm';
@@ -165,7 +165,8 @@ function AmountForm({
 
 /**
  * Adds money to a holding. When a value was checked on or after the date, it asks whether the
- * money is already in that value; if not, the value is raised with it.
+ * money is already in that value; if not, those checks are raised with it, and the entry
+ * remembers them so deleting it lowers them again.
  */
 function ContributionForm({ holding, onDone }: { holding: Holding; onDone: () => void }) {
   const data = useTracker((state) => state.data);
@@ -175,26 +176,32 @@ function ContributionForm({ holding, onDone }: { holding: Holding; onDone: () =>
   const [included, setIncluded] = useState(false);
   const value = Number(amount);
   const valid = amount !== '' && Number.isFinite(value) && value > 0 && date !== '';
-  const checked = latestValuation(holding.id, data.valuations);
-  const overlaps = checked !== null && date !== '' && checked.date >= date;
+  const checks = date === '' ? [] : checksFrom(holding.id, data.valuations, date);
 
   const save = () => {
     const id = crypto.randomUUID();
-    const raised =
-      overlaps && !included ? valuationsWithAdded(holding.id, data.valuations, date, value) : [];
+    const raised = included
+      ? []
+      : shiftChecks(
+          data.valuations,
+          checks.map((row) => row.id),
+          value,
+        );
     commit([
       {
         type: 'set',
         collection: 'contributions',
         id,
-        value: { id, holdingId: holding.id, date, amount: value, automatic: false },
+        value: {
+          id,
+          holdingId: holding.id,
+          date,
+          amount: value,
+          automatic: false,
+          ...(raised.length > 0 ? { shifted: raised.map((row) => row.id) } : {}),
+        },
       },
-      ...raised.map((row): RecordWrite => ({
-        type: 'set',
-        collection: 'valuations',
-        id: row.id,
-        value: row,
-      })),
+      ...checkWrites(raised),
     ]);
     onDone();
   };
@@ -223,17 +230,12 @@ function ContributionForm({ holding, onDone }: { holding: Holding; onDone: () =>
           value={amount}
         />
       </Field>
-      {overlaps && checked ? (
-        <Choices
-          label={`Is it already in the value of ${formatMoney(checked.value)} checked on ${formatDay(checked.date)}?`}
-          onChange={(answer) => setIncluded(answer === 'yes')}
-          options={[
-            { value: 'no', label: 'No, add it to the value' },
-            { value: 'yes', label: 'Yes, it’s already in it' },
-          ]}
-          value={included ? 'yes' : 'no'}
-        />
-      ) : null}
+      <InValueChoice
+        checks={checks}
+        included={included}
+        no="No, add it to the value"
+        onChange={setIncluded}
+      />
       <div className={ui.formActions}>
         <button className={ui.button} disabled={!valid} type="submit">
           Save contribution

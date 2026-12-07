@@ -1188,6 +1188,63 @@ test('money added on the day a value was checked raises the value too, unless al
   fireEvent.click(screen.getByRole('button', { name: 'Save contribution', hidden: true }));
   expect((await screen.findAllByText('₹8,00,000')).length).toBeGreaterThan(0);
   expect(screen.getAllByText('₹7,50,000').length).toBeGreaterThan(0);
+
+  // Deleting it takes it out of the value again.
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Contribution history of Index fund', hidden: true }),
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: /^Remove contribution of/, hidden: true }),
+  );
+  await waitFor(() => expect(screen.queryAllByText('₹8,00,000')).toHaveLength(0));
+  expect(screen.getAllByText('₹1,50,000').length).toBeGreaterThan(0);
+});
+
+test('a back-dated withdrawal takes money out of a later value check', async () => {
+  // Worth 1,50,000 with 1,00,000 invested, checked today.
+  const today = localDate();
+  renderApp('/', {
+    holdings: [fund],
+    valuations: [{ id: 'v', holdingId: 'h', date: today, value: 150_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true }],
+  });
+  fireEvent.click(await screen.findByRole('link', { name: /Mutual Funds/ }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Withdraw from Index fund', hidden: true }),
+  );
+  fireEvent.change(await screen.findByLabelText('Date'), { target: { value: '2025-01-01' } });
+  fireEvent.change(screen.getByLabelText('Amount withdrawn (₹)'), { target: { value: '50000' } });
+  expect(screen.getByText(/Is it already in the value of ₹1,50,000/)).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Save withdrawal', hidden: true }));
+  await waitFor(() => expect(screen.queryAllByText('₹1,50,000')).toHaveLength(0));
+  expect(screen.getAllByText('₹1,00,000').length).toBeGreaterThan(0);
+});
+
+test('interest credited before a value check adds to it, and deleting it takes it off', async () => {
+  const today = localDate();
+  const ppf: Holding = { ...fund, kind: 'ppf', type: 'PPF', name: 'PPF Account' };
+  renderApp('/investments', {
+    holdings: [ppf],
+    valuations: [{ id: 'v', holdingId: 'h', date: today, value: 150_000 }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: /^PPF Accounts/, hidden: true }));
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Contribution history of PPF Account',
+      hidden: true,
+    }),
+  );
+  fireEvent.change(await screen.findByLabelText('History type'), {
+    target: { value: 'interest' },
+  });
+  fireEvent.change(screen.getByLabelText('Interest credited (₹)'), { target: { value: '10000' } });
+  expect(screen.getByText(/Is it already in the value of ₹1,50,000/)).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Save interest credit', hidden: true }));
+  expect((await screen.findAllByText('₹1,60,000')).length).toBeGreaterThan(0);
+  fireEvent.click(
+    await screen.findByRole('button', { name: /^Delete interest for/, hidden: true }),
+  );
+  await waitFor(() => expect(screen.queryAllByText('₹1,60,000')).toHaveLength(0));
 });
 
 test('analytics offers the family split and details', async () => {

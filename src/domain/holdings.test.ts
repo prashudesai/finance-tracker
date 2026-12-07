@@ -2,13 +2,14 @@ import { describe, expect, test } from 'vitest';
 import type { Holding } from '../schema/records';
 import {
   averageMonthlyPayout,
+  checksFrom,
   duePayouts,
   groupRate,
   holdingPosition,
-  valuationsWithAdded,
   maturingHoldings,
   payoutAmountOn,
   returnMeasure,
+  shiftChecks,
   suggestedPayout,
   valueHistory,
 } from './holdings';
@@ -40,20 +41,25 @@ const fund: Holding = {
   autoContribute: false,
 };
 
-describe('money added after a value check', () => {
+describe('entries dated on or before a value check', () => {
   const valuations = [
     { id: 'v1', holdingId: 'f', date: '2026-11-02', value: 7_748_000 },
     { id: 'v2', holdingId: 'f', date: '2026-12-07', value: 7_748_000 },
     { id: 'x', holdingId: 'other', date: '2026-12-07', value: 1 },
   ];
 
-  test('on the same day as a check, it counts as invested but not in the value until raised', () => {
+  test('money added on a check’s day counts as invested, and in the value once the check is raised', () => {
     const contributions = [
       { id: 'c', holdingId: 'f', date: '2026-12-07', amount: 650_000, automatic: false },
     ];
     const before = holdingPosition(fund, { contributions, valuations }, '2026-12-07');
     expect(before.current).toBe(7_748_000);
-    const raised = valuationsWithAdded('f', valuations, '2026-12-07', 650_000);
+    const checks = checksFrom('f', valuations, '2026-12-07');
+    const raised = shiftChecks(
+      valuations,
+      checks.map((row) => row.id),
+      650_000,
+    );
     expect(raised).toEqual([{ id: 'v2', holdingId: 'f', date: '2026-12-07', value: 8_398_000 }]);
     const after = holdingPosition(
       fund,
@@ -64,14 +70,21 @@ describe('money added after a value check', () => {
     expect(after.invested).toBe(651_000);
   });
 
-  test('every check on or after its date is raised, earlier ones and other holdings are not', () => {
-    expect(
-      valuationsWithAdded('f', valuations, '2026-11-02', 100).map((row) => [row.id, row.value]),
-    ).toEqual([
+  test('checks on or after a date, other holdings’ and the entry’s own left out', () => {
+    expect(checksFrom('f', valuations, '2026-11-02').map((row) => row.id)).toEqual(['v1', 'v2']);
+    expect(checksFrom('f', valuations, '2026-11-02', 'v1').map((row) => row.id)).toEqual(['v2']);
+    expect(checksFrom('f', valuations, '2026-12-08')).toEqual([]);
+  });
+
+  test('moving back restores the checks that still exist, never below zero', () => {
+    const raised = shiftChecks(valuations, ['v1', 'v2', 'gone'], 100);
+    expect(raised.map((row) => [row.id, row.value])).toEqual([
       ['v1', 7_748_100],
       ['v2', 7_748_100],
     ]);
-    expect(valuationsWithAdded('f', valuations, '2026-12-08', 100)).toEqual([]);
+    expect(shiftChecks(raised, ['v2'], -100)).toEqual([valuations[1]]);
+    expect(shiftChecks(valuations, ['v1'], -9_000_000)[0]?.value).toBe(0);
+    expect(shiftChecks(valuations, undefined, 100)).toEqual([]);
   });
 });
 

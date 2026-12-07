@@ -102,19 +102,35 @@ export function latestValuation(holdingId: string, valuations: Valuation[], asOf
 }
 
 /**
- * Money put in on `date` counts in the value only from the day after any value check on or
- * after it, since that check may already include it. When it doesn't, those checks are raised
- * by the amount so the value goes up with it: this returns them, raised.
+ * Value checks dated on or after `date`. An entry on `date` (money added or taken out,
+ * interest credited) changes the value only after the last of these, since each may already
+ * include it. `exceptId` leaves out a check saved with the entry itself.
  */
-export function valuationsWithAdded(
+export function checksFrom(
   holdingId: string,
   valuations: Valuation[],
   date: string,
-  amount: number,
+  exceptId?: string,
 ): Valuation[] {
-  return rowsOfHolding(holdingId, valuations)
-    .filter((row) => row.date >= date)
-    .map((row) => ({ ...row, value: roundMoney(row.value + amount) }));
+  return rowsOfHolding(holdingId, valuations).filter(
+    (row) => row.date >= date && row.id !== exceptId,
+  );
+}
+
+/**
+ * The checks named in `ids`, those that still exist, each moved by `delta`: to raise checks
+ * that didn't include an entry, or to move them back when the entry goes. Never below zero.
+ */
+export function shiftChecks(
+  valuations: Valuation[],
+  ids: readonly string[] | undefined,
+  delta: number,
+): Valuation[] {
+  if (!ids?.length || delta === 0) return [];
+  const wanted = new Set(ids);
+  return valuations
+    .filter((row) => wanted.has(row.id))
+    .map((row) => ({ ...row, value: Math.max(0, roundMoney(row.value + delta)) }));
 }
 
 export interface HoldingPosition {
