@@ -101,6 +101,22 @@ export function latestValuation(holdingId: string, valuations: Valuation[], asOf
   }, null);
 }
 
+/**
+ * Money put in on `date` counts in the value only from the day after any value check on or
+ * after it, since that check may already include it. When it doesn't, those checks are raised
+ * by the amount so the value goes up with it: this returns them, raised.
+ */
+export function valuationsWithAdded(
+  holdingId: string,
+  valuations: Valuation[],
+  date: string,
+  amount: number,
+): Valuation[] {
+  return rowsOfHolding(holdingId, valuations)
+    .filter((row) => row.date >= date)
+    .map((row) => ({ ...row, value: roundMoney(row.value + amount) }));
+}
+
 export interface HoldingPosition {
   /** Still invested, after the cost of anything withdrawn. */
   invested: number;

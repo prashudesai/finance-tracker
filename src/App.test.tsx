@@ -1171,6 +1171,25 @@ test('a withdrawal books profit, and deleting it puts the holding back', async (
   expect(screen.getAllByText('₹1,50,000').length).toBeGreaterThan(0);
 });
 
+test('money added on the day a value was checked raises the value too, unless already in it', async () => {
+  // Worth 1,50,000 with 1,00,000 invested, checked today.
+  const today = localDate();
+  renderApp('/', {
+    holdings: [fund],
+    valuations: [{ id: 'v', holdingId: 'h', date: today, value: 150_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true }],
+  });
+  fireEvent.click(await screen.findByRole('link', { name: /Mutual Funds/ }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Add contribution to Index fund', hidden: true }),
+  );
+  fireEvent.change(await screen.findByLabelText('Amount (₹)'), { target: { value: '650000' } });
+  expect(screen.getByText(/Is it already in the value of ₹1,50,000/)).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Save contribution', hidden: true }));
+  expect((await screen.findAllByText('₹8,00,000')).length).toBeGreaterThan(0);
+  expect(screen.getAllByText('₹7,50,000').length).toBeGreaterThan(0);
+});
+
 test('analytics offers the family split and details', async () => {
   renderApp('/analytics', { holdings: [fund, { ...fund, id: 'b', member: 'B', name: 'Other' }] });
   fireEvent.change(await screen.findByLabelText('Returns view'), { target: { value: 'family' } });

@@ -2,8 +2,15 @@ import { ArrowDownToLine, History, Landmark, Pencil, Plus, RefreshCw, Trash2 } f
 import { useState } from 'react';
 import type { CategoryRow, PositionRow } from '../../domain/analytics';
 import type { RecordWrite } from '../../data/repository';
-import { averageMonthlyPayout, returnMeasure, valueHistory } from '../../domain/holdings';
+import {
+  averageMonthlyPayout,
+  latestValuation,
+  returnMeasure,
+  valuationsWithAdded,
+  valueHistory,
+} from '../../domain/holdings';
 import { useSettings, useTracker } from '../../store/tracker';
+import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, formatPercent, localDate, signedMoney } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
@@ -150,6 +157,86 @@ function AmountForm({
       <div className={ui.formActions}>
         <button className={ui.button} disabled={!valid} type="submit">
           {button}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Adds money to a holding. When a value was checked on or after the date, it asks whether the
+ * money is already in that value; if not, the value is raised with it.
+ */
+function ContributionForm({ holding, onDone }: { holding: Holding; onDone: () => void }) {
+  const data = useTracker((state) => state.data);
+  const commit = useTracker((state) => state.commit);
+  const [date, setDate] = useState(localDate());
+  const [amount, setAmount] = useState('');
+  const [included, setIncluded] = useState(false);
+  const value = Number(amount);
+  const valid = amount !== '' && Number.isFinite(value) && value > 0 && date !== '';
+  const checked = latestValuation(holding.id, data.valuations);
+  const overlaps = checked !== null && date !== '' && checked.date >= date;
+
+  const save = () => {
+    const id = crypto.randomUUID();
+    const raised =
+      overlaps && !included ? valuationsWithAdded(holding.id, data.valuations, date, value) : [];
+    commit([
+      {
+        type: 'set',
+        collection: 'contributions',
+        id,
+        value: { id, holdingId: holding.id, date, amount: value, automatic: false },
+      },
+      ...raised.map((row): RecordWrite => ({
+        type: 'set',
+        collection: 'valuations',
+        id: row.id,
+        value: row,
+      })),
+    ]);
+    onDone();
+  };
+
+  return (
+    <form
+      className={ui.form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid) save();
+      }}
+    >
+      <Field label="Date">
+        <input
+          max={localDate()}
+          onChange={(event) => setDate(event.target.value)}
+          type="date"
+          value={date}
+        />
+      </Field>
+      <Field label="Amount (₹)">
+        <input
+          inputMode="decimal"
+          onChange={(event) => setAmount(event.target.value)}
+          type="number"
+          value={amount}
+        />
+      </Field>
+      {overlaps && checked ? (
+        <Choices
+          label={`Is it already in the value of ${formatMoney(checked.value)} checked on ${formatDay(checked.date)}?`}
+          onChange={(answer) => setIncluded(answer === 'yes')}
+          options={[
+            { value: 'no', label: 'No, add it to the value' },
+            { value: 'yes', label: 'Yes, it’s already in it' },
+          ]}
+          value={included ? 'yes' : 'no'}
+        />
+      ) : null}
+      <div className={ui.formActions}>
+        <button className={ui.button} disabled={!valid} type="submit">
+          Save contribution
         </button>
       </div>
     </form>
@@ -413,22 +500,7 @@ function HoldingCard({
       ) : null}
       {action === 'contribution' ? (
         <Modal onClose={close} title={`Add to ${holding.name}`}>
-          <AmountForm
-            button="Save contribution"
-            label="Amount (₹)"
-            onSave={(date, amount) => {
-              const id = crypto.randomUUID();
-              commit([
-                {
-                  type: 'set',
-                  collection: 'contributions',
-                  id,
-                  value: { id, holdingId: holding.id, date, amount, automatic: false },
-                },
-              ]);
-              close();
-            }}
-          />
+          <ContributionForm holding={holding} onDone={close} />
         </Modal>
       ) : null}
       {action === 'payout' ? (

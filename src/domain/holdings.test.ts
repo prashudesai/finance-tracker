@@ -5,6 +5,7 @@ import {
   duePayouts,
   groupRate,
   holdingPosition,
+  valuationsWithAdded,
   maturingHoldings,
   payoutAmountOn,
   returnMeasure,
@@ -38,6 +39,41 @@ const fund: Holding = {
   monthly: 0,
   autoContribute: false,
 };
+
+describe('money added after a value check', () => {
+  const valuations = [
+    { id: 'v1', holdingId: 'f', date: '2026-11-02', value: 7_748_000 },
+    { id: 'v2', holdingId: 'f', date: '2026-12-07', value: 7_748_000 },
+    { id: 'x', holdingId: 'other', date: '2026-12-07', value: 1 },
+  ];
+
+  test('on the same day as a check, it counts as invested but not in the value until raised', () => {
+    const contributions = [
+      { id: 'c', holdingId: 'f', date: '2026-12-07', amount: 650_000, automatic: false },
+    ];
+    const before = holdingPosition(fund, { contributions, valuations }, '2026-12-07');
+    expect(before.current).toBe(7_748_000);
+    const raised = valuationsWithAdded('f', valuations, '2026-12-07', 650_000);
+    expect(raised).toEqual([{ id: 'v2', holdingId: 'f', date: '2026-12-07', value: 8_398_000 }]);
+    const after = holdingPosition(
+      fund,
+      { contributions, valuations: [...valuations.slice(0, 1), ...raised] },
+      '2026-12-07',
+    );
+    expect(after.current).toBe(8_398_000);
+    expect(after.invested).toBe(651_000);
+  });
+
+  test('every check on or after its date is raised, earlier ones and other holdings are not', () => {
+    expect(
+      valuationsWithAdded('f', valuations, '2026-11-02', 100).map((row) => [row.id, row.value]),
+    ).toEqual([
+      ['v1', 7_748_100],
+      ['v2', 7_748_100],
+    ]);
+    expect(valuationsWithAdded('f', valuations, '2026-12-08', 100)).toEqual([]);
+  });
+});
 
 describe('value over time', () => {
   test('each month-end value and invested amount, from the first holding’s start', () => {
