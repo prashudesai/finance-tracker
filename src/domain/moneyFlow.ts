@@ -24,12 +24,17 @@ const CATEGORIES = 5;
 /**
  * A month's money from where it came to where it went, for the Cash flow chart. It uses the
  * same figures as the month's summary: recorded spending without loan repayments, the
- * unrecorded house expense, repayments, what was invested from income, and what's left.
+ * unrecorded house expense, repayments, what was invested from income, and what's left,
+ * with anything taken out of investments coming in beside income.
  */
 export function moneyFlow(
   data: Pick<TrackerData, 'income' | 'expenses' | 'loans'>,
   month: string,
-  { unrecorded, invested }: { unrecorded: number; invested: number },
+  {
+    unrecorded,
+    invested,
+    returned = 0,
+  }: { unrecorded: number; invested: number; returned?: number },
 ): MoneyFlow {
   const inMonth = (row: { date: string }) => row.date.startsWith(month);
   const income = data.income.filter(inMonth);
@@ -53,13 +58,17 @@ export function moneyFlow(
   const spending = expenses.filter((row) => !isRepayment(row, data.loans));
   const spent = spending.reduce((sum, row) => sum + row.amount, 0);
 
-  const totalIn = income.reduce((sum, row) => sum + row.amount, 0);
+  // Money taken out of investments comes in beside income, without being income.
+  const totalIn = income.reduce((sum, row) => sum + row.amount, 0) + returned;
   const totalOut = spent + unrecorded + repaid + invested;
   const left = totalIn - totalOut;
 
   const sources = [...bySource.values()]
     .map((node) => ({ ...node, amount: roundMoney(node.amount) }))
     .sort((a, b) => b.amount - a.amount);
+  if (returned > 0) {
+    sources.push({ key: 'in-investments', label: 'Withdrawals', amount: roundMoney(returned) });
+  }
   if (left < 0) {
     sources.push({ key: 'in-bank', label: 'From bank balance', amount: roundMoney(-left) });
   }

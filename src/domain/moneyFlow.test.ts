@@ -74,6 +74,20 @@ describe('where a month’s money went', () => {
     expect(flow.outcomes.map((row) => row.key)).toEqual(['spent']);
   });
 
+  test('money taken out of investments comes in beside income and adds to what’s left', () => {
+    const flow = moneyFlow(
+      { loans: [], income: [income('Alex', 'Salary', 50_000)], expenses: [spend('Rent', 70_000)] },
+      '2026-10',
+      { unrecorded: 0, invested: 0, returned: 1_00_000 },
+    );
+    expect(flow.sources.map((row) => [row.key, row.amount])).toEqual([
+      ['in-Salary|', 50_000],
+      ['in-investments', 1_00_000],
+    ]);
+    expect(flow.total).toBe(1_50_000);
+    expect(flow.outcomes.find((row) => row.key === 'left')?.amount).toBe(80_000);
+  });
+
   test('one earner shows sources alone, and small categories fold into Other', () => {
     const flow = moneyFlow(
       {

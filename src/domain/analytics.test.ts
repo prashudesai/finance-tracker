@@ -3,6 +3,7 @@ import { emptyTrackerData, type TrackerData } from '../data/repository';
 import { holdingPosition } from './holdings';
 import { defaultSettings, type Holding } from '../schema/records';
 import {
+  withdrawnToBank,
   lastChecked,
   attentionItems,
   backupStatus,
@@ -329,6 +330,24 @@ describe('house expense from the bank balances', () => {
       { month: '2026-11', startBalance: 75_000 },
     ],
     ...extra,
+  });
+
+  test('money taken out of investments counts at the bank, but not as income', () => {
+    // 3,00,000 back from the fund: the bank should hold 3,90,000, and holds 3,80,000.
+    const withdrawn = october({
+      withdrawals: [{ id: 'w', holdingId: 'fund', date: '2026-10-20', amount: 3_00_000 }],
+      monthlyBalances: [
+        { month: '2026-10', startBalance: 50_000 },
+        { month: '2026-11', startBalance: 3_80_000 },
+      ],
+    });
+    expect(withdrawnToBank(withdrawn).get('2026-10')).toBe(3_00_000);
+    expect(closeMonth(withdrawn, '2026-10')).toMatchObject({
+      income: 1_00_000,
+      available: 3_90_000,
+      unrecorded: 10_000,
+    });
+    expect(monthCloser(withdrawn)('2026-10').unrecorded).toBe(10_000);
   });
 
   test('is what the closing balance falls short of, after investing from income', () => {

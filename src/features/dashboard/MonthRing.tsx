@@ -18,6 +18,7 @@ export function MonthRing({
   spent,
   repaid,
   invested,
+  returned = 0,
   spentChange,
 }: {
   month: string;
@@ -25,10 +26,12 @@ export function MonthRing({
   spent: number;
   repaid: number;
   invested: number;
+  /** Taken out of investments into the bank: money back, not income. */
+  returned?: number;
   spentChange: FigureChange | null;
 }) {
-  const left = income - spent - repaid - invested;
-  const whole = Math.max(income, spent + repaid + invested, 1);
+  const left = income + returned - spent - repaid - invested;
+  const whole = Math.max(income + returned, spent + repaid + invested, 1);
   const parts = [
     { key: 'spent', amount: spent, color: 'var(--series-expense)' },
     { key: 'emis', amount: repaid, color: 'var(--loss)' },
@@ -47,6 +50,9 @@ export function MonthRing({
     { label: 'Spent', value: spent, color: 'var(--series-expense)', change: true },
     { label: 'Loan EMIs', value: repaid, color: 'var(--loss)' },
     { label: 'Invested', value: invested, color: 'var(--scenario-base)' },
+    ...(returned > 0
+      ? [{ label: 'From investments', value: returned, color: 'var(--accent)' }]
+      : []),
   ];
 
   return (

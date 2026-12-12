@@ -199,6 +199,13 @@
 }
 
 /* With the flow chart: a short key under the bar, and a link that opens the chart. */
+.returned {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

@@ -4,6 +4,7 @@ import {
   houseExpenseToSave,
   savedHouseExpenseId,
   investedFromIncome,
+  withdrawnToBank,
   holdingLabel,
   isMonthEnd,
   monthReviewStatus,
@@ -33,6 +34,7 @@ export function MonthReview({
   const [settingBalance, setSettingBalance] = useState(false);
   const close = closeMonth(data, month);
   const invested = investedFromIncome(data).get(month) ?? 0;
+  const returned = withdrawnToBank(data).get(month) ?? 0;
   // Reviewing saves the house expense as an entry, or brings a saved one up to date.
   const toSave = houseExpenseToSave(data, month);
   const saved = data.expenses.find((row) => row.id === savedHouseExpenseId(month));
@@ -80,6 +82,7 @@ export function MonthReview({
             ['Income', close.income],
             ['Recorded expenses', close.expenses],
             ['Invested from income', invested],
+            ...(returned > 0 ? [['From investments', returned] as const] : []),
             ['Closing balance', close.closing],
             ['Unrecorded house expense', close.unrecorded],
           ].map(([label, value]) => (

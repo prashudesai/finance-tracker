@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import {
   investedFromIncome,
+  withdrawnToBank,
   isAnyHouseExpense,
   isMonthEnd,
   monthsToReview,
@@ -20,6 +21,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { scrollToSection } from '../../ui/scroll';
 import { useIsPhone } from '../../ui/useIsPhone';
 import ui from '../../ui/ui.module.css';
+import { FromInvestments } from './FromInvestments';
 import styles from './CashFlowPage.module.css';
 import { Commitments } from './Commitments';
 import { MonthFlow } from './MonthFlow';
@@ -201,6 +203,8 @@ export function CashFlowPage() {
   const recordedSpending = recorded.expenses - repaid;
   // Paid into investments from the bank this month; PF and NPS come out of salary first.
   const invested = investedFromIncome(data).get(month) ?? 0;
+  // Taken out of investments into the bank: money back, not income.
+  const returned = withdrawnToBank(data).get(month) ?? 0;
   // The expense list's total adds up the entries it shows.
   const listed = monthTotals(data).get(month)?.expenses ?? 0;
   const loanType = (id: string | undefined) => data.loans.find((loan) => loan.id === id)?.type;
@@ -265,12 +269,13 @@ export function CashFlowPage() {
               balanceNote={<BalanceNote />}
               bare
               collapsed={!open}
-              flow={moneyFlow(data, month, { unrecorded, invested })}
+              flow={moneyFlow(data, month, { unrecorded, invested, returned })}
               month={month}
             />
           )}
           income={totals.income}
           invested={invested}
+          returned={returned}
           month={month}
           onMonth={setMonth}
           repaid={repaid}
@@ -369,6 +374,7 @@ export function CashFlowPage() {
               ) : undefined
             }
             total={formatMoney(totals.income)}
+            footer={<FromInvestments data={data} month={month} />}
           />
         ) : null}
         {!phone || history === 'expense' ? (

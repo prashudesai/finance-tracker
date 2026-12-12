@@ -218,6 +218,31 @@ export function investedFromIncome(data: TrackerData) {
   return totals;
 }
 
+/**
+ * Money taken out of investments each month, keyed by YYYY-MM: it lands in the bank, so the
+ * month's balance check counts it, but it isn't income, being money already had. Only from
+ * when tracking began, like what was invested.
+ */
+export function withdrawnToBank(data: TrackerData) {
+  const ids = new Set(data.holdings.map((row) => row.id));
+  const since = trackingStart(data);
+  const totals = new Map<string, number>();
+  if (since === null) return totals;
+  for (const row of data.withdrawals) {
+    const month = row.date.slice(0, 7);
+    if (!ids.has(row.holdingId) || month < since) continue;
+    totals.set(month, roundMoney((totals.get(month) ?? 0) + row.amount));
+  }
+  return totals;
+}
+
+/** What left the bank for investments in a month, less what came back from them. */
+const netInvested = (
+  invested: Map<string, number>,
+  withdrawn: Map<string, number>,
+  month: string,
+) => (invested.get(month) ?? 0) - (withdrawn.get(month) ?? 0);
+
 function contributionsOf(data: TrackerData, match: (holding: Holding) => boolean) {
   const ids = new Set(data.holdings.filter(match).map((holding) => holding.id));
   return activeContributions(data).filter((row) => ids.has(row.holdingId));
@@ -255,12 +280,16 @@ const forClosing = (data: TrackerData): TrackerData =>
 
 /**
  * A month's close: what the bank balance should be after income, recorded expenses and
- * everything invested from income, PMS included. What's missing at the closing balance is
- * house expense, spending that was never recorded.
+ * everything invested from income, PMS included, plus anything taken out of investments.
+ * What's missing at the closing balance is house expense, spending that was never recorded.
  */
 export const closeMonth = (data: TrackerData, month: string) => {
   const records = forClosing(data);
-  return monthClose(records, month, investedFromIncome(records).get(month) ?? 0);
+  return monthClose(
+    records,
+    month,
+    netInvested(investedFromIncome(records), withdrawnToBank(records), month),
+  );
 };
 
 /** Each month's figures from one pass over the records, for work across many months. */
@@ -269,7 +298,8 @@ export function monthCloser(data: TrackerData): (month: string) => MonthClose {
   const totals = monthTotals(records);
   const balances = balancesByMonth(records);
   const invested = investedFromIncome(records);
-  return (month) => closeFrom(totals, balances, month, invested.get(month) ?? 0);
+  const withdrawn = withdrawnToBank(records);
+  return (month) => closeFrom(totals, balances, month, netInvested(invested, withdrawn, month));
 }
 
 /**

@@ -42,6 +42,7 @@ export function HistoryTable<Row extends { id: string }>({
   onDelete,
   openId = null,
   item,
+  footer,
 }: {
   title: string;
   action?: ReactNode;
@@ -58,6 +59,8 @@ export function HistoryTable<Row extends { id: string }>({
   openId?: string | null;
   /** On phones, records show as a list grouped by day instead of a table. */
   item?: (row: Row) => DayItem;
+  /** Shown under the records, such as related money that isn't one of them. */
+  footer?: ReactNode;
 }) {
   const phone = useIsPhone();
   const [page, setPage] = useState(0);
@@ -231,6 +234,7 @@ export function HistoryTable<Row extends { id: string }>({
           </div>
         </Modal>
       ) : null}
+      {footer}
     </section>
   );
 }

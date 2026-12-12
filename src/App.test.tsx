@@ -1247,6 +1247,19 @@ test('interest credited before a value check adds to it, and deleting it takes i
   await waitFor(() => expect(screen.queryAllByText('₹1,60,000')).toHaveLength(0));
 });
 
+test('a withdrawal shows under income history, apart from income', async () => {
+  const day = `${localDate().slice(0, 7)}-01`;
+  renderApp('/cash-flow', {
+    holdings: [fund],
+    income: [{ id: 'i', date: day, member: 'A', source: 'Salary', amount: 1_00_000 }],
+    withdrawals: [{ id: 'w', holdingId: 'h', date: day, amount: 3_00_000 }],
+  });
+  const group = await screen.findByRole('group', { name: 'From investments', hidden: true });
+  expect(within(group).getAllByText(formatMoney(3_00_000)).length).toBeGreaterThan(0);
+  expect(within(group).getByText('Index fund')).toBeDefined();
+  expect(screen.getByText(/not counted as income/)).toBeDefined();
+});
+
 test('analytics offers the family split and details', async () => {
   renderApp('/analytics', { holdings: [fund, { ...fund, id: 'b', member: 'B', name: 'Other' }] });
   fireEvent.change(await screen.findByLabelText('Returns view'), { target: { value: 'family' } });
