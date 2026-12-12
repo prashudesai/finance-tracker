@@ -6,6 +6,7 @@ import {
   trackingStart,
   investedFromIncome,
   withdrawnToBank,
+  borrowedToBank,
   holdingRows,
   isRepayment,
   monthlyOverview,
@@ -434,6 +435,7 @@ export function Dashboard({ name = '' }: { name?: string }) {
               invested={invested.get(month) ?? 0}
               month={month}
               returned={withdrawnToBank(data).get(month) ?? 0}
+              borrowed={borrowedToBank(data).get(month) ?? 0}
               repaid={overview.repaid}
               spent={overview.spent}
               spentChange={trends.expenses.change}

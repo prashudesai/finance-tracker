@@ -1,7 +1,8 @@
 {
-  "version": "1.50.0",
+  "version": "1.51.0",
   "released": "2026-12-12",
   "notes": [
+    "Net worth counts money in the bank, and a new investment paid from the bank or a loan paid into it is counted in the month's bank check instead of showing as unrecorded spending",
     "Withdrawals count as money back from investments: shown on Money, Home's month card and under income history, and in the bank balance check, without being counted as income",
     "Back-dated withdrawals and yearly interest now move the value too, after asking whether a later value check already includes them",
     "Deleting money added, a withdrawal or interest moves the value back when it had moved it",
@@ -12,7 +13,6 @@
     "Recent activity leaves out value updates that changed nothing",
     "Interest rate cards show one rate instead of Multiple rates: the average weighted by how much is in each, or the payout yield when no rate is entered",
     "Upcoming commitments are tidier: Due now first, then the next 30 days, then what looks regular, with amounts lined up on the right",
-    "Payouts as they come: for investments with no schedule, such as dairy cattle paying each lactation, record each payout when it arrives",
-    "Units that pay on their own, such as 28 cows: set the expected amount per cow and how often, see the monthly average, and record how many paid each time"
+    "Payouts as they come: for investments with no schedule, such as dairy cattle paying each lactation, record each payout when it arrives"
   ]
 }

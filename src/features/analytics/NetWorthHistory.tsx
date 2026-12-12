@@ -2,7 +2,7 @@ import { TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { netWorthHistory } from '../../domain/analytics';
 import { useIsPhone } from '../../ui/useIsPhone';
-import { useView } from '../../store/tracker';
+import { useHouseholdShown, useView } from '../../store/tracker';
 import { LineChart } from '../../ui/charts';
 import { EmptyState } from '../../ui/EmptyState';
 import { formatMoney, formatMonth, localDate } from '../../ui/format';
@@ -26,7 +26,11 @@ export function NetWorthHistory() {
   const phone = useIsPhone();
   const [range, setRange] = useState(12);
   const [picked, setPicked] = useState<number | null>(null);
-  const history = useMemo(() => netWorthHistory(data, today), [data, today]);
+  const bank = useHouseholdShown();
+  const history = useMemo(
+    () => netWorthHistory(data, today, undefined, { bank }),
+    [data, today, bank],
+  );
   const rows = history.slice(-range);
 
   if (rows.length < MIN_MONTHS) {

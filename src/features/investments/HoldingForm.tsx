@@ -50,6 +50,7 @@ const formSchema = z.object({
   epsMonthly: optionalAmount,
   epsOpening: optionalAmount,
   autoContribute: z.boolean(),
+  fromBank: z.boolean(),
   autoStart: z.string(),
   uan: z.string().max(40),
   scheme: z.string().max(60),
@@ -161,6 +162,8 @@ export function HoldingForm({
       epsMonthly: initial?.epsMonthly,
       epsOpening: initial?.epsOpening,
       autoContribute: initial?.autoContribute ?? false,
+      // A new holding is usually bought with money from the bank; one already held isn't.
+      fromBank: initial ? initial.fromBank === true : true,
       autoStart: initial?.autoStart ?? nextMonthStart(today),
       uan: initial?.uan ?? '',
       scheme: initial?.scheme ?? '',
@@ -306,6 +309,7 @@ export function HoldingForm({
     // `initial` must not bring back what was just cleared. A leftover start date kept a PF
     // account's pension share posting each month after its schedule was turned off.
     if (!values.autoContribute) delete value.autoStart;
+    if (!values.fromBank || kind === 'pf' || kind === 'nps') delete value.fromBank;
     if (!notes) delete value.notes;
     if (kind !== 'investment' || !maturity) delete value.maturity;
     if (!uan || kind !== 'pf') delete value.uan;
@@ -486,6 +490,18 @@ export function HoldingForm({
           </Field>
           {showsRate ? number('Interest Rate (% p.a.)', 'rate', errors.rate?.message) : null}
         </div>
+        {kind === 'investment' || kind === 'ppf' ? (
+          <label className={styles.toggle}>
+            <input type="checkbox" {...register('fromBank')} />
+            <span>
+              Paid from the bank on this date
+              <small>
+                Counted as money invested that month. Untick for an investment you already had, or
+                one paid for another way.
+              </small>
+            </span>
+          </label>
+        ) : null}
       </section>
 
       {kind === 'nps' ? (

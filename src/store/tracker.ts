@@ -255,6 +255,13 @@ export function selectView(data: TrackerData, profile: string | null): TrackerDa
   };
 }
 
+/** Whether the whole household is shown, rather than one person's figures. */
+export function useHouseholdShown() {
+  const data = useTracker((state) => state.data);
+  const profile = useTracker((state) => state.profile);
+  return selectView(data, profile) === data;
+}
+
 export function useView() {
   const data = useTracker((state) => state.data);
   const profile = useTracker((state) => state.profile);

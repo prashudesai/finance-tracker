@@ -57,6 +57,11 @@ export const loanSchema = z.object({
    * or car loan, EMIs and part payments repay debt and aren't counted as spending.
    */
   lifestyle: z.boolean().optional(),
+  /**
+   * Paid into the household's bank account, as a personal loan usually is, so the bank check
+   * counts it and its top-ups as money in. Left out when it went to a builder or dealer.
+   */
+  toBank: z.boolean().optional(),
 });
 export type Loan = z.infer<typeof loanSchema>;
 
@@ -217,6 +222,12 @@ export const holdingSchema = z.object({
    * and it's a reminder to record the money received.
    */
   maturity: date.optional(),
+  /**
+   * The opening amount was paid from the household's bank account on the start date, as with
+   * a new FD, so the bank check counts it as invested. Left out for investments that were
+   * already held, or paid for another way.
+   */
+  fromBank: z.boolean().optional(),
 });
 export type Holding = z.infer<typeof holdingSchema>;
 

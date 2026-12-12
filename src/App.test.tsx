@@ -786,6 +786,57 @@ test('a deposit paying interest quarterly saves the payout, suggested from the r
   );
 });
 
+test('a new investment is paid from the bank unless that is unticked', async () => {
+  renderApp('/investments');
+  const heading = await screen.findByRole('heading', { name: 'Investment portfolio' });
+  const section = heading.closest('section');
+  if (!section) throw new Error('Portfolio section not found');
+  const add = async (name: string, untick: boolean) => {
+    fireEvent.click(within(section).getByRole('button', { name: 'Add', hidden: true }));
+    const form = await screen.findByRole('dialog', { name: 'Add investment', hidden: true });
+    const field = (label: string) => within(form).getByLabelText(label);
+    fireEvent.change(field('Investment Name'), { target: { value: name } });
+    fireEvent.change(field('Invested Amount (₹)'), { target: { value: '500000' } });
+    fireEvent.change(field('Current Value (₹)'), { target: { value: '500000' } });
+    const fromBank = within(form).getByRole('checkbox', {
+      name: /Paid from the bank on this date/,
+      hidden: true,
+    }) as HTMLInputElement;
+    expect(fromBank.checked).toBe(true);
+    if (untick) fireEvent.click(fromBank);
+    fireEvent.click(within(form).getByRole('button', { name: 'Save investment', hidden: true }));
+    await waitFor(() =>
+      expect(useTracker.getState().data.holdings.some((row) => row.name === name)).toBe(true),
+    );
+  };
+  await add('New FD', false);
+  await add('Old fund', true);
+  const saved = (name: string) =>
+    useTracker.getState().data.holdings.find((row) => row.name === name)?.fromBank;
+  expect(saved('New FD')).toBe(true);
+  expect(saved('Old fund')).toBeUndefined();
+});
+
+test('a loan can be marked as paid into the bank, and then shows under income history', async () => {
+  renderApp('/debts', { loans: [loan] });
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Car' }));
+  const form = await screen.findByRole('dialog', { hidden: true });
+  fireEvent.click(
+    within(form).getByRole('checkbox', { name: /Paid into our bank account/, hidden: true }),
+  );
+  fireEvent.click(within(form).getByRole('button', { name: 'Save loan', hidden: true }));
+  await waitFor(() => expect(useTracker.getState().data.loans[0]?.toBank).toBe(true));
+  cleanup();
+  const day = `${localDate().slice(0, 7)}-02`;
+  renderApp('/cash-flow', {
+    loans: [{ ...loan, type: 'Personal', date: day, toBank: true }],
+    income: [{ id: 'i', date: day, member: 'A', source: 'Salary', amount: 1_00_000 }],
+  });
+  const group = await screen.findByRole('group', { name: 'Loans received', hidden: true });
+  expect(within(group).getByText('Personal loan')).toBeDefined();
+  expect(within(group).getAllByText(formatMoney(500_000)).length).toBeGreaterThan(0);
+});
+
 test('a profit share that varies saves no amount, and asks for it when due', async () => {
   renderApp('/investments');
   const heading = await screen.findByRole('heading', { name: 'Investment portfolio' });

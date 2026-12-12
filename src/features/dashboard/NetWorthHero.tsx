@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useHouseholdShown } from '../../store/tracker';
 import { Link } from 'react-router';
 import { netWorth, netWorthHistory } from '../../domain/analytics';
 import type { TrackerData } from '../../data/repository';
@@ -62,11 +63,16 @@ function fittedHeight(chart: Element) {
  */
 export function NetWorthHero({ data, today }: { data: TrackerData; today: string }) {
   // Kept between frames: the figure below counts up, redrawing this card many times a second.
-  const worth = useMemo(() => netWorth(data, today), [data, today]);
+  // Money in the bank is the household's, so one person's net worth leaves it out.
+  const bank = useHouseholdShown();
+  const worth = useMemo(() => netWorth(data, today, { bank }), [data, today, bank]);
   const shown = useCountUp(worth.netWorth);
   const [range, setRange] = useState<RangeKey>(savedRange);
   const months = RANGES.find((row) => row.key === range)?.months ?? 7;
-  const history = useMemo(() => netWorthHistory(data, today, months), [data, today, months]);
+  const history = useMemo(
+    () => netWorthHistory(data, today, months, { bank }),
+    [data, today, months, bank],
+  );
   const values = history.map((row) => row.netWorth);
   const first = values[0] ?? worth.netWorth;
   const change = worth.netWorth - first;
@@ -190,7 +196,7 @@ export function NetWorthHero({ data, today }: { data: TrackerData; today: string
       {point ? null : (
         <div className={styles.split}>
           <Link to="/investments">
-            You own <strong>{formatAmount(worth.assets)}</strong>
+            You own <strong>{formatAmount(worth.owned)}</strong>
           </Link>
           <Link to="/debts">
             You owe <strong>{formatAmount(worth.debts)}</strong>

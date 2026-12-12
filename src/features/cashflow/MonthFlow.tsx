@@ -27,6 +27,7 @@ export function MonthFlow({
   unrecorded,
   invested,
   returned = 0,
+  borrowed = 0,
   explainer,
   flow,
   stepper = true,
@@ -50,6 +51,8 @@ export function MonthFlow({
   invested: number;
   /** Taken out of investments into the bank: money back, not income. */
   returned?: number;
+  /** A loan paid into the bank this month: money in, owed back, not income. */
+  borrowed?: number;
   explainer: ReactNode;
   /** A chart of where the money went, in place of the rows; drawn when opened. */
   flow?: (open: boolean) => ReactNode;
@@ -59,7 +62,7 @@ export function MonthFlow({
   picker?: boolean;
 }) {
   const [flowOpen, setFlowOpen] = useState(false);
-  const balance = income + returned - spent - repaid - unrecorded - invested;
+  const balance = income + returned + borrowed - spent - repaid - unrecorded - invested;
   const outgoing: Part[] = [
     { label: 'Spent', amount: spent, color: 'var(--series-expense)' },
     ...(unrecorded > 0
@@ -74,7 +77,11 @@ export function MonthFlow({
   ];
   const share = (amount: number) => (income > 0 ? amount / income : 0);
   const percent = (amount: number) => `${Math.round(share(amount) * 100)}%`;
-  const total = Math.max(income + returned, spent + repaid + unrecorded + invested, 1);
+  const total = Math.max(income + returned + borrowed, spent + repaid + unrecorded + invested, 1);
+  const extra = [
+    ...(returned > 0 ? [`${formatMoney(returned)} back from investments`] : []),
+    ...(borrowed > 0 ? [`${formatMoney(borrowed)} borrowed`] : []),
+  ];
   const before = month > earliest ? previousMonth(month) : null;
   const after = month < current ? nextMonth(month) : null;
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -210,9 +217,7 @@ export function MonthFlow({
 
       {flow ? (
         <>
-          {returned > 0 ? (
-            <p className={styles.returned}>Plus {formatMoney(returned)} back from investments</p>
-          ) : null}
+          {extra.length > 0 ? <p className={styles.returned}>Plus {extra.join(' and ')}</p> : null}
           <ul className={styles.legend}>
             {outgoing
               .filter((part) => part.amount > 0)
@@ -254,6 +259,13 @@ export function MonthFlow({
               <span className={styles.sign}>+</span>
               <span className={styles.name}>From investments</span>
               <span className={styles.amount}>{formatMoney(returned)}</span>
+            </li>
+          ) : null}
+          {borrowed > 0 ? (
+            <li className={styles.income}>
+              <span className={styles.sign}>+</span>
+              <span className={styles.name}>Loan received</span>
+              <span className={styles.amount}>{formatMoney(borrowed)}</span>
             </li>
           ) : null}
           {outgoing.map((part) => (

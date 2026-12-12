@@ -54,6 +54,7 @@ const formSchema = z.object({
   interestPaidBeforeTracking: optional,
   dailyInterestBasis: z.boolean(),
   lifestyle: z.boolean(),
+  toBank: z.boolean(),
   notes: z.string().max(500, 'Use 500 characters or fewer.'),
 });
 type FormInput = z.input<typeof formSchema>;
@@ -86,6 +87,7 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
       firstEmiInterestMethod: initial?.firstEmiInterestMethod ?? 'monthly',
       dailyInterestBasis: initial?.dailyInterestBasis ?? false,
       lifestyle: initial?.lifestyle ?? false,
+      toBank: initial?.toBank ?? false,
       notes: initial?.notes ?? '',
     },
   });
@@ -199,7 +201,7 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
   }, [daily, firstEmiDate, principal, rate, setValue, startDate]);
 
   const save = (form: FormValues) => {
-    const { firstEmiDate: first, notes, lifestyle, ...values } = form;
+    const { firstEmiDate: first, notes, lifestyle, toBank, ...values } = form;
     delete values.tenure;
     if (!showPaid) {
       delete values.principalPaidBeforeTracking;
@@ -213,6 +215,7 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
       ...(first ? { firstEmiDate: first } : {}),
       ...(notes ? { notes } : {}),
       ...(lifestyle ? { lifestyle: true } : {}),
+      ...(toBank ? { toBank: true } : {}),
     };
     const check = rebuildLoan(value, loanPayments(expenses, id), { asOf: localDate() });
     if (isLoanFailure(check)) {
@@ -347,6 +350,10 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
       <label className={ui.check}>
         <input type="checkbox" {...register('lifestyle')} /> Lifestyle EMI: something bought on EMI,
         such as a phone, so its EMIs count as spending
+      </label>
+      <label className={ui.check}>
+        <input type="checkbox" {...register('toBank')} /> Paid into our bank account, as a personal
+        loan usually is, so the month&apos;s bank check counts it and any top-up
       </label>
       <div className={ui.formActions}>
         <button className={ui.button} type="submit">

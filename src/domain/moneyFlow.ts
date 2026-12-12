@@ -34,7 +34,8 @@ export function moneyFlow(
     unrecorded,
     invested,
     returned = 0,
-  }: { unrecorded: number; invested: number; returned?: number },
+    borrowed = 0,
+  }: { unrecorded: number; invested: number; returned?: number; borrowed?: number },
 ): MoneyFlow {
   const inMonth = (row: { date: string }) => row.date.startsWith(month);
   const income = data.income.filter(inMonth);
@@ -59,7 +60,7 @@ export function moneyFlow(
   const spent = spending.reduce((sum, row) => sum + row.amount, 0);
 
   // Money taken out of investments comes in beside income, without being income.
-  const totalIn = income.reduce((sum, row) => sum + row.amount, 0) + returned;
+  const totalIn = income.reduce((sum, row) => sum + row.amount, 0) + returned + borrowed;
   const totalOut = spent + unrecorded + repaid + invested;
   const left = totalIn - totalOut;
 
@@ -68,6 +69,9 @@ export function moneyFlow(
     .sort((a, b) => b.amount - a.amount);
   if (returned > 0) {
     sources.push({ key: 'in-investments', label: 'Withdrawals', amount: roundMoney(returned) });
+  }
+  if (borrowed > 0) {
+    sources.push({ key: 'in-loans', label: 'Loan received', amount: roundMoney(borrowed) });
   }
   if (left < 0) {
     sources.push({ key: 'in-bank', label: 'From bank balance', amount: roundMoney(-left) });

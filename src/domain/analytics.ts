@@ -16,6 +16,7 @@ import {
   addDays,
   daysInMonth,
   lastDayOfMonth,
+  nextMonth,
   previousMonth,
   roundMoney,
   toDayNumber,
@@ -131,15 +132,44 @@ export function portfolioCategories(rows: readonly PositionRow[]): CategoryRow[]
     .sort((a, b) => b.current - a.current);
 }
 
-export function netWorth(data: TrackerData, today: string) {
+/**
+ * Net worth: investments and money in the bank, less loans. `assets` is the investments alone,
+ * as goals and the retirement planner count only those. The bank balance is the household's,
+ * so `bank: false` leaves it out, as one person's figures do.
+ */
+export function netWorth(data: TrackerData, today: string, { bank = true } = {}) {
   const assets = holdingRows(data, today).reduce((sum, row) => sum + row.position.current, 0);
+  const cash = bank ? (bankBalances(data)(today.slice(0, 7)) ?? 0) : 0;
   const debts = totalOutstanding(summarizeLoans(data, today));
-  const total = assets + debts;
+  const owned = assets + cash;
+  const total = owned + debts;
   return {
     assets,
+    bank: cash,
+    owned,
     debts,
-    netWorth: assets - debts,
-    assetShare: total > 0 ? assets / total : 0,
+    netWorth: owned - debts,
+    assetShare: total > 0 ? owned / total : 0,
+  };
+}
+
+/**
+ * Money in the bank at the end of a month, or so far in the running one: its closing balance
+ * when that's set, otherwise the last opening balance carried forward through each month's
+ * income, spending and money moved, never below zero. Null before any balance is set.
+ */
+export function bankBalances(data: TrackerData): (month: string) => number | null {
+  const close = monthCloser(data);
+  const balances = balancesByMonth(data);
+  const known = [...balances.keys()].sort();
+  return (month) => {
+    const closing = balances.get(nextMonth(month));
+    if (closing !== undefined) return closing;
+    const from = known.filter((row) => row <= month).at(-1);
+    if (from === undefined) return null;
+    let total = 0;
+    for (let row = from; row <= month; row = nextMonth(row)) total += close(row).available;
+    return Math.max(0, roundMoney(total));
   };
 }
 
@@ -159,7 +189,9 @@ export function netWorthHistory(
   data: TrackerData,
   today: string,
   limit = HISTORY_MONTHS,
+  { bank = true } = {},
 ): NetWorthPoint[] {
+  const cash = bank ? bankBalances(data) : () => null;
   const starts = [...data.holdings, ...data.loans].map((row) => row.date.slice(0, 7)).sort();
   const current = today.slice(0, 7);
   const first = starts[0];
@@ -178,7 +210,9 @@ export function netWorthHistory(
       .filter((row) => row.date <= date)
       .map((row) => ({ ...row, changes: row.changes.filter((item) => item.date <= date) }));
     const expenses = payments.filter((row) => row.date <= date);
-    const assets = holdings.reduce((sum, row) => sum + holdingValue(row, data, date), 0);
+    // Investments and money in the bank.
+    const assets =
+      holdings.reduce((sum, row) => sum + holdingValue(row, data, date), 0) + (cash(month) ?? 0);
     const debts = totalOutstanding(summarizeLoans({ loans, expenses }, date));
     const value = assets - debts;
     const estimated = holdings
@@ -198,7 +232,7 @@ function activeContributions(data: TrackerData) {
 
 /**
  * What was invested each month out of income received, keyed by YYYY-MM: savings
- * contributions, skipped ones left out, and PF and NPS too, as those come out of salary
+ * contributions, skipped ones left out, and new holdings paid for from the bank, and PF and NPS too, as those come out of salary
  * before it reaches the bank. Only from when tracking began: contributions entered for
  * earlier months, with no income or spending beside them, weren't paid from tracked income.
  */
@@ -214,6 +248,12 @@ export function investedFromIncome(data: TrackerData) {
     const month = row.date.slice(0, 7);
     if (month < since) continue;
     totals.set(month, roundMoney((totals.get(month) ?? 0) + row.amount));
+  }
+  // A new holding paid for from the bank, such as a fresh or renewed FD, left it on its start.
+  for (const row of data.holdings) {
+    const month = row.date.slice(0, 7);
+    if (!row.fromBank || fromSalary.has(row.id) || month < since) continue;
+    totals.set(month, roundMoney((totals.get(month) ?? 0) + row.openingInvested));
   }
   return totals;
 }
@@ -237,11 +277,37 @@ export function withdrawnToBank(data: TrackerData) {
 }
 
 /** What left the bank for investments in a month, less what came back from them. */
-const netInvested = (
-  invested: Map<string, number>,
-  withdrawn: Map<string, number>,
-  month: string,
-) => (invested.get(month) ?? 0) - (withdrawn.get(month) ?? 0);
+/**
+ * Loans paid into the bank each month, keyed by YYYY-MM: the amount borrowed on the start
+ * date and any top-up, for loans marked as paid to the bank. Money in, but not income. Only
+ * from when tracking began, like what was invested.
+ */
+export function borrowedToBank(data: TrackerData) {
+  const since = trackingStart(data);
+  const totals = new Map<string, number>();
+  if (since === null) return totals;
+  const add = (date: string, amount: number) => {
+    const month = date.slice(0, 7);
+    if (month >= since) totals.set(month, roundMoney((totals.get(month) ?? 0) + amount));
+  };
+  for (const loan of data.loans) {
+    if (!loan.toBank) continue;
+    add(loan.date, loan.principal);
+    for (const change of loan.changes) {
+      if (change.type === 'topup' && change.amount) add(change.date, change.amount);
+    }
+  }
+  return totals;
+}
+
+/** What left the bank for investments in a month, less what came back from them and loans. */
+function netOutgoing(records: TrackerData) {
+  const invested = investedFromIncome(records);
+  const withdrawn = withdrawnToBank(records);
+  const borrowed = borrowedToBank(records);
+  return (month: string) =>
+    (invested.get(month) ?? 0) - (withdrawn.get(month) ?? 0) - (borrowed.get(month) ?? 0);
+}
 
 function contributionsOf(data: TrackerData, match: (holding: Holding) => boolean) {
   const ids = new Set(data.holdings.filter(match).map((holding) => holding.id));
@@ -280,16 +346,13 @@ const forClosing = (data: TrackerData): TrackerData =>
 
 /**
  * A month's close: what the bank balance should be after income, recorded expenses and
- * everything invested from income, PMS included, plus anything taken out of investments.
+ * everything invested from income, PMS included, plus anything taken out of investments
+ * and any loan paid into the bank.
  * What's missing at the closing balance is house expense, spending that was never recorded.
  */
 export const closeMonth = (data: TrackerData, month: string) => {
   const records = forClosing(data);
-  return monthClose(
-    records,
-    month,
-    netInvested(investedFromIncome(records), withdrawnToBank(records), month),
-  );
+  return monthClose(records, month, netOutgoing(records)(month));
 };
 
 /** Each month's figures from one pass over the records, for work across many months. */
@@ -297,9 +360,8 @@ export function monthCloser(data: TrackerData): (month: string) => MonthClose {
   const records = forClosing(data);
   const totals = monthTotals(records);
   const balances = balancesByMonth(records);
-  const invested = investedFromIncome(records);
-  const withdrawn = withdrawnToBank(records);
-  return (month) => closeFrom(totals, balances, month, netInvested(invested, withdrawn, month));
+  const outgoing = netOutgoing(records);
+  return (month) => closeFrom(totals, balances, month, outgoing(month));
 }
 
 /**

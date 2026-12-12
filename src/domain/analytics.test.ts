@@ -24,6 +24,8 @@ import {
   withHouseExpenses,
   monthsToReview,
   netWorthHistory,
+  bankBalances,
+  borrowedToBank,
   pmsGainChange,
   netWorth,
   portfolioCategories,
@@ -74,6 +76,32 @@ test('net worth is assets less derived loan balances', () => {
   );
   expect(result).toMatchObject({ assets: 150_000, debts: 50_000, netWorth: 100_000 });
   expect(result.assetShare).toBe(0.75);
+});
+
+test('net worth counts money in the bank, carried forward from the last balance set', () => {
+  const records = data({
+    holdings: [holding({})],
+    income: [{ id: 'i', date: '2026-01-05', member: 'A', source: 'Salary', amount: 1_00_000 }],
+    withdrawals: [{ id: 'w', holdingId: 'h', date: '2026-01-10', amount: 50_000 }],
+    monthlyBalances: [{ month: '2026-01', startBalance: 2_00_000 }],
+  });
+  // 2,00,000 opening, 1,00,000 salary and 50,000 taken out of the fund, worth 1,50,000 before.
+  expect(bankBalances(records)('2026-01')).toBe(3_50_000);
+  expect(bankBalances(records)('2026-02')).toBe(3_50_000);
+  expect(netWorth(records, '2026-02-01')).toMatchObject({ bank: 3_50_000, owned: 4_50_000 });
+  // A closing balance, once set, is what the bank held.
+  const closed = {
+    ...records,
+    monthlyBalances: [...records.monthlyBalances, { month: '2026-02', startBalance: 3_00_000 }],
+  };
+  expect(bankBalances(closed)('2026-01')).toBe(3_00_000);
+  // One person's figures leave the household's bank out.
+  expect(netWorth(records, '2026-02-01', { bank: false })).toMatchObject({
+    bank: 0,
+    owned: 1_00_000,
+  });
+  expect(netWorthHistory(records, '2026-02-01').at(-1)?.assets).toBe(4_50_000);
+  expect(bankBalances(data({}))('2026-01')).toBeNull();
 });
 
 test('categories rank by value and name retirement kinds', () => {
@@ -348,6 +376,59 @@ describe('house expense from the bank balances', () => {
       unrecorded: 10_000,
     });
     expect(monthCloser(withdrawn)('2026-10').unrecorded).toBe(10_000);
+  });
+
+  test('a new holding paid from the bank counts as invested, not as unrecorded spending', () => {
+    // A 5,00,000 FD opened on the 15th: the bank should hold 50,000 + 1,00,000 − 40,000 − 20,000 − 5,00,000.
+    const fd = holding({ id: 'fd', date: '2026-10-15', openingInvested: 5_00_000, fromBank: true });
+    const opened = october({
+      holdings: [...october().holdings, fd],
+      monthlyBalances: [
+        { month: '2026-10', startBalance: 5_50_000 },
+        { month: '2026-11', startBalance: 90_000 },
+      ],
+    });
+    expect(investedFromIncome(opened).get('2026-10')).toBe(5_20_000);
+    expect(closeMonth(opened, '2026-10').unrecorded).toBe(0);
+    // One already held, entered now, isn't counted.
+    const held = { ...opened, holdings: [...october().holdings, { ...fd, fromBank: undefined }] };
+    expect(investedFromIncome(held).get('2026-10')).toBe(20_000);
+  });
+
+  test('a matured FD renewed into a new one leaves the bank as it was', () => {
+    const renewed = october({
+      holdings: [
+        ...october().holdings,
+        holding({ id: 'old', date: '2025-10-15', openingInvested: 5_00_000 }),
+        holding({ id: 'new', date: '2026-10-15', openingInvested: 5_00_000, fromBank: true }),
+      ],
+      withdrawals: [{ id: 'w', holdingId: 'old', date: '2026-10-15', amount: 5_00_000 }],
+    });
+    expect(closeMonth(renewed, '2026-10').unrecorded).toBe(15_000);
+  });
+
+  test('a loan paid into the bank, and its top-up, are money in but not income', () => {
+    const loan = {
+      id: 'pl',
+      type: 'Personal',
+      member: 'A',
+      date: '2026-10-05',
+      principal: 3_00_000,
+      openingRate: 12,
+      openingEmi: 10_000,
+      changes: [{ id: 't', type: 'topup' as const, date: '2026-10-25', amount: 50_000 }],
+    };
+    const borrowed = october({
+      loans: [{ ...loan, toBank: true }],
+      monthlyBalances: [
+        { month: '2026-10', startBalance: 50_000 },
+        { month: '2026-11', startBalance: 4_25_000 },
+      ],
+    });
+    expect(borrowedToBank(borrowed).get('2026-10')).toBe(3_50_000);
+    expect(closeMonth(borrowed, '2026-10')).toMatchObject({ income: 1_00_000, unrecorded: 15_000 });
+    // A home or car loan paid to the seller doesn't reach the bank.
+    expect(borrowedToBank(october({ loans: [loan] })).size).toBe(0);
   });
 
   test('is what the closing balance falls short of, after investing from income', () => {

@@ -14,7 +14,7 @@ import {
 } from '../../domain/analytics';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { groupXirr, returnMeasure } from '../../domain/holdings';
-import { useSettings, useSpendingView } from '../../store/tracker';
+import { useHouseholdShown, useSettings, useSpendingView } from '../../store/tracker';
 import { ColumnChart, Donut, LineChart } from '../../ui/charts';
 import {
   formatCompactMoney,
@@ -71,6 +71,7 @@ const monthsLabel = (count: number, noun: string) =>
 
 export function AnalyticsPage() {
   const data = useSpendingView();
+  const household = useHouseholdShown();
   const settings = useSettings();
   const today = localDate();
   const phone = useIsPhone();
@@ -80,7 +81,7 @@ export function AnalyticsPage() {
   const [returnsView, setReturnsView] = useState<ReturnsView>('holdings');
 
   const summary = financialSummary(data, year, today);
-  const worth = netWorth(data, today);
+  const worth = netWorth(data, today, { bank: household });
   const debts = debtProgress(data, today);
   const rows = holdingRows(data, today);
   const categories = portfolioCategories(
@@ -209,7 +210,7 @@ export function AnalyticsPage() {
               <span className={ui.meterFill} style={{ width: `${worth.assetShare * 100}%` }} />
             </div>
             <div className={ui.meterLegend}>
-              <span>Assets {formatMoney(worth.assets)}</span>
+              <span>Assets {formatMoney(worth.owned)}</span>
               <span>Debts {formatMoney(worth.debts)}</span>
             </div>
           </div>
