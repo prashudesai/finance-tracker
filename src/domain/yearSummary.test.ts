@@ -64,3 +64,32 @@ test('a year at a glance: in, out, kept, and the best and worst months', () => {
 test('nothing for a year with no records', () => {
   expect(yearSummary(emptyTrackerData(), 2025, '2026-11-06')).toBeNull();
 });
+
+test('the year shows what was taken out of investments and borrowed into the bank', () => {
+  const data: TrackerData = {
+    ...emptyTrackerData(),
+    holdings: [ppf],
+    income: [income('2025-04', 1_00_000)],
+    withdrawals: [{ id: 'w', holdingId: 'p', date: '2025-06-10', amount: 40_000 }],
+    loans: [
+      {
+        id: 'l',
+        type: 'Personal',
+        member: 'A',
+        date: '2025-05-01',
+        principal: 2_00_000,
+        openingRate: 12,
+        openingEmi: 7_000,
+        changes: [],
+        toBank: true,
+      },
+    ],
+  };
+  // Neither is income, so income and the savings rate stay as earned.
+  expect(yearSummary(data, 2025, '2026-11-06')).toMatchObject({
+    income: 1_00_000,
+    withdrawn: 40_000,
+    borrowed: 2_00_000,
+    savingsRate: 1,
+  });
+});

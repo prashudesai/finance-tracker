@@ -78,7 +78,7 @@ const TABLE_LABELS: Partial<Record<string, string>> = {
   spent: 'Spent',
   unrecorded: 'Unrecorded spending',
   emis: 'Loan EMIs',
-  invested: 'Invested from income',
+  invested: 'Invested from the bank',
   left: 'Balance',
 };
 

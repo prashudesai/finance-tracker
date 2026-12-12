@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { holdingRows, netWorth } from '../../domain/analytics';
 import { debtFreeMonth, summarizeLoans } from '../../domain/summary';
-import { useHouseholdShown, useView } from '../../store/tracker';
+import { useBankInNetWorth, useView } from '../../store/tracker';
 import {
   formatAmount,
   formatPercent,
@@ -39,7 +39,7 @@ export function WealthNav({
 }) {
   const data = useView();
   const today = localDate();
-  const worth = netWorth(data, today, { bank: useHouseholdShown() });
+  const worth = netWorth(data, today, { bank: useBankInNetWorth() });
   const rows = holdingRows(data, today);
   const owned = rows.reduce((sum, row) => sum + row.position.current, 0);
   const invested = rows.reduce((sum, row) => sum + row.position.invested, 0);

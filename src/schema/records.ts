@@ -496,6 +496,8 @@ export const trackerSettingsSchema = z.object({
   projectionYears: z.number().int().min(1).max(40).default(5),
   includeMonthlyContributions: z.boolean().default(true),
   includeGratuity: z.boolean().default(true),
+  /** Money in the bank counts in net worth; off when a savings account is tracked as a holding. */
+  bankInNetWorth: z.boolean().default(true),
   excludedContributions: textList,
   stepUps: z.record(z.string(), z.number()).default({}),
   returns: z.record(z.string(), scenarioRates).default({}),

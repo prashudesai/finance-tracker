@@ -551,6 +551,7 @@ test('balance history lists completed months of one financial year, with their p
       holding({ id: 'nps', kind: 'nps', type: 'NPS' }),
     ],
     contributions: [contribution('c1', 'pms', 5), contribution('c2', 'nps', 7)],
+    withdrawals: [{ id: 'w', holdingId: 'pms', date: '2026-04-03', amount: 30 }],
     income: [{ id: 'i', date: '2026-04-01', member: 'A', source: 'S', amount: 100 }],
     expenses: [
       {
@@ -578,8 +579,10 @@ test('balance history lists completed months of one financial year, with their p
     expenses: 20,
     // PMS leaves the bank; NPS comes out of salary first, so it isn't taken off.
     invested: 5,
-    surplus: 85,
-    houseExpense: 35,
+    // Taken out of PMS: in at the bank, but not income.
+    moneyIn: 30,
+    surplus: 115,
+    houseExpense: 65,
   });
   expect(balanceYears(state, '2026-06-15')).toEqual([2026, 2025]);
 });

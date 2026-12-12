@@ -83,7 +83,7 @@ export function MonthReview({
             ['Opening balance', close.opening],
             ['Income', close.income],
             ['Recorded expenses', close.expenses],
-            ['Invested from income', invested],
+            ['Invested from the bank', invested],
             ...(returned > 0 ? [['From investments', returned] as const] : []),
             ...(borrowed > 0 ? [['Loan received', borrowed] as const] : []),
             ['Closing balance', close.closing],

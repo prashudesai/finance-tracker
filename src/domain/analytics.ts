@@ -427,8 +427,10 @@ export interface BalanceHistoryRow {
   opening: number;
   income: number;
   expenses: number;
-  /** Invested from income, PMS included, which leaves the bank. */
+  /** Invested from the bank, PMS included. */
   invested: number;
+  /** Money back from investments and loans paid into the bank: in, but not income. */
+  moneyIn: number;
   surplus: number;
   houseExpense: number | null;
 }
@@ -439,6 +441,8 @@ export function balanceHistory(data: TrackerData, fy: number, today: string): Ba
   const current = today.slice(0, 7);
   const closeOf = monthCloser(data);
   const invested = investedFromIncome(data);
+  const withdrawn = withdrawnToBank(data);
+  const borrowed = borrowedToBank(data);
   return data.monthlyBalances
     .filter(({ month }) => month < current && inRange(`${month}-01`, start, end))
     .map(({ month, startBalance }) => {
@@ -449,6 +453,7 @@ export function balanceHistory(data: TrackerData, fy: number, today: string): Ba
         income: close.income,
         expenses: close.expenses,
         invested: invested.get(month) ?? 0,
+        moneyIn: roundMoney((withdrawn.get(month) ?? 0) + (borrowed.get(month) ?? 0)),
         surplus: close.available,
         houseExpense: close.unrecorded,
       };

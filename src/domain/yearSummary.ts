@@ -1,10 +1,12 @@
 import type { TrackerData } from '../data/repository';
 import {
+  borrowedToBank,
   investedFromIncome,
   isAnyHouseExpense,
   isRepayment,
   netWorthHistory,
   trackingStart,
+  withdrawnToBank,
 } from './analytics';
 import { financialYearRange, nextMonth, previousMonth, roundMoney } from './calendar';
 import { monthTotals } from './cashflow';
@@ -24,6 +26,10 @@ export interface YearSummary {
   spent: number;
   emis: number;
   invested: number;
+  /** Taken out of investments into the bank: money back, not income. */
+  withdrawn: number;
+  /** Loans paid into the bank, top-ups included: money in, owed back. */
+  borrowed: number;
   /** Income kept: not spent, as a share of income, or null with no income. */
   savingsRate: number | null;
   /** Net worth at the start of the year and now, when both are known. */
@@ -59,7 +65,11 @@ export function yearSummary(data: TrackerData, fy: number, today: string): YearS
     .reduce((sum, row) => sum + row.amount, 0);
   const spent = outgoings - emis;
   const investedByMonth = investedFromIncome(data);
-  const invested = months.reduce((sum, month) => sum + (investedByMonth.get(month) ?? 0), 0);
+  const overYear = (byMonth: Map<string, number>) =>
+    months.reduce((sum, month) => sum + (byMonth.get(month) ?? 0), 0);
+  const invested = overYear(investedByMonth);
+  const withdrawn = overYear(withdrawnToBank(data));
+  const borrowed = overYear(borrowedToBank(data));
 
   // Best and worst complete months for keeping income.
   const rated = months
@@ -109,6 +119,8 @@ export function yearSummary(data: TrackerData, fy: number, today: string): YearS
     spent: roundMoney(spent),
     emis: roundMoney(emis),
     invested: roundMoney(invested),
+    withdrawn: roundMoney(withdrawn),
+    borrowed: roundMoney(borrowed),
     savingsRate: income > 0 ? (income - spent - emis) / income : null,
     netWorth:
       startPoint && endPoint

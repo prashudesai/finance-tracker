@@ -7,7 +7,7 @@ import {
 } from '../../domain/analytics';
 import { financialYearLabel, financialYearStart, nextMonth } from '../../domain/calendar';
 import { recordId } from '../../data/repository';
-import { useTracker } from '../../store/tracker';
+import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatMonth, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
@@ -103,11 +103,16 @@ export function BalanceForm({
         <div className={ui.caption}>
           <p>
             Calculated balance = opening balance + recorded income − recorded expenses − invested
-            from income.
+            from the bank + money back from investments + loans paid into the bank.
           </p>
           <p>
-            Invested from income is every savings contribution paid from the bank, PMS and PPF
-            included. PF and NPS come out of salary before it's paid, so they aren't deducted.
+            Invested from the bank is every savings contribution paid from the bank, PMS and PPF
+            included, and any new investment marked as paid from the bank. PF and NPS come out of
+            salary before it's paid, so they aren't deducted.
+          </p>
+          <p>
+            Money back from investments, such as a withdrawal or a matured FD, and a loan marked as
+            paid into the bank add to the balance without counting as income.
           </p>
           <p>
             If the closing balance is lower than the calculated balance, the difference is house
@@ -136,7 +141,8 @@ const MONEY_COLUMNS: { column: HistoryColumn; label: string }[] = [
   { column: 'opening', label: 'Opening balance' },
   { column: 'income', label: 'Monthly income' },
   { column: 'expenses', label: 'Expenses' },
-  { column: 'invested', label: 'Invested from income' },
+  { column: 'invested', label: 'Invested from the bank' },
+  { column: 'moneyIn', label: 'Other money in' },
   { column: 'surplus', label: 'Surplus balance' },
 ];
 
@@ -146,6 +152,10 @@ function BalanceHistory() {
   const today = localDate();
   const [year, setYear] = useState(financialYearStart(today));
   const rows = useMemo(() => balanceHistory(data, year, today), [data, year, today]);
+  // Money back from investments and loans shows only in a year that had any.
+  const columns = MONEY_COLUMNS.filter(
+    ({ column }) => column !== 'moneyIn' || rows.some((row) => row.moneyIn > 0),
+  );
   const { sorted, sort, toggle } = useSort(rows, historyValue);
 
   return (
@@ -168,7 +178,7 @@ function BalanceHistory() {
             <thead>
               <tr>
                 <SortHeader column="month" label="Month" onSort={toggle} sort={sort} />
-                {MONEY_COLUMNS.map(({ column, label }) => (
+                {columns.map(({ column, label }) => (
                   <SortHeader
                     column={column}
                     key={column}
@@ -196,7 +206,7 @@ function BalanceHistory() {
                   <td>
                     <strong>{formatMonth(row.month)}</strong>
                   </td>
-                  {MONEY_COLUMNS.map(({ column, label }) => (
+                  {columns.map(({ column, label }) => (
                     <td className={ui.numeric} data-label={label} key={column}>
                       {formatMoney(row[column] as number)}
                     </td>
@@ -244,6 +254,9 @@ export function MonthlyBalances({ month }: { month: string }) {
   const [setting, setSetting] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const close = closeMonth(data, month);
+  const canEdit = useTracker((state) => state.canEdit);
+  const settings = useSettings();
+  const save = useSaveSettings();
 
   return (
     <section className={ui.card}>
@@ -273,6 +286,16 @@ export function MonthlyBalances({ month }: { month: string }) {
           <div className={ui.caption}>Also {formatMonth(nextMonth(month))}'s opening</div>
         </div>
       </div>
+      <label className={ui.check}>
+        <input
+          checked={settings.bankInNetWorth}
+          disabled={!canEdit}
+          onChange={(event) => save({ bankInNetWorth: event.target.checked })}
+          type="checkbox"
+        />{' '}
+        Count the bank balance in net worth. Turn this off if a savings account is already one of
+        your investments, so it isn't counted twice.
+      </label>
       {setting ? (
         <Modal onClose={() => setSetting(false)} title="Set bank balance">
           <BalanceForm month={month} onDone={() => setSetting(false)} />

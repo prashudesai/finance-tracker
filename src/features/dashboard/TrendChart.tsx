@@ -29,7 +29,7 @@ export function TrendChart({ months }: { months: TrendRow[] }) {
     `Income ${formatMoney(row.income)}`,
     `Expenses ${formatMoney(row.expenses)}`,
     ...(showEmis ? [`EMIs ${formatMoney(row.emis ?? 0)}`] : []),
-    ...(showInvested ? [`Invested from income ${formatMoney(row.invested ?? 0)}`] : []),
+    ...(showInvested ? [`Invested from the bank ${formatMoney(row.invested ?? 0)}`] : []),
   ];
   const height = (value: number) => `${(value / peak) * 100}%`;
 
@@ -49,7 +49,7 @@ export function TrendChart({ months }: { months: TrendRow[] }) {
         ) : null}
         {showInvested ? (
           <span>
-            <i className={styles.swatchInvested} /> Invested from income
+            <i className={styles.swatchInvested} /> Invested from the bank
           </span>
         ) : null}
       </figcaption>
@@ -112,7 +112,7 @@ export function TrendChart({ months }: { months: TrendRow[] }) {
               <th scope="col">Income</th>
               <th scope="col">Expenses</th>
               {showEmis ? <th scope="col">EMIs</th> : null}
-              {showInvested ? <th scope="col">Invested from income</th> : null}
+              {showInvested ? <th scope="col">Invested from the bank</th> : null}
             </tr>
           </thead>
           <tbody>

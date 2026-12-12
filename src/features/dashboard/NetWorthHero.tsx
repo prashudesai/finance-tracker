@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useHouseholdShown } from '../../store/tracker';
+import { useBankInNetWorth } from '../../store/tracker';
 import { Link } from 'react-router';
 import { netWorth, netWorthHistory } from '../../domain/analytics';
 import type { TrackerData } from '../../data/repository';
@@ -64,7 +64,7 @@ function fittedHeight(chart: Element) {
 export function NetWorthHero({ data, today }: { data: TrackerData; today: string }) {
   // Kept between frames: the figure below counts up, redrawing this card many times a second.
   // Money in the bank is the household's, so one person's net worth leaves it out.
-  const bank = useHouseholdShown();
+  const bank = useBankInNetWorth();
   const worth = useMemo(() => netWorth(data, today, { bank }), [data, today, bank]);
   const shown = useCountUp(worth.netWorth);
   const [range, setRange] = useState<RangeKey>(savedRange);

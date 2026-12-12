@@ -32,7 +32,13 @@ export function YearAtGlance({
     ['Income', pdfAmount(year.income)],
     ['Spent, including unrecorded', pdfAmount(year.spent)],
     ['Loan EMIs', pdfAmount(year.emis)],
-    ['Invested from income', pdfAmount(year.invested)],
+    ['Invested from the bank', pdfAmount(year.invested)],
+    ...(year.withdrawn > 0
+      ? ([['Taken out of investments', pdfAmount(year.withdrawn)]] as [string, string][])
+      : []),
+    ...(year.borrowed > 0
+      ? ([['Loans paid into the bank', pdfAmount(year.borrowed)]] as [string, string][])
+      : []),
     ['Kept after spending and EMIs', pdfAmount(kept)],
     ['Savings rate', year.savingsRate === null ? '-' : formatPercent(year.savingsRate, 0)],
     ...(year.netWorth
@@ -91,13 +97,23 @@ export function YearAtGlance({
           label="Spent"
           value={formatMoney(year.spent)}
         />
-        <Metric label="Invested from income" value={formatMoney(year.invested)} />
+        <Metric
+          {...(year.withdrawn > 0 ? { detail: `${formatMoney(year.withdrawn)} taken out` } : {})}
+          label="Invested from the bank"
+          value={formatMoney(year.invested)}
+        />
         <Metric
           label="Savings rate"
           value={year.savingsRate === null ? '—' : formatPercent(year.savingsRate, 0)}
         />
       </div>
       <ul className={ui.list}>
+        {year.borrowed > 0 ? (
+          <li className={ui.row}>
+            <span className={ui.rowMain}>Loans paid into the bank</span>
+            <span className={ui.amount}>{formatMoney(year.borrowed)}</span>
+          </li>
+        ) : null}
         {change !== null && year.netWorth ? (
           <li className={ui.row}>
             <span className={ui.rowMain}>Net worth</span>

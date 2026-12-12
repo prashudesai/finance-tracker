@@ -255,11 +255,15 @@ export function selectView(data: TrackerData, profile: string | null): TrackerDa
   };
 }
 
-/** Whether the whole household is shown, rather than one person's figures. */
-export function useHouseholdShown() {
+/**
+ * Whether net worth counts money in the bank: it's the household's, so only when the whole
+ * household is shown, and not when it's turned off, as for a savings account kept as a holding.
+ */
+export function useBankInNetWorth() {
   const data = useTracker((state) => state.data);
   const profile = useTracker((state) => state.profile);
-  return selectView(data, profile) === data;
+  const settings = useSettings();
+  return selectView(data, profile) === data && settings.bankInNetWorth;
 }
 
 export function useView() {

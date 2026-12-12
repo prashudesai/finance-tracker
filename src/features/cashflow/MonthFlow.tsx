@@ -69,7 +69,7 @@ export function MonthFlow({
       ? [{ label: 'Unrecorded spending', amount: unrecorded, color: 'var(--debt)' }]
       : []),
     ...(repaid > 0 ? [{ label: 'Loan EMIs', amount: repaid, color: 'var(--loss)' }] : []),
-    { label: 'Invested from income', amount: invested, color: 'var(--scenario-base)' },
+    { label: 'Invested from the bank', amount: invested, color: 'var(--scenario-base)' },
   ];
   const parts: Part[] = [
     ...outgoing,
@@ -224,7 +224,7 @@ export function MonthFlow({
               .map((part) => (
                 <li key={part.label}>
                   <i style={{ background: part.color }} />
-                  {part.label.replace(' from income', '').replace(' spending', '')}{' '}
+                  {part.label.replace(' from the bank', '').replace(' spending', '')}{' '}
                   {formatMoney(part.amount)}
                 </li>
               ))}

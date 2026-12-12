@@ -648,7 +648,7 @@ const GUIDE = [
   ['Gratuity', 'Basic salary x 15/26 x years counted, after 5 years, capped at 20,00,000.'],
   [
     'Unrecorded house expense',
-    'Opening balance + income - expenses - invested from income - closing balance. Counted as an expense.',
+    'Opening balance + income - expenses - invested from the bank + money back from investments + loans paid into the bank - closing balance. Counted as an expense.',
   ],
 ];
 

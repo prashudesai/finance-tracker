@@ -14,7 +14,7 @@ import {
 } from '../../domain/analytics';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { groupXirr, returnMeasure } from '../../domain/holdings';
-import { useHouseholdShown, useSettings, useSpendingView } from '../../store/tracker';
+import { useBankInNetWorth, useSettings, useSpendingView } from '../../store/tracker';
 import { ColumnChart, Donut, LineChart } from '../../ui/charts';
 import {
   formatCompactMoney,
@@ -71,7 +71,7 @@ const monthsLabel = (count: number, noun: string) =>
 
 export function AnalyticsPage() {
   const data = useSpendingView();
-  const household = useHouseholdShown();
+  const household = useBankInNetWorth();
   const settings = useSettings();
   const today = localDate();
   const phone = useIsPhone();

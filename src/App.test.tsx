@@ -8,7 +8,7 @@ import { App } from './App';
 import { SignIn } from './features/auth/SignIn';
 import { Shell, type Account } from './Shell';
 import { useTracker } from './store/tracker';
-import { formatMoney, formatMonth, localDate } from './ui/format';
+import { formatAmount, formatMoney, formatMonth, localDate } from './ui/format';
 import { isMonthEnd } from './domain/analytics';
 import { searchRecords } from './domain/search';
 import { previousMonth } from './domain/calendar';
@@ -1298,6 +1298,27 @@ test('interest credited before a value check adds to it, and deleting it takes i
   await waitFor(() => expect(screen.queryAllByText('₹1,60,000')).toHaveLength(0));
 });
 
+test('net worth counts the bank balance unless that is turned off', async () => {
+  const month = localDate().slice(0, 7);
+  const seed = { holdings: [fund], monthlyBalances: [{ month, startBalance: 2_00_000 }] };
+  renderApp('/cash-flow', seed);
+  const toggle = (await screen.findByRole('checkbox', {
+    name: /Count the bank balance in net worth/,
+  })) as HTMLInputElement;
+  expect(toggle.checked).toBe(true);
+  fireEvent.click(toggle);
+  await waitFor(() => expect(useTracker.getState().data.settings[0]?.bankInNetWorth).toBe(false));
+  const ownText = async () =>
+    (await screen.findByRole('link', { name: /^You own/, hidden: true })).textContent;
+  cleanup();
+  renderApp('/', seed);
+  // The fund's ₹1.5L and ₹2L in the bank.
+  expect(await ownText()).toContain(formatAmount(3_50_000));
+  cleanup();
+  renderApp('/', { ...seed, settings: [{ ...defaultSettings(), bankInNetWorth: false }] });
+  expect(await ownText()).toContain(formatAmount(1_50_000));
+});
+
 test('a withdrawal shows under income history, apart from income', async () => {
   const day = `${localDate().slice(0, 7)}-01`;
   renderApp('/cash-flow', {
@@ -1694,7 +1715,7 @@ test('Cash flow shows what was invested from income and the balance after it', a
     ],
   });
   const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
-  expect(summary.getByRole('row', { name: 'Invested from income ₹20,000' })).toBeDefined();
+  expect(summary.getByRole('row', { name: 'Invested from the bank ₹20,000' })).toBeDefined();
   // ₹1,00,000 less ₹30,000 spent and ₹20,000 invested: the headline, and the chart's Balance.
   expect(summary.getByRole('row', { name: 'Balance ₹50,000' })).toBeDefined();
   expect(summary.getAllByText('₹50,000').length).toBeGreaterThan(0);
@@ -1766,10 +1787,10 @@ test('investing stacks on spending, and is left out when nothing was invested', 
   const months = container.querySelectorAll('[class*="month"]');
   expect(months[0]?.querySelectorAll('[class*="barInvested"]')).toHaveLength(1);
   expect(months[1]?.querySelectorAll('[class*="barInvested"]')).toHaveLength(0);
-  expect(screen.getAllByText('Invested from income ₹30').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Invested from the bank ₹30').length).toBeGreaterThan(0);
   unmount();
   render(<TrendChart months={[{ month: '2026-10', income: 100, expenses: 60 }]} />);
-  expect(screen.queryByText(/Invested from income/)).toBeNull();
+  expect(screen.queryByText(/Invested from the bank/)).toBeNull();
 });
 
 describe('monthly balances', () => {
