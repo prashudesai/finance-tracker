@@ -39,7 +39,8 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
   const yearsAhead = (years: number) => addMonths(today, years * 12);
   const [targetDate, setTargetDate] = useState(goal ? (goal.targetDate ?? '') : yearsAhead(10));
   const [measure, setMeasure] = useState<'netWorth' | 'investments'>(goal?.measure ?? 'netWorth');
-  const worth = netWorth(data, today);
+  // As a net worth goal measures it: investments and the bank balance, less loans.
+  const worth = netWorth(data, today, { bank: data.settings[0]?.bankInNetWorth ?? true });
   const [member, setMember] = useState(goal?.member ?? '');
   const [inflation, setInflation] = useState(String(goal?.inflation ?? 10));
   const [expectedReturn, setExpectedReturn] = useState(

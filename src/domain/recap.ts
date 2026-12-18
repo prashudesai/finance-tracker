@@ -51,7 +51,12 @@ export function recapMonths(data: TrackerData, latest: string) {
 }
 
 /** One month in numbers. Nothing is stored; it's worked out from records each time. */
-export function monthRecap(data: TrackerData, month: string, today: string): MonthRecap {
+export function monthRecap(
+  data: TrackerData,
+  month: string,
+  today: string,
+  { bank = true } = {},
+): MonthRecap {
   // Spending leaves out loan repayments, shown on their own; what was kept takes both off.
   const repaid = repaymentsByMonth(data);
   const totals = monthTotals(withoutRepayments(data));
@@ -90,7 +95,8 @@ export function monthRecap(data: TrackerData, month: string, today: string): Mon
   const top = spending.filter((row) => !isEmi(row)).sort((a, b) => b.amount - a.amount)[0];
 
   // Net worth at the end of the month before, and at this month's end (or today).
-  const history = netWorthHistory(data, today);
+  // With the bank balance when net worth counts it, as on Home.
+  const history = netWorthHistory(data, today, undefined, { bank });
   const end = history.find((point) => point.month === month);
   const start = history.find((point) => point.month === previousMonth(month));
 

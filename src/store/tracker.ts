@@ -144,9 +144,13 @@ export const useTracker = create<TrackerState>((set, get) => ({
     if (!repository) return;
     if (change) {
       set({ toast: { message: change.summary, change } });
-      // Android phones buzz lightly on a save, twice on a delete. Others ignore it.
+      // Android phones buzz lightly on a save, twice on a delete. Others ignore it. Saves made
+      // without a tap, such as scheduled contributions posted on opening, don't buzz: the
+      // browser refuses it and logs an error.
       const removed = writes.some((write) => write.type === 'delete');
-      navigator.vibrate?.(removed ? [14, 50, 14] : 12);
+      if (navigator.userActivation?.hasBeenActive !== false) {
+        navigator.vibrate?.(removed ? [14, 50, 14] : 12);
+      }
     }
     set((state) => ({ pendingSaves: state.pendingSaves + 1 }));
     repository

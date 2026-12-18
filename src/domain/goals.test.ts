@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import type { Goal, Holding } from '../schema/records';
+import { defaultSettings, type Goal, type Holding } from '../schema/records';
 import {
   assignedShares,
   defaultReturn,
@@ -14,6 +14,7 @@ import {
   monthsUntil,
   overAssigned,
   planGoal,
+  portfolioInputs,
   projectSavings,
   retirementFunding,
   retirementTarget,
@@ -404,6 +405,25 @@ describe('portfolio target', () => {
         plan.reachedBy &&
         found.fasterBy < plan.reachedBy,
     ).toBe(true);
+  });
+
+  test('a net worth goal counts money in the bank, unless that is turned off', () => {
+    const records = data({
+      holdings: [holding('fund', 10_00_000)],
+      monthlyBalances: [{ month: '2026-11', startBalance: 2_00_000 }],
+    });
+    const target = goal({ kind: 'portfolio', target: 50_00_000, inflation: 0 });
+    expect(portfolioInputs(target, records, '2026-11-05')).toMatchObject({
+      investments: 10_00_000,
+      bank: 2_00_000,
+      assets: 12_00_000,
+    });
+    expect(goalPlan(target, records, '2026-11-05').saved).toBe(12_00_000);
+    // Measured by investments, the bank isn't part of it.
+    const invested = { ...target, measure: 'investments' as const };
+    expect(goalPlan(invested, records, '2026-11-05').saved).toBe(10_00_000);
+    const off = { ...records, settings: [{ ...defaultSettings(), bankInNetWorth: false }] };
+    expect(goalPlan(target, off, '2026-11-05').saved).toBe(10_00_000);
   });
 });
 

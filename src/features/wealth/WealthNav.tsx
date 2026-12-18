@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { holdingRows, netWorth } from '../../domain/analytics';
 import { debtFreeMonth, summarizeLoans } from '../../domain/summary';
-import { useBankInNetWorth, useView } from '../../store/tracker';
+import { useView } from '../../store/tracker';
 import {
   formatAmount,
   formatPercent,
@@ -39,7 +39,8 @@ export function WealthNav({
 }) {
   const data = useView();
   const today = localDate();
-  const worth = netWorth(data, today, { bank: useBankInNetWorth() });
+  // Only the loans are shown here, so the bank balance needn't be worked out.
+  const worth = netWorth(data, today, { bank: false });
   const rows = holdingRows(data, today);
   const owned = rows.reduce((sum, row) => sum + row.position.current, 0);
   const invested = rows.reduce((sum, row) => sum + row.position.invested, 0);
@@ -50,7 +51,8 @@ export function WealthNav({
     <>
       <section aria-label="Wealth" className={`${ui.hero} ${styles.card}`}>
         <div className={styles.half}>
-          <span className={styles.label}>You own</span>
+          {/* Investments alone, with their return; Home's net worth adds money in the bank. */}
+          <span className={styles.label}>Investments</span>
           <strong className={styles.value}>
             <CountUp format={formatAmount} value={owned} />
           </strong>

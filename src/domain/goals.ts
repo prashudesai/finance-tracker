@@ -212,19 +212,25 @@ export function monthlyPrincipal(data: TrackerData, today: string) {
 }
 
 /**
- * A portfolio target follows the whole portfolio, or net worth, not a share of holdings.
+ * A portfolio target follows the whole portfolio, or net worth with money in the bank, not a
+ * share of holdings.
  * It grows by the savings contributions each month on average, plus returns, and for net worth, by
  * loan principal repaid.
  */
 export function portfolioInputs(goal: Goal, data: TrackerData, today: string) {
-  const worth = netWorth(data, today);
-  const averages = monthlyAverages(data, today);
   const byNetWorth = (goal.measure ?? 'netWorth') === 'netWorth';
+  // Net worth counts money in the bank, as on Home, unless that's turned off in settings.
+  const bank = byNetWorth && (data.settings[0]?.bankInNetWorth ?? true);
+  const worth = netWorth(data, today, { bank });
+  const averages = monthlyAverages(data, today);
   // Savings contributions, the same figure as the dashboard: all that's invested each month.
   // Only that grows the portfolio; money left in the bank isn't counted in it.
   const contributions = roundMoney(averageContributions(data, today.slice(0, 7)));
   return {
-    assets: worth.assets,
+    /** What the goal counts as saved: investments, plus the bank balance for net worth. */
+    assets: worth.owned,
+    investments: worth.assets,
+    bank: worth.bank,
     debts: byNetWorth ? worth.debts : 0,
     principal: byNetWorth ? monthlyPrincipal(data, today) : 0,
     averages,

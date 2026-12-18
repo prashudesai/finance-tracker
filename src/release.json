@@ -1,7 +1,8 @@
 {
-  "version": "1.52.0",
-  "released": "2026-12-12",
+  "version": "1.53.0",
+  "released": "2026-12-18",
   "notes": [
+    "Net worth goals count money in the bank like Home does, Wealth's figure is labelled Investments, and an unknown address opens Home instead of an empty page",
     "The year summary and balance history show money taken out of investments and loans paid into the bank, investing is labelled as from the bank, and the bank balance can be left out of net worth",
     "Net worth counts money in the bank, and a new investment paid from the bank or a loan paid into it is counted in the month's bank check instead of showing as unrecorded spending",
     "Withdrawals count as money back from investments: shown on Money, Home's month card and under income history, and in the bank balance check, without being counted as income",
@@ -12,7 +13,6 @@
     "Record freshness puts values not checked for 30 days first; Confirm keeps a value, Change records the statement's figure, and checked ones fold away",
     "PF, PPF and NPS accounts named by number show whose they are, such as PF · Prashanth",
     "Recent activity leaves out value updates that changed nothing",
-    "Interest rate cards show one rate instead of Multiple rates: the average weighted by how much is in each, or the payout yield when no rate is entered",
-    "Upcoming commitments are tidier: Due now first, then the next 30 days, then what looks regular, with amounts lined up on the right"
+    "Interest rate cards show one rate instead of Multiple rates: the average weighted by how much is in each, or the payout yield when no rate is entered"
   ]
 }

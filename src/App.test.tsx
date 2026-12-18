@@ -1298,6 +1298,14 @@ test('interest credited before a value check adds to it, and deleting it takes i
   await waitFor(() => expect(screen.queryAllByText('₹1,60,000')).toHaveLength(0));
 });
 
+test('an address that does not exist opens Home, not an empty page', async () => {
+  renderApp('/no-such-page');
+  expect(await screen.findByRole('heading', { name: /so far$/ })).toBeDefined();
+  cleanup();
+  renderApp('/analytics/no-such-report');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Analytics' })).toBeDefined();
+});
+
 test('net worth counts the bank balance unless that is turned off', async () => {
   const month = localDate().slice(0, 7);
   const seed = { holdings: [fund], monthlyBalances: [{ month, startBalance: 2_00_000 }] };

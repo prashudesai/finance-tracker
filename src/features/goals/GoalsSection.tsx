@@ -142,7 +142,9 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
               <small>
                 {goal.measure === 'investments'
                   ? 'Everything you have invested'
-                  : `Everything you own, ${formatAmount(portfolio.assets)}, less loans of ${formatAmount(portfolio.debts)}`}
+                  : portfolio.bank > 0
+                    ? `Investments ${formatAmount(portfolio.investments)} and bank ${formatAmount(portfolio.bank)}, less loans of ${formatAmount(portfolio.debts)}`
+                    : `Your investments, ${formatAmount(portfolio.investments)}, less loans of ${formatAmount(portfolio.debts)}`}
               </small>
             </span>
           </li>
@@ -156,7 +158,7 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
                   ? `Everything you invested each month, averaged over this financial year since you started tracking in ${formatShortMonthYear(portfolio.averages.since)}. Over the last ${portfolio.averages.months} month${portfolio.averages.months === 1 ? '' : 's'}, income ${formatAmount(portfolio.averages.income)} less spending ${formatAmount(portfolio.averages.expenses)} leaves ${formatAmount(portfolio.averages.surplus)}`
                   : 'Record income, expenses and contributions to see this'}
                 {portfolio.uninvested > 0
-                  ? `, so about ${formatAmount(portfolio.uninvested)} a month stays in the bank, which isn't counted`
+                  ? `, so about ${formatAmount(portfolio.uninvested)} a month stays in the bank and isn't counted in this monthly pace`
                   : ''}
                 {portfolio.principal > 0
                   ? `. Loans also shrink by about ${formatAmount(portfolio.principal)} a month`

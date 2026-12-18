@@ -2,7 +2,7 @@ import { CalendarHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { previousMonth } from '../../domain/calendar';
 import { monthRecap, recapMonths, type MonthRecap as Recap } from '../../domain/recap';
-import { useSpendingView } from '../../store/tracker';
+import { useBankInNetWorth, useSpendingView } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
 import { Nudge } from '../../ui/Nudge';
@@ -166,6 +166,7 @@ function RecapBody({ recap, running }: { recap: Recap; running: boolean }) {
 /** Any month with records, one at a time, newest first. */
 export function RecapView({ onClose, start }: { onClose: () => void; start?: string }) {
   const data = useSpendingView();
+  const bank = useBankInNetWorth();
   const today = localDate();
   const months = useMemo(() => recapMonths(data, today.slice(0, 7)), [data, today]);
   // The latest finished month, unless asked for another. The running month is one tap on.
@@ -175,8 +176,8 @@ export function RecapView({ onClose, start }: { onClose: () => void; start?: str
   });
   const month = months[index];
   const recap = useMemo(
-    () => (month ? monthRecap(data, month, today) : null),
-    [data, month, today],
+    () => (month ? monthRecap(data, month, today, { bank }) : null),
+    [data, month, today, bank],
   );
   const running = month === today.slice(0, 7);
 
@@ -225,11 +226,12 @@ export function RecapView({ onClose, start }: { onClose: () => void; start?: str
 /** On the dashboard early in a month: last month in a sentence, until seen or set aside. */
 export function RecapCard() {
   const data = useSpendingView();
+  const bank = useBankInNetWorth();
   const today = localDate();
   const last = previousMonth(today.slice(0, 7));
   const [dismissed, setDismissed] = useState(() => seen() === last);
   const [open, setOpen] = useState(false);
-  const recap = useMemo(() => monthRecap(data, last, today), [data, last, today]);
+  const recap = useMemo(() => monthRecap(data, last, today, { bank }), [data, last, today, bank]);
   const offer = Number(today.slice(8, 10)) <= OFFER_DAYS && recap.records > 0;
   if (!offer || (dismissed && !open)) return null;
 

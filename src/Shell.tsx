@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { QuickAdd } from './features/dashboard/QuickAdd';
 import { planningSection } from './features/analytics/sections';
 import { Dashboard } from './features/dashboard/Dashboard';
@@ -433,8 +433,11 @@ export function Shell({
                 <Route element={<PlanOverview />} path="overview" />
                 <Route element={<BudgetPage />} path="budget" />
                 <Route element={<BudgetActualPage />} path="budget-actual" />
+                <Route element={<Navigate replace to="/analytics" />} path="*" />
               </Route>
               <Route element={<SettingsPage account={account} />} path="/settings" />
+              {/* An old or mistyped address opens Home rather than an empty page. */}
+              <Route element={<Navigate replace to="/" />} path="*" />
             </Routes>
           </Suspense>
         ) : (
