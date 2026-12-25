@@ -107,6 +107,7 @@ const holdings = (today: string): Holding[] => [
   ),
   holding('fd', 'investment', 'Fixed Deposits', 'Bank FD 2027', 0, '2024-07-01', 400_000, 443_000, {
     rate: 7.25,
+    nominee: MEMBERS[1] ?? '',
   }),
   holding('etf', 'investment', 'Index ETFs', 'Nifty 50 ETF', 1, '2024-01-15', 183_000, 192_000, {
     payout: { every: 'year', start: '2026-08-01' },
@@ -127,6 +128,8 @@ const holdings = (today: string): Holding[] => [
     employer: 3000,
     epsMonthly: 1250,
     epsOpening: 45_000,
+    uan: '100200300400',
+    nominee: MEMBERS[1] ?? '',
     ...scheduled(today),
   }),
   holding('ppf', 'ppf', 'PPF', 'PPF Account', 1, '2023-04-01', 255_000, 300_000, {
@@ -303,6 +306,38 @@ export function previewData(): Partial<TrackerData> {
         premium: 12_400,
         every: 'year',
         renewsOn: addMonths(today, 10),
+      },
+    ],
+    emergencyNotes: [
+      {
+        id: 'contact-friend',
+        kind: 'contact',
+        name: 'Priya Nair',
+        role: 'Family friend, has the spare keys',
+        phone: '+91 90000 00001',
+        addedAt: '2026-01-01T10:00:00.000Z',
+      },
+      {
+        id: 'contact-ca',
+        kind: 'contact',
+        name: 'R. Mehta',
+        role: 'Chartered accountant',
+        phone: '+91 90000 00000',
+        addedAt: '2026-01-01T10:01:00.000Z',
+      },
+      {
+        id: 'place-will',
+        kind: 'place',
+        name: 'Will and house papers',
+        where: 'Blue folder, bedroom cupboard',
+        addedAt: '2026-01-01T10:02:00.000Z',
+      },
+      {
+        id: 'place-locker',
+        kind: 'place',
+        name: 'Bank locker',
+        where: 'Main branch, key with Jamie',
+        addedAt: '2026-01-01T10:03:00.000Z',
       },
     ],
     goals: [

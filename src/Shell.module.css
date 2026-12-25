@@ -66,9 +66,10 @@
   background: linear-gradient(color-mix(in srgb, var(--bg) 70%, transparent), transparent);
 }
 
+/* On a narrow phone the name gives way, so the buttons never push the page wider than the screen. */
 .brand {
   display: flex;
-  flex-shrink: 0;
+  min-width: 0;
   align-items: center;
   gap: 10px;
   font-weight: 650;
@@ -76,7 +77,9 @@
 }
 
 .profile {
+  min-width: 0;
   max-width: 150px;
+  text-overflow: ellipsis;
   padding: 4px 0;
   color: var(--text);
   font: inherit;
@@ -96,6 +99,7 @@
 
 .tools {
   display: flex;
+  flex: none;
   gap: 8px;
 }
 

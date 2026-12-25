@@ -1335,6 +1335,13 @@ export function SettingsPage({ account }: { account: Account }) {
           text="Invite members and manage permissions"
           title="Family access"
         />
+        <SettingRow
+          hue="red"
+          icon={LifeBuoy}
+          text="Who to call, policies, nominees and papers"
+          title="Emergency summary"
+          to="/emergency"
+        />
         {account.security ? (
           <SettingRow
             hue="mint"

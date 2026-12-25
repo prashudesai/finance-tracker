@@ -1,7 +1,10 @@
 {
-  "version": "1.59.2",
+  "version": "1.60.0",
   "released": "2026-12-25",
   "notes": [
+    "Emergency summary: who to call, policies, nominees, loans and where papers are kept, on one page you can print",
+    "Record a nominee on any investment",
+    "Pages no longer scroll sideways on narrow phones",
     "A form you've closed stays closed after a reload, on going back, or when you hide amounts",
     "Add income and other forms open with the first box in view on iPhone, not scrolled off the top",
     "Add income works like Add expense: your usual sources are one tap, with the date and notes folded away",
@@ -10,9 +13,6 @@
     "Security updates to the packages the app is built on, and clearer button names for screen readers and voice control",
     "Setup asks what's in the bank today and whether you already have an investment, so a new tracker starts with the right net worth",
     "Setup offers a statement import first, and what you skip stays on Home as a short list",
-    "Pages with nothing recorded say what to add, in place of rows of zeros",
-    "Adding an expense starts on the amount, with the categories you use most as buttons",
-    "Amounts show commas as you type them, like 20,80,000",
-    "Search is in the header on every page, and the + menu can add money to any investment or import a statement"
+    "Pages with nothing recorded say what to add, in place of rows of zeros"
   ]
 }

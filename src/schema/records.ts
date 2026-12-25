@@ -233,6 +233,8 @@ export const holdingSchema = z.object({
    * already held, or paid for another way.
    */
   fromBank: z.boolean().optional(),
+  /** Who receives it if its owner dies, as registered with the bank, fund or employer. */
+  nominee: z.string().trim().max(100, 'Use 100 characters or fewer.').optional(),
   /**
    * The mutual fund or ETF whose published price values this holding: its AMFI scheme code, and
    * the units held at the end of `asOf`. Units bought later come from the contributions.
@@ -357,6 +359,42 @@ export const policySchema = z
     path: ['renewsOn'],
   });
 export type Policy = z.infer<typeof policySchema>;
+
+const emergencyBase = {
+  id,
+  name,
+  /** When it was added, so lists keep the order things were entered in. */
+  addedAt: z.string().max(40),
+};
+/**
+ * What the family would need that no other record holds: someone to call, or where something
+ * is kept. Never a password or PIN; the form says so.
+ */
+export const emergencyNoteSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...emergencyBase,
+    kind: z.literal('contact'),
+    /** Who they are, such as an accountant. */
+    role: z.string().trim().max(100, 'Use 100 characters or fewer.').optional(),
+    phone: z
+      .string()
+      .trim()
+      .max(40, 'Use 40 characters or fewer.')
+      .refine((value) => value.replace(/\D/g, '').length >= 3, 'Enter a phone number.'),
+  }),
+  z.object({
+    ...emergencyBase,
+    kind: z.literal('place'),
+    where: z
+      .string()
+      .trim()
+      .min(1, "Say where it's kept.")
+      .max(300, 'Use 300 characters or fewer.'),
+  }),
+]);
+export type EmergencyNote = z.infer<typeof emergencyNoteSchema>;
+export type EmergencyContact = Extract<EmergencyNote, { kind: 'contact' }>;
+export type EmergencyPlace = Extract<EmergencyNote, { kind: 'place' }>;
 
 export const BUDGET_GROUPS = [
   'home',

@@ -93,3 +93,17 @@ test('no text on a phone is smaller than 11px', async ({ page }, info) => {
     expect(small, path).toEqual([]);
   }
 });
+
+test('no page scrolls sideways on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/', '/cash-flow', '/insurance', '/emergency', '/settings']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+      path,
+    ).toBeLessThanOrEqual(0);
+  }
+});

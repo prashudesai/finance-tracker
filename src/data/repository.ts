@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import {
   changeRecordSchema,
+  emergencyNoteSchema,
   contributionSchema,
   epsUpdateSchema,
   payoutSchema,
@@ -22,6 +23,7 @@ import {
   valuationSchema,
   withdrawalSchema,
   type ChangeRecord,
+  type EmergencyNote,
   type Contribution,
   type EpsUpdate,
   type Payout,
@@ -66,6 +68,7 @@ export interface TrackerData {
   goals: Goal[];
   budgets: Budget[];
   policies: Policy[];
+  emergencyNotes: EmergencyNote[];
 }
 
 export type CollectionName = keyof TrackerData;
@@ -92,6 +95,7 @@ export const COLLECTIONS: { [Name in CollectionName]: z.ZodType<TrackerData[Name
   goals: goalSchema,
   budgets: budgetSchema,
   policies: policySchema,
+  emergencyNotes: emergencyNoteSchema,
 };
 
 export const COLLECTION_NAMES = Object.keys(COLLECTIONS) as CollectionName[];
@@ -118,6 +122,7 @@ export const emptyTrackerData = (): TrackerData => ({
   goals: [],
   budgets: [],
   policies: [],
+  emergencyNotes: [],
 });
 
 export type RecordWrite =

@@ -10,6 +10,7 @@ export const SEARCH_KINDS = [
   { value: 'investment', label: 'Investment' },
   { value: 'debt', label: 'Debt' },
   { value: 'insurance', label: 'Insurance' },
+  { value: 'emergency', label: 'Emergency summary' },
 ] as const;
 
 export type SearchKind = (typeof SEARCH_KINDS)[number]['value'];
@@ -19,7 +20,8 @@ export interface SearchResult {
   kind: Exclude<SearchKind, 'all'>;
   title: string;
   detail: string;
-  amount: number;
+  /** Left out for something with no amount, such as a contact. */
+  amount?: number;
   date: string;
   path: string;
   /** Tells the destination page which record to open. */
@@ -30,7 +32,8 @@ export type SearchTarget =
   | { found: { kind: 'income' | 'expense'; id: string; month: string } }
   | { open: string }
   | { loan: string }
-  | { policy: string };
+  | { policy: string }
+  | null;
 
 const MIN_QUERY_LENGTH = 2;
 export const SEARCH_LIMIT = 40;
@@ -85,6 +88,7 @@ export function searchRecords(data: TrackerData, query: string, kind: SearchKind
         row.type,
         row.member,
         row.notes,
+        row.nominee,
         row.date,
         row.openingInvested,
         'investment',
@@ -125,6 +129,30 @@ export function searchRecords(data: TrackerData, query: string, kind: SearchKind
         'policy',
       ],
     })),
+    ...data.emergencyNotes.map((row) => ({
+      id: row.id,
+      kind: 'emergency' as const,
+      title: row.name,
+      detail: row.kind === 'contact' ? row.role || 'Emergency contact' : row.where,
+      date: '',
+      path: '/emergency',
+      state: null,
+      fields: [
+        row.name,
+        ...(row.kind === 'contact' ? [row.role, row.phone, 'contact'] : [row.where]),
+        'emergency',
+      ],
+    })),
+    {
+      id: 'emergency-summary',
+      kind: 'emergency' as const,
+      title: 'Emergency summary',
+      detail: "What the family needs if someone can't be reached",
+      date: '',
+      path: '/emergency',
+      state: null,
+      fields: ['emergency summary nominee contacts papers will'],
+    },
   ];
 
   const matches = candidates

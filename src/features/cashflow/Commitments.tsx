@@ -21,7 +21,7 @@ import { EMI_CATEGORY, type RecurringRule } from '../../schema/records';
 import { useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { MemberField, useDefaultMember } from '../../ui/MemberField';
-import { formatDay, formatMoney, localDate } from '../../ui/format';
+import { formatDay, formatMoney, localDate, ordinal } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
 import { MoneyFormInput } from '../../ui/MoneyInput';
 import { Select } from '../../ui/Select';
@@ -250,15 +250,6 @@ function useDismissed() {
   };
   return { dismissed, dismiss };
 }
-
-/** "5th", "1st", "22nd": the day a payment falls on. */
-const ordinal = (day: number) => {
-  const teen = day % 100 >= 11 && day % 100 <= 13;
-  const suffix = teen
-    ? 'th'
-    : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[day % 10] ?? 'th');
-  return `${day}${suffix}`;
-};
 
 export function Commitments({ open = false }: { open?: boolean }) {
   const data = useTracker((state) => state.data);

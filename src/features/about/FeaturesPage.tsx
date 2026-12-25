@@ -53,6 +53,7 @@ const GROUPS: { title: string; icon: LucideIcon; items: string[] }[] = [
       'Date range reports, exported as PDF or CSV',
       "EMI, payout, maturity and insurance renewal reminders on your phone's calendar",
       'Insurance policies in one place, with cover, nominee, claims helpline and renewals',
+      "An emergency summary of who to call, policies, nominees, loans and papers, to print for when someone can't be reached",
       'A Needs attention list, so nothing gets missed',
     ],
   },

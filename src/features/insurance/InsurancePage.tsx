@@ -2,6 +2,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  LifeBuoy,
   Pencil,
   Phone,
   Plus,
@@ -10,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   insuranceSummary,
   POLICY_KIND_LABELS,
@@ -290,6 +291,16 @@ export function InsurancePage() {
           <ChevronRight aria-hidden="true" size={16} />
         </button>
       ) : null}
+      <Link className={`${ui.card} ${styles.emergency}`} to="/emergency">
+        <span aria-hidden="true" className={ui.rowIcon}>
+          <LifeBuoy size={18} />
+        </span>
+        <span className={styles.text}>
+          <strong>Emergency summary</strong>
+          <small>Policies, nominees, accounts and who to call, on one page</small>
+        </span>
+        <ChevronRight aria-hidden="true" size={16} />
+      </Link>
       {rows.length > 0 ? (
         <p className={ui.caption}>
           Cover isn't counted in your net worth. Record a policy that builds savings, such as an

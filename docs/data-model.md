@@ -33,6 +33,7 @@ households/{ownerUid}/
   goals/{id}
   budgets/{id}
   policies/{id}
+  emergencyNotes/{id}
 ```
 
 Email addresses in `memberships` are lowercase.
@@ -61,6 +62,7 @@ Every record below is stored encrypted, as `{ k, iv, c }`, under a scrambled doc
 | `epsUpdates`            | EPS balance corrections                                           | Signed amounts                                           |
 | `budgets`               | A financial year's spending plan and planned income, one per year | `fy-<start year>`; what was spent is worked out          |
 | `policies`              | An insurance policy's terms and next premium date                 | Status, total cover and yearly cost are worked out       |
+| `emergencyNotes`        | Someone to call, or where something is kept                       | Never passwords or PINs                                  |
 | `changes`               | The change log                                                    | Newest 200, with earlier values for undo                 |
 
 ## Loans

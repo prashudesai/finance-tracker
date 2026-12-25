@@ -83,3 +83,12 @@ export const signedMoney = (value: number) =>
   hidden ? HIDDEN_AMOUNT : `${value < 0 ? '−' : '+'}${formatMoney(Math.abs(value))}`;
 
 export const gainClass = (value: number | null) => (value !== null && value < 0 ? 'loss' : 'gain');
+
+/** "5th", "1st", "22nd": the day a payment falls on. */
+export const ordinal = (day: number) => {
+  const teen = day % 100 >= 11 && day % 100 <= 13;
+  const suffix = teen
+    ? 'th'
+    : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[day % 10] ?? 'th');
+  return `${day}${suffix}`;
+};

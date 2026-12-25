@@ -31,6 +31,7 @@ const LABELS: Partial<Record<CollectionName, string>> = {
   goals: 'goal',
   budgets: 'budget',
   policies: 'policy',
+  emergencyNotes: 'emergency detail',
 };
 
 const find = (data: TrackerData, collection: CollectionName, id: string) =>

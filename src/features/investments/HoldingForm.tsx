@@ -63,6 +63,7 @@ const formSchema = z.object({
   autoStart: z.string(),
   uan: z.string().max(40),
   scheme: z.string().max(60),
+  nominee: z.string().trim().max(100, 'Use 100 characters or fewer.'),
   notes: z.string().max(500, 'Use 500 characters or fewer.'),
   payoutEvery: z.enum(['none', ...PAYOUT_EVERY, IRREGULAR]),
   payoutAmount: optionalAmount,
@@ -187,6 +188,7 @@ export function HoldingForm({
       autoStart: initial?.autoStart ?? nextMonthStart(today),
       uan: initial?.uan ?? '',
       scheme: initial?.scheme ?? '',
+      nominee: initial?.nominee ?? '',
       notes: initial?.notes ?? '',
       payoutEvery: initial?.payout?.every ?? 'none',
       payoutAmount: initial?.payout?.amount,
@@ -244,6 +246,7 @@ export function HoldingForm({
     autoStart,
     uan,
     scheme,
+    nominee,
     name,
     notes,
     payoutEvery: every,
@@ -308,6 +311,7 @@ export function HoldingForm({
       ...(kind === 'pf' && uan ? { uan } : {}),
       ...(kind === 'nps' && scheme ? { scheme } : {}),
       ...(notes ? { notes } : {}),
+      ...(nominee ? { nominee } : {}),
       ...(kind === 'investment' && maturity ? { maturity } : {}),
       ...(paidOut && asTheyCome && unitCount && unitName
         ? { units: { count: unitCount, name: unitName } }
@@ -348,6 +352,7 @@ export function HoldingForm({
     if (!values.autoContribute) delete value.autoStart;
     if (!values.fromBank || kind === 'pf' || kind === 'nps') delete value.fromBank;
     if (!notes) delete value.notes;
+    if (!nominee) delete value.nominee;
     if (kind !== 'investment' || !maturity) delete value.maturity;
     if (!uan || kind !== 'pf') delete value.uan;
     if (!scheme || kind !== 'nps') delete value.scheme;
@@ -734,6 +739,13 @@ export function HoldingForm({
           back.
         </p>
       ) : null}
+      <Field label="Nominee (optional)" error={errors.nominee?.message}>
+        <input
+          autoComplete="off"
+          placeholder="Who receives it, as registered"
+          {...register('nominee')}
+        />
+      </Field>
       {kind === 'investment' ? (
         <Field label="Notes" error={errors.notes?.message}>
           <input placeholder="Optional" {...register('notes')} />
