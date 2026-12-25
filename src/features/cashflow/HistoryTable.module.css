@@ -55,7 +55,7 @@
 .entryText small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   text-overflow: ellipsis;
   white-space: nowrap;
 }

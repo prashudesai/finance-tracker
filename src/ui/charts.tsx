@@ -163,6 +163,7 @@ export interface LineSeries {
 export function LineChart({
   title,
   series,
+  half = false,
   narrow = false,
   height: chosenHeight,
   plain = false,
@@ -182,6 +183,8 @@ export function LineChart({
   onPick?: (index: number) => void;
   /** Draws for a phone's width, so the labels stay readable. */
   narrow?: boolean;
+  /** Draws for half a wide screen, for the same reason. */
+  half?: boolean;
 }) {
   const values = series.flatMap((line) => line.points.map((point) => point.value));
   const labels = series[0]?.points.map((point) => point.label) ?? [];
@@ -189,8 +192,8 @@ export function LineChart({
   const low = fromZero ? Math.min(0, ...values) : Math.min(...values);
   const high = Math.max(...values);
   const span = high - low || 1;
-  const width = narrow ? 400 : 900;
-  const height = chosenHeight ?? (narrow ? 260 : 300);
+  const width = narrow ? 400 : half ? 540 : 900;
+  const height = chosenHeight ?? (narrow ? 260 : half ? 240 : 300);
   const top = 12;
   const bottom = 26;
   const left = 64;
@@ -199,7 +202,7 @@ export function LineChart({
   const y = (value: number) => top + (1 - (value - low) / span) * (height - top - bottom);
   // A flat line has one level, and two gridlines there would share a key.
   const ticks = [...new Set([high, (high + low) / 2, low])];
-  const stride = Math.max(1, Math.ceil(labels.length / (narrow ? 3 : 7)));
+  const stride = Math.max(1, Math.ceil(labels.length / (narrow ? 3 : half ? 5 : 7)));
   return (
     <figure className={styles.line}>
       {series.length > 1 ? (

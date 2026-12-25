@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { PageHeader } from '../../ui/PageHeader';
 import ui from '../../ui/ui.module.css';
@@ -62,6 +63,16 @@ export function AnalyticsLayout() {
   const section =
     SECTIONS.find((group) => group.tabs.some((tab) => tab.to === path)) ?? SECTIONS[0];
   const header = HEADERS[path] ?? HEADERS['/analytics'];
+  // The row scrolls sideways on phones, so the current tab is brought to its middle.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = tabs.current;
+    const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !current) return;
+    const box = current.getBoundingClientRect();
+    const frame = row.getBoundingClientRect();
+    row.scrollLeft += box.left + box.width / 2 - (frame.left + frame.width / 2);
+  }, [path]);
   return (
     <div className={ui.page}>
       {header ? (
@@ -87,7 +98,7 @@ export function AnalyticsLayout() {
           </Link>
         ))}
       </nav>
-      <nav aria-label={`${section.label} sections`} className={ui.tabs}>
+      <nav aria-label={`${section.label} sections`} className={ui.tabs} ref={tabs}>
         {section.tabs.map(({ to, label, end }) => (
           <NavLink
             className={({ isActive }) => (isActive ? ui.tabActive : ui.tab)}

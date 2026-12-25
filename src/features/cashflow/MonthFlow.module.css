@@ -169,7 +169,7 @@
 
 .name small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -243,6 +243,19 @@
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+/* Touch screens: a finger-sized tap around it. */
+@media (pointer: coarse) {
+  .more {
+    position: relative;
+  }
+
+  .more::after {
+    position: absolute;
+    inset: -11px -6px;
+    content: '';
+  }
 }
 
 .moreIcon {

@@ -138,6 +138,7 @@ export function BudgetPage() {
             </span>
             <select
               aria-label="Financial year"
+              className={ui.fieldSelect}
               onChange={(event) => {
                 setFy(Number(event.target.value));
                 setMonth(null);

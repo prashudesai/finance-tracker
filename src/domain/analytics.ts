@@ -701,13 +701,23 @@ export function financialSummary(data: TrackerData, fy: number, today: string) {
   };
 }
 
-/** Each recorded month's opening balance within a financial year. */
-export function balanceTrend(data: TrackerData, fy: number) {
+/**
+ * Income less expenses for each month of a financial year that has either. The months add up
+ * to the year's net cash surplus.
+ */
+export function surplusTrend(data: Pick<TrackerData, 'income' | 'expenses'>, fy: number) {
   const { start, end } = financialYearRange(fy);
-  return data.monthlyBalances
-    .filter((row) => inRange(`${row.month}-01`, start, end))
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .map((row) => ({ month: row.month, value: row.startBalance }));
+  const months = new Map<string, number>();
+  const add = (date: string, amount: number) => {
+    if (!inRange(date, start, end)) return;
+    const month = date.slice(0, 7);
+    months.set(month, (months.get(month) ?? 0) + amount);
+  };
+  for (const row of data.income) add(row.date, row.amount);
+  for (const row of data.expenses) add(row.date, -row.amount);
+  return [...months]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, value]) => ({ month, value: roundMoney(value) }));
 }
 
 export function pmsGainTrend(data: TrackerData) {

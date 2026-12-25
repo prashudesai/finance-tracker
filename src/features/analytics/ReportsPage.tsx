@@ -9,6 +9,7 @@ import {
 import { financialYearsWithData } from '../../domain/analytics';
 import {
   groupTotals,
+  repaymentsInRange,
   reportCsv,
   reportRows,
   REPORT_TYPES,
@@ -72,6 +73,7 @@ export function ReportsPage() {
 
   const rows = start && end && start <= end ? reportRows(data, start, end, type) : [];
   const totals = groupTotals(rows);
+  const repayments = repaymentsInRange(data, start, end);
   const years = financialYearsWithData(data, today);
   // A whole financial year chosen: its start, and its end or today while it's still running.
   const fy = financialYearStart(start);
@@ -143,7 +145,16 @@ export function ReportsPage() {
       {totals.length > 0 ? (
         <section aria-label="Report summary" className={ui.metrics}>
           {totals.map((row) => (
-            <Metric key={row.group} label={row.group} value={formatMoney(row.amount)} />
+            <Metric
+              {...(row.from
+                ? { detail: `On ${formatDay(row.from)} ${row.from.slice(0, 4)}` }
+                : row.group === 'Expense' && repayments > 0
+                  ? { detail: `Includes ${formatMoney(repayments)} of loan EMIs` }
+                  : {})}
+              key={row.group}
+              label={row.group}
+              value={formatMoney(row.amount)}
+            />
           ))}
         </section>
       ) : null}

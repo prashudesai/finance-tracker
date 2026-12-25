@@ -55,7 +55,7 @@
 
 .toggle small {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   font-weight: 500;
 }
 

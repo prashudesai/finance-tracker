@@ -1,7 +1,11 @@
 {
-  "version": "1.55.0",
+  "version": "1.56.0",
   "released": "2026-12-25",
   "notes": [
+    "The monthly surplus trend shows income less expenses for each month, and reports show the opening balance at the start of the period",
+    "Small text on phones is easier to read, and the tab you're on in Plan is always in full view",
+    "On computers the + is in the header, so it no longer covers cards, and Home and Wealth have fewer empty areas",
+    "On phones, Insights is shorter: tap a chart's title to open it",
     "The month review asks what's behind an unusually large bank gap, and settles it with one tap",
     "Statement import reads Excel files, takes refunds off their purchase, and can fill in month balances",
     "Mutual funds and ETFs can follow the published daily price, when you ask for it",
@@ -9,10 +13,6 @@
     "Net worth goals grow bank money at a savings rate",
     "Import a credit card statement: every purchase is picked to add as spending, payments and refunds are left out, and nothing is saved until you confirm",
     "Net worth goals count money in the bank like Home does, Wealth's figure is labelled Investments, and an unknown address opens Home instead of an empty page",
-    "The year summary and balance history show money taken out of investments and loans paid into the bank, investing is labelled as from the bank, and the bank balance can be left out of net worth",
-    "Net worth counts money in the bank, and a new investment paid from the bank or a loan paid into it is counted in the month's bank check instead of showing as unrecorded spending",
-    "Withdrawals count as money back from investments: shown on Money, Home's month card and under income history, and in the bank balance check, without being counted as income",
-    "Back-dated withdrawals and yearly interest now move the value too, after asking whether a later value check already includes them",
-    "Deleting money added, a withdrawal or interest moves the value back when it had moved it"
+    "The year summary and balance history show money taken out of investments and loans paid into the bank, investing is labelled as from the bank, and the bank balance can be left out of net worth"
   ]
 }

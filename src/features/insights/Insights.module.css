@@ -166,7 +166,7 @@ details[open] > .summary .preview {
 .why p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
 }
 
 .recap {
@@ -226,7 +226,7 @@ details[open] > .summary .preview {
 .sub {
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -266,7 +266,7 @@ details[open] > .summary .preview {
 .chip {
   padding: 2px 8px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-weight: 650;
   background: var(--surface-sunken);
   border-radius: 999px;

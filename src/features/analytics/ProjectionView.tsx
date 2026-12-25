@@ -276,7 +276,7 @@ function Growth({
         </div>
         <div className={`${ui.compact} ${phone ? '' : styles.fourAcross}`}>
           <Metric label="Projected value" value={formatMoney(chosen.ending)} />
-          <Metric label="Monthly contributions" value={formatMoney(chosen.totalContributions)} />
+          <Metric label="Total contributions" value={formatMoney(chosen.totalContributions)} />
           <Metric label="Projected growth" value={formatMoney(chosen.totalGrowth)} />
           <Metric label="Planned additions" value={formatMoney(chosen.totalAdditions)} />
         </div>

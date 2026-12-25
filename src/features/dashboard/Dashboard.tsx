@@ -53,7 +53,7 @@ import { HomeSections } from './HomeSections';
 
 /** Portfolio rows on the dashboard: more on wide screens, where it sits beside the taller chart. */
 /** Home shows the largest few; Wealth has them all. */
-const DASHBOARD_CATEGORIES = { narrow: 3, wide: 5 };
+const DASHBOARD_CATEGORIES = { narrow: 3, wide: 7 };
 /** The income chart shows the same six months on every screen. */
 const CHART_MONTHS = 6;
 type SortKey = 'size' | 'gain';

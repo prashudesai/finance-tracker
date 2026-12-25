@@ -50,7 +50,7 @@
 .text small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -68,7 +68,7 @@
 
 .value small {
   color: var(--gain);
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min));
   font-weight: 650;
 }
 

@@ -94,7 +94,7 @@
   height: 20px;
   padding: 0 5px;
   color: #241600;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--text-min));
   font-weight: 800;
   background: var(--debt);
   border-radius: 999px;
@@ -183,14 +183,17 @@
     grid-column: span var(--span, 12);
   }
 
-  /* Side by side, a section fills its row: its heading, then its card taking the rest. */
-  .cell > section {
+  /*
+   * Side by side, a section with its heading outside its card fills its row: the heading, then
+   * the card taking the rest. Cards and prompts keep their own layout.
+   */
+  .cell > section:has(> [class*='sectionHead']) {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
   }
 
-  .cell > section > :last-child {
+  .cell > section:has(> [class*='sectionHead']) > :last-child {
     height: 100%;
   }
 }

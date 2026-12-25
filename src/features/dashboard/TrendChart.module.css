@@ -65,7 +65,7 @@
   left: 0;
   right: 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--text-min));
   border-top: 1px solid var(--border);
 }
 
@@ -156,7 +156,7 @@
 .label {
   align-self: end;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   text-align: center;
 }
 
@@ -169,7 +169,7 @@
   gap: 2px;
   width: max-content;
   padding: 8px 10px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   font-variant-numeric: tabular-nums;
   background: var(--surface-raised);
   border: 1px solid var(--border-strong);

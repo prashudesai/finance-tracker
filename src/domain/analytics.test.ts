@@ -29,12 +29,13 @@ import {
   pmsGainChange,
   netWorth,
   portfolioCategories,
+  surplusTrend,
   uncheckedContributions,
   unverifiedHoldings,
 } from './analytics';
 import { clearWrites, createBackup, parseBackup, restoreWrites } from './backup';
 import { realValue } from './projection';
-import { reportCsv, reportRows } from './reports';
+import { groupTotals, repaymentsInRange, reportCsv, reportRows } from './reports';
 
 const holding = (overrides: Partial<Holding>): Holding => ({
   id: 'h',
@@ -140,6 +141,98 @@ test('the financial year runs April to March', () => {
     ],
   });
   expect(financialSummary(state, 2026, '2027-04-01').income).toBe(110);
+});
+
+test('the surplus trend is income less expenses, and its months add up to the year', () => {
+  const income = (id: string, date: string, amount: number) => ({
+    id,
+    date,
+    member: 'A',
+    source: 'S',
+    amount,
+  });
+  const expense = (id: string, date: string, amount: number) => ({
+    id,
+    date,
+    category: 'Rent',
+    subcategory: '',
+    amount,
+    isAnnual: false,
+  });
+  const state = data({
+    income: [
+      income('a', '2026-03-31', 9_000),
+      income('b', '2026-05-01', 500),
+      income('c', '2026-04-01', 1_000),
+    ],
+    expenses: [
+      expense('d', '2026-04-20', 300.4),
+      expense('e', '2026-04-21', 200.2),
+      expense('f', '2026-06-02', 700),
+    ],
+    // What the bank held is not what a month kept.
+    monthlyBalances: [{ month: '2026-04', startBalance: 20_00_000 }],
+  });
+  const trend = surplusTrend(state, 2026);
+  expect(trend).toEqual([
+    { month: '2026-04', value: 499.4 },
+    { month: '2026-05', value: 500 },
+    { month: '2026-06', value: -700 },
+  ]);
+  expect(trend.reduce((sum, row) => sum + row.value, 0)).toBeCloseTo(
+    financialSummary(state, 2026, '2026-07-01').surplus,
+  );
+});
+
+test("a report's opening balance is the first one in the range, not every month added up", () => {
+  const state = data({
+    income: [
+      { id: 'a', date: '2026-04-02', member: 'A', source: 'S', amount: 10 },
+      { id: 'b', date: '2026-05-02', member: 'A', source: 'S', amount: 20 },
+    ],
+    monthlyBalances: [
+      { month: '2026-05', startBalance: 300 },
+      { month: '2026-04', startBalance: 100 },
+      { month: '2026-06', startBalance: 500 },
+    ],
+  });
+  const totals = groupTotals(reportRows(state, '2026-04-01', '2026-06-30', 'all'));
+  expect(totals).toContainEqual({ group: 'Opening balance', amount: 100, from: '2026-04-01' });
+  expect(totals).toContainEqual({ group: 'Income', amount: 30 });
+});
+
+test("a report says how much of its expenses repaid loans, leaving out a lifestyle loan's", () => {
+  const loan = (id: string, lifestyle?: boolean) => ({
+    id,
+    type: 'Car',
+    member: 'A',
+    date: '2025-01-01',
+    principal: 50_000,
+    openingRate: 0,
+    openingEmi: 1000,
+    changes: [],
+    ...(lifestyle ? { lifestyle } : {}),
+  });
+  const emi = (id: string, date: string, amount: number, loanId: string) => ({
+    id,
+    date,
+    category: 'EMI Payment',
+    subcategory: '',
+    amount,
+    isAnnual: false,
+    loanId,
+  });
+  const state = data({
+    loans: [loan('car'), loan('phone', true)],
+    expenses: [
+      emi('a', '2026-04-30', 1, 'car'),
+      emi('b', '2026-05-01', 10, 'car'),
+      emi('c', '2026-05-31', 100, 'car'),
+      emi('d', '2026-06-01', 1_000, 'car'),
+      emi('e', '2026-05-10', 10_000, 'phone'),
+    ],
+  });
+  expect(repaymentsInRange(state, '2026-05-01', '2026-05-31')).toBe(110);
 });
 
 test('monthly overview reports the spending change only with both months', () => {

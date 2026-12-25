@@ -32,9 +32,12 @@ export function GoalPlanningPage() {
   const today = localDate();
   const retirement = useRetirementSummary();
   const [params, setParams] = useSearchParams();
-  const goals = view.goals
-    .filter((goal) => goal.kind !== 'retirement' || !retirement)
-    .map((goal) => goalPlan(goal, household, today));
+  const plans = view.goals.map((goal) => ({ goal, plan: goalPlan(goal, household, today) }));
+  // Retirement has its own planner and figure, so its amounts stay out of the other goals'.
+  const goals = plans
+    .filter(({ goal }) => goal.kind !== 'retirement' || !retirement)
+    .map(({ plan }) => plan);
+  const besides = goals.length < plans.length ? ' besides retirement' : '';
   const asked = params.get('view');
   const [chosen, setChosen] = useState<View>(
     asked === 'goals' || asked === 'retirement' ? asked : (savedView() ?? 'goals'),
@@ -49,7 +52,10 @@ export function GoalPlanningPage() {
     }
   };
 
-  const onTrack = goals.filter((plan) => plan.status === 'onTrack' || plan.status === 'reached');
+  // Counted over every goal, as the list below does.
+  const onTrack = plans.filter(
+    ({ plan }) => plan.status === 'onTrack' || plan.status === 'reached',
+  );
   const extra = goals.reduce((sum, plan) => sum + Math.max(0, plan.extraMonthly ?? 0), 0);
   const saved = goals.reduce((sum, plan) => sum + plan.saved, 0);
   const needed = goals.reduce((sum, plan) => sum + plan.needed, 0);
@@ -66,7 +72,7 @@ export function GoalPlanningPage() {
     goals.length === 0 && !retirement
       ? 'Set a goal, or see how long your money lasts after you stop working.'
       : extra > 0
-        ? `keeps all ${goals.length} goal${goals.length === 1 ? '' : 's'} on time`
+        ? `keeps ${goals.length === 1 ? 'your goal' : `all ${goals.length} goals`}${besides} on time`
         : retireOk === false
           ? 'Your goals are on time; retirement is short of what it needs.'
           : 'Keep investing as you are.';
@@ -80,10 +86,10 @@ export function GoalPlanningPage() {
         <dl className={styles.planFacts}>
           <div>
             <dt>Goals on track</dt>
-            <dd>{goals.length === 0 ? '—' : `${onTrack.length} of ${goals.length}`}</dd>
+            <dd>{plans.length === 0 ? '—' : `${onTrack.length} of ${plans.length}`}</dd>
           </div>
           <div>
-            <dt>Set aside</dt>
+            <dt>Set aside{besides}</dt>
             <dd>
               {goals.length === 0 ? '—' : `${formatAmount(saved)} of ${formatAmount(needed)}`}
             </dd>

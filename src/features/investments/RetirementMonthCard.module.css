@@ -194,6 +194,22 @@
     align-self: end;
   }
 
+  /* Nothing to list: the note and the year take the right side instead. */
+  .card[data-empty] > .empty,
+  .card[data-empty] > .year {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  .card[data-empty] > .empty {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .card[data-empty] > .year {
+    grid-row: 2;
+  }
+
   .row:first-child {
     padding-top: 0;
   }

@@ -54,7 +54,11 @@ export function RetirementMonthCard({ data, today }: { data: TrackerData; today:
     .join(' · ');
 
   return (
-    <section aria-label="Put in this month" className={`${ui.card} ${styles.card}`}>
+    <section
+      aria-label="Put in this month"
+      className={`${ui.card} ${styles.card}`}
+      data-empty={summary.total === 0 && expected.length === 0 ? '' : undefined}
+    >
       <div className={styles.head}>
         <span className={styles.label}>
           Put in {month === current ? 'this month' : 'that month'}

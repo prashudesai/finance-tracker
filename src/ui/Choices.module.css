@@ -69,7 +69,7 @@
 .tile small,
 .chip small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-weight: 500;
 }
 

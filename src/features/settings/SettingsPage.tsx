@@ -1325,7 +1325,7 @@ export function SettingsPage({ account }: { account: Account }) {
           hue="amber"
           icon={BellRing}
           onClick={() => setPanel('reminders')}
-          text="EMI and month-end dates"
+          text="EMIs, payouts, maturities and month end"
           title="Reminders"
         />
       </SettingGroup>

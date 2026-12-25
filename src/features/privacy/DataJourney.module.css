@@ -82,7 +82,7 @@
   padding: 4px 8px;
   overflow: hidden;
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   white-space: nowrap;
   text-overflow: ellipsis;
   border-radius: var(--radius-small);

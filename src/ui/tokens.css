@@ -5,6 +5,8 @@
    * and three buttons (about 48px) need most of their space; see .ios below for iPhones.
    */
   --home-bar: max(0px, calc(env(safe-area-inset-bottom) - 12px));
+  /* The smallest text anywhere. Phones scale rem down, which would take small labels below it. */
+  --text-min: 11px;
   color-scheme: dark;
   --bg: #0b1f1d;
   --bg-glow: rgb(52 190 150 / 42%);

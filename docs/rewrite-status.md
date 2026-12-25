@@ -30,6 +30,8 @@ All pages from the older app exist and follow its layouts.
 | Phone layouts       | Title-only headers, full-screen entry forms, and Investments and Retirement tabs                                        |
 | PWA                 | Installable, app shell works offline, check for updates, updates wait for acceptance, security policy applied           |
 
+- Insights' monthly surplus trend is income less expenses for each month, and its months add up to the year's net cash surplus. It used to plot each month's opening bank balance. Date range reports show the first opening balance in the range, where they used to add every month's together.
+- The smallest text is `--text-min` (11px), since phones scale rem down. On wide screens the + is in the header, so it never covers a card. On phones, Insights folds every chart after the first under its title.
 - Features page at `/features`, public, for sharing the app. Keep it in step with what the app does.
 - Send feedback, in Settings › App info, as a feature suggestion or a problem report. Feedback can only be added, holds no name or email, and is read in the Firebase console under `feedback`.
 - First login opens with "We know what you're thinking.": people type something private and see it locked for real with a throwaway key (`createDemoLock`), then opened again as family would. Nothing typed is saved. The same box is on the privacy page.

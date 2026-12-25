@@ -61,7 +61,7 @@
 .heroFacts dt,
 .facts dt {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -309,7 +309,7 @@
 .holdingName small,
 .activityText small {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   overflow-wrap: anywhere;
 }
 
@@ -319,7 +319,7 @@
 }
 
 .holdingValue small {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   font-weight: 600;
 }
 

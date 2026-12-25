@@ -1,5 +1,8 @@
 import type { TrackerData } from '../data/repository';
+import { isRepayment } from './analytics';
 import { holdingContributions } from './holdings';
+
+const OPENING_BALANCE = 'Opening balance';
 
 export const REPORT_TYPES = [
   { value: 'all', label: 'All data' },
@@ -71,7 +74,7 @@ export function reportRows(data: TrackerData, start: string, end: string, type: 
       if (inRange(date)) {
         rows.push({
           date,
-          group: 'Opening balance',
+          group: OPENING_BALANCE,
           name: row.month,
           detail: '',
           amount: row.startBalance,
@@ -82,10 +85,32 @@ export function reportRows(data: TrackerData, start: string, end: string, type: 
   return rows.sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/**
+ * Each kind of record's total. An opening balance is what the bank held, not money that adds
+ * up, so it shows the first one in the range and its date instead.
+ */
 export function groupTotals(rows: ReportRow[]) {
-  const totals = new Map<string, number>();
-  for (const row of rows) totals.set(row.group, (totals.get(row.group) ?? 0) + row.amount);
-  return [...totals].map(([group, amount]) => ({ group, amount }));
+  const totals = new Map<string, { amount: number; from?: string }>();
+  for (const row of rows) {
+    const total = totals.get(row.group);
+    if (row.group === OPENING_BALANCE) {
+      if (!total?.from || row.date < total.from) {
+        totals.set(row.group, { amount: row.amount, from: row.date });
+      }
+    } else totals.set(row.group, { amount: (total?.amount ?? 0) + row.amount });
+  }
+  return [...totals].map(([group, total]) => ({ group, ...total }));
+}
+
+/** The part of a range's expenses that repaid loans. */
+export function repaymentsInRange(
+  data: Pick<TrackerData, 'expenses' | 'loans'>,
+  start: string,
+  end: string,
+) {
+  return data.expenses
+    .filter((row) => row.date >= start && row.date <= end && isRepayment(row, data.loans))
+    .reduce((sum, row) => sum + row.amount, 0);
 }
 
 const csvCell = (value: string | number) => {

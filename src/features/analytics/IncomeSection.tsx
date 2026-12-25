@@ -190,6 +190,7 @@ export function IncomeSection({ year }: { year: number }) {
           {salary.points.some((point) => point.amount > 0) ? (
             <>
               <LineChart
+                half={!phone}
                 narrow={phone}
                 plain
                 series={[
@@ -330,8 +331,7 @@ export function IncomeSection({ year }: { year: number }) {
             ))}
           </ul>
           <p className={ui.caption} style={{ margin: 0 }}>
-            Of the {formatAmount(goes.income)} earned. What's left stays in the bank, which isn't
-            counted in net worth.
+            Of the {formatAmount(goes.income)} earned. What's left stays in the bank.
           </p>
         </section>
 

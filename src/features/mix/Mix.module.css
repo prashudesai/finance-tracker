@@ -39,7 +39,7 @@
 
 .heroFacts dt {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -197,7 +197,7 @@
 
 .tipTone {
   color: var(--tone);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -232,7 +232,7 @@
 
 .optionLabel {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min));
   font-weight: 600;
 }
 

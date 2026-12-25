@@ -40,7 +40,7 @@
 .groupLabel {
   margin: 6px 0 0 4px;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

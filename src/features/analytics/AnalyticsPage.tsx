@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  balanceTrend,
   debtProgress,
   financialSummary,
   holdingGroups,
@@ -11,6 +10,7 @@ import {
   netWorth,
   pmsGainTrend,
   portfolioCategories,
+  surplusTrend,
 } from '../../domain/analytics';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { groupXirr, returnMeasure } from '../../domain/holdings';
@@ -62,6 +62,41 @@ function ViewDetails({ headers, rows }: { headers: string[]; rows: string[][] })
     </details>
   );
 }
+
+/** A chart's card. Folded, it's only its title until tapped, to keep a phone's page short. */
+function ChartCard({
+  title,
+  action,
+  fold = false,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  fold?: boolean;
+  children: ReactNode;
+}) {
+  if (fold) {
+    return (
+      <details className={`${ui.card} ${ui.fold}`}>
+        <summary>{title}</summary>
+        <div className={ui.foldBody}>
+          {action}
+          {children}
+        </div>
+      </details>
+    );
+  }
+  return (
+    <section className={ui.card}>
+      <div className={ui.cardHeader} style={{ flexWrap: 'wrap' }}>
+        <h2 style={{ fontSize: '1.2rem' }}>{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 type Trend = 'surplus' | 'pms';
 
 const RETURN_ROWS = 5;
@@ -140,15 +175,14 @@ export function AnalyticsPage() {
     1,
   );
   const members = memberContributions(data, year);
-  const points = (trend === 'surplus' ? balanceTrend(data, year) : pmsGainTrend(data)).map(
-    (row) => ({
-      label: new Date(`${row.month}-01T00:00:00`).toLocaleDateString('en-IN', {
-        month: 'short',
-        year: '2-digit',
-      }),
-      value: row.value,
+  const trendRows = trend === 'surplus' ? surplusTrend(data, year) : pmsGainTrend(data);
+  const points = trendRows.map((row) => ({
+    label: new Date(`${row.month}-01T00:00:00`).toLocaleDateString('en-IN', {
+      month: 'short',
+      year: '2-digit',
     }),
-  );
+    value: row.value,
+  }));
   // By type, such as PF or NPS: account names can be long, or account numbers.
   const retirementTotal = portfolioCategories(
     rows.filter((row) => row.holding.kind !== 'investment'),
@@ -201,19 +235,22 @@ export function AnalyticsPage() {
             />
             <Metric label="FY recorded contributions" value={formatMoney(summary.contributions)} />
           </div>
-          <div className={ui.metric}>
-            <div className={ui.split}>
-              <span>Net Worth · current</span>
-              <strong>{formatMoney(worth.netWorth)}</strong>
+          {/* Phones have it in the history just above. */}
+          {phone ? null : (
+            <div className={ui.metric}>
+              <div className={ui.split}>
+                <span>Net Worth · current</span>
+                <strong>{formatMoney(worth.netWorth)}</strong>
+              </div>
+              <div className={ui.meter} style={{ height: 7, margin: '8px 0' }}>
+                <span className={ui.meterFill} style={{ width: `${worth.assetShare * 100}%` }} />
+              </div>
+              <div className={ui.meterLegend}>
+                <span>Assets {formatMoney(worth.owned)}</span>
+                <span>Debts {formatMoney(worth.debts)}</span>
+              </div>
             </div>
-            <div className={ui.meter} style={{ height: 7, margin: '8px 0' }}>
-              <span className={ui.meterFill} style={{ width: `${worth.assetShare * 100}%` }} />
-            </div>
-            <div className={ui.meterLegend}>
-              <span>Assets {formatMoney(worth.owned)}</span>
-              <span>Debts {formatMoney(worth.debts)}</span>
-            </div>
-          </div>
+          )}
         </section>
 
         <section className={ui.card}>
@@ -265,8 +302,7 @@ export function AnalyticsPage() {
       </div>
 
       <div className={ui.twoColumn}>
-        <section className={ui.card}>
-          <h2 style={{ fontSize: '1.2rem' }}>FY income &amp; cash outflows</h2>
+        <ChartCard title="FY income &amp; cash outflows">
           <ColumnChart
             bars={[
               { label: 'Income', value: summary.income },
@@ -291,12 +327,9 @@ export function AnalyticsPage() {
               summary.income > 0 ? formatPercent(Number(value) / summary.income) : '—',
             ])}
           />
-        </section>
-        <section className={ui.card}>
-          <div className={ui.cardHeader} style={{ flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: '1.2rem' }}>
-              {trend === 'surplus' ? 'Monthly surplus trend' : 'Stallion PMS profit trend'}
-            </h2>
+        </ChartCard>
+        <ChartCard
+          action={
             <select
               aria-label="Trend"
               className={ui.fieldSelect}
@@ -306,23 +339,32 @@ export function AnalyticsPage() {
               <option value="surplus">Monthly surplus</option>
               <option value="pms">Stallion PMS</option>
             </select>
-          </div>
+          }
+          fold={phone}
+          title={trend === 'surplus' ? 'Monthly surplus trend' : 'Stallion PMS profit trend'}
+        >
           <LineChart
+            fromZero={trend === 'surplus'}
+            half={!phone}
             narrow={phone}
-            series={[{ name: trend === 'surplus' ? 'Balance' : 'Profit', points }]}
+            series={[{ name: trend === 'surplus' ? 'Surplus' : 'Profit', points }]}
             title="Trend by month"
           />
+          {trend === 'surplus' && trendRows.at(-1)?.month === today.slice(0, 7) ? (
+            <p className={ui.caption} style={{ margin: 0 }}>
+              {formatMonth(today.slice(0, 7))} isn't over, so its surplus will still change.
+            </p>
+          ) : null}
           <ViewDetails
-            headers={['Month', trend === 'surplus' ? 'Balance' : 'Profit']}
+            headers={['Month', trend === 'surplus' ? 'Surplus' : 'Profit']}
             rows={points.map((row) => [row.label, formatMoney(row.value)])}
           />
-        </section>
+        </ChartCard>
       </div>
 
       <div className={ui.threeColumn}>
-        <section className={ui.card}>
-          <div className={ui.cardHeader} style={{ flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: '1.2rem' }}>Asset allocation</h2>
+        <ChartCard
+          action={
             <select
               aria-label="Allocation scope"
               className={ui.fieldSelect}
@@ -332,7 +374,10 @@ export function AnalyticsPage() {
               <option value="all">All assets</option>
               <option value="retirement">Retirement only</option>
             </select>
-          </div>
+          }
+          fold={phone}
+          title="Asset allocation"
+        >
           {categories.length === 0 ? (
             <p className={ui.empty}>No holdings yet.</p>
           ) : (
@@ -352,10 +397,9 @@ export function AnalyticsPage() {
               formatPercent(allocationTotal > 0 ? row.current / allocationTotal : 0),
             ])}
           />
-        </section>
-        <section className={ui.card}>
-          <div className={ui.cardHeader} style={{ flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: '1.2rem' }}>Investment returns</h2>
+        </ChartCard>
+        <ChartCard
+          action={
             <select
               aria-label="Returns view"
               className={ui.fieldSelect}
@@ -365,7 +409,10 @@ export function AnalyticsPage() {
               <option value="holdings">Returns vs invested</option>
               <option value="family">Family split</option>
             </select>
-          </div>
+          }
+          fold={phone}
+          title="Investment returns"
+        >
           {returnsRows.length === 0 ? (
             <p className={ui.empty}>No holdings yet.</p>
           ) : (
@@ -408,9 +455,8 @@ export function AnalyticsPage() {
               row.ret,
             ])}
           />
-        </section>
-        <section className={ui.card}>
-          <h2 style={{ fontSize: '1.2rem' }}>Debt reduction progress</h2>
+        </ChartCard>
+        <ChartCard fold={phone} title="Debt reduction progress">
           <div className={ui.meter} style={{ height: 22, borderRadius: 8 }}>
             <span className={ui.meterFill} style={{ width: `${debts.paidShare * 100}%` }} />
             <span className={ui.meterDebt} style={{ flex: 1 }} />
@@ -427,20 +473,18 @@ export function AnalyticsPage() {
               value={formatMoney(debts.remaining)}
             />
           </div>
-        </section>
+        </ChartCard>
       </div>
 
       <div className={ui.twoColumn}>
-        <section className={ui.card}>
-          <h2 style={{ fontSize: '1.2rem' }}>Retirement funds by type</h2>
+        <ChartCard fold={phone} title="Retirement funds by type">
           {retirementTotal.length === 0 ? (
             <p className={ui.empty}>No retirement accounts yet.</p>
           ) : (
             <ColumnChart bars={retirementTotal} title="Retirement funds" />
           )}
-        </section>
-        <section className={ui.card}>
-          <h2 style={{ fontSize: '1.2rem' }}>Family member contributions</h2>
+        </ChartCard>
+        <ChartCard fold={phone} title="Family member contributions">
           <div className={ui.caption}>{financialYearLabel(year)}</div>
           {members.length === 0 ? (
             <p className={ui.empty}>No contributions in {formatMonth(today.slice(0, 7))}'s year.</p>
@@ -454,7 +498,7 @@ export function AnalyticsPage() {
               ))}
             </ul>
           )}
-        </section>
+        </ChartCard>
       </div>
     </div>
   );
