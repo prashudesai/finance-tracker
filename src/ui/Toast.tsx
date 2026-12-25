@@ -8,6 +8,8 @@ const SHOW_FOR_MS = 5000;
 export function Toast() {
   const toast = useTracker((state) => state.toast);
   const dismiss = useTracker((state) => state.dismissToast);
+  // The app tour sits where this would, so it moves to the top while that's open.
+  const tourOpen = useTracker((state) => state.tourOpen);
   const undo = useTracker((state) => state.undoLast);
 
   useEffect(() => {
@@ -18,7 +20,7 @@ export function Toast() {
 
   if (!toast) return null;
   return (
-    <div className={ui.toast} role="status">
+    <div className={`${ui.toast} ${tourOpen ? ui.toastTop : ''}`} role="status">
       <span>{toast.message}</span>
       {toast.change?.entries.length ? (
         <button className={ui.toastUndo} onClick={undo} type="button">

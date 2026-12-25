@@ -7,7 +7,10 @@ import { SignIn } from './features/auth/SignIn';
 import { VaultScreen, WaitingForApproval } from './features/vault/VaultScreen';
 import { Shell } from './Shell';
 
-const preview = createMemoryRepository(previewData());
+// Add ?empty to the address to see the app as a new person does.
+const preview = createMemoryRepository(
+  window.location.search.includes('empty') ? {} : previewData(),
+);
 
 const leavePreviewVault = () => window.location.assign('/signin');
 

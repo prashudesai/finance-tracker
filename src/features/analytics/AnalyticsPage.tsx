@@ -1,10 +1,13 @@
+import { ChartNoAxesCombined } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import {
   debtProgress,
   financialSummary,
   holdingGroups,
   financialYearsWithData,
   holdingRows,
+  isPms,
   memberContributions,
   memberPositions,
   netWorth,
@@ -14,7 +17,8 @@ import {
 } from '../../domain/analytics';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { groupXirr, returnMeasure } from '../../domain/holdings';
-import { useBankInNetWorth, useSettings, useSpendingView } from '../../store/tracker';
+import { isEmptyTracker } from '../../domain/setup';
+import { useBankInNetWorth, useSettings, useSpendingView, useTracker } from '../../store/tracker';
 import { ColumnChart, Donut, LineChart } from '../../ui/charts';
 import {
   formatCompactMoney,
@@ -23,6 +27,7 @@ import {
   formatPercent,
   localDate,
 } from '../../ui/format';
+import { EmptyState } from '../../ui/EmptyState';
 import { Metric } from '../../ui/Stat';
 import ui from '../../ui/ui.module.css';
 import { useIsPhone } from '../../ui/useIsPhone';
@@ -104,12 +109,30 @@ const RETURN_ROWS = 5;
 const monthsLabel = (count: number, noun: string) =>
   count === 0 ? `No ${noun} entries recorded` : `Across ${count} months with ${noun} entries`;
 
+function NothingToAnalyse() {
+  return (
+    <section className={ui.card}>
+      <EmptyState
+        action={
+          <Link className={ui.button} state={{ add: 'import' }} to="/cash-flow">
+            Import a statement
+          </Link>
+        }
+        icon={ChartNoAxesCombined}
+        text="Add income, spending or an investment, and this page shows your averages, trends and returns."
+        title="Nothing to analyse yet"
+      />
+    </section>
+  );
+}
+
 export function AnalyticsPage() {
   const data = useSpendingView();
   const household = useBankInNetWorth();
   const settings = useSettings();
   const today = localDate();
   const phone = useIsPhone();
+  const empty = useTracker((state) => isEmptyTracker(state.data));
   const [year, setYear] = useState(financialYearStart(today));
   const [allocation, setAllocation] = useState<Allocation>('all');
   const [trend, setTrend] = useState<Trend>('surplus');
@@ -187,6 +210,10 @@ export function AnalyticsPage() {
   const retirementTotal = portfolioCategories(
     rows.filter((row) => row.holding.kind !== 'investment'),
   ).map((row) => ({ label: row.name, value: row.current }));
+
+  const hasPms = data.holdings.some(isPms);
+
+  if (empty) return <NothingToAnalyse />;
 
   return (
     <div className={ui.page}>
@@ -307,7 +334,7 @@ export function AnalyticsPage() {
             bars={[
               { label: 'Income', value: summary.income },
               { label: 'Expenses', value: summary.expenses },
-              { label: 'Stallion', value: summary.pms },
+              ...(hasPms ? [{ label: 'Stallion', value: summary.pms }] : []),
               { label: 'NPS + PPF', value: summary.npsPpf },
               { label: 'Cash remaining', value: summary.remaining },
             ]}
@@ -315,30 +342,34 @@ export function AnalyticsPage() {
           />
           <ViewDetails
             headers={['Item', 'Amount', 'Share of income']}
-            rows={[
-              ['Income', summary.income],
-              ['Expenses', summary.expenses],
-              ['Stallion', summary.pms],
-              ['NPS + PPF', summary.npsPpf],
-              ['Cash remaining', summary.remaining],
-            ].map(([label, value]) => [
-              String(label),
-              formatMoney(Number(value)),
-              summary.income > 0 ? formatPercent(Number(value) / summary.income) : '—',
+            rows={(
+              [
+                ['Income', summary.income],
+                ['Expenses', summary.expenses],
+                ...(hasPms ? [['Stallion', summary.pms] as [string, number]] : []),
+                ['NPS + PPF', summary.npsPpf],
+                ['Cash remaining', summary.remaining],
+              ] as [string, number][]
+            ).map(([label, value]) => [
+              label,
+              formatMoney(value),
+              summary.income > 0 ? formatPercent(value / summary.income) : '—',
             ])}
           />
         </ChartCard>
         <ChartCard
           action={
-            <select
-              aria-label="Trend"
-              className={ui.fieldSelect}
-              onChange={(event) => setTrend(event.target.value as Trend)}
-              value={trend}
-            >
-              <option value="surplus">Monthly surplus</option>
-              <option value="pms">Stallion PMS</option>
-            </select>
+            hasPms ? (
+              <select
+                aria-label="Trend"
+                className={ui.fieldSelect}
+                onChange={(event) => setTrend(event.target.value as Trend)}
+                value={trend}
+              >
+                <option value="surplus">Monthly surplus</option>
+                <option value="pms">Stallion PMS</option>
+              </select>
+            ) : null
           }
           fold={phone}
           title={trend === 'surplus' ? 'Monthly surplus trend' : 'Stallion PMS profit trend'}

@@ -129,17 +129,24 @@ export function HoldingForm({
   kind: startKind,
   initial,
   type: chosenType,
+  alreadyHeld = false,
   onDone,
 }: {
   kind: Holding['kind'];
   initial?: Holding;
   /** Starts the Investment Type dropdown on this value. */
   type?: string;
+  /** During setup, asks whether it's already held, and starts on yes. */
+  alreadyHeld?: boolean;
   onDone: () => void;
 }) {
   const commit = useTracker((state) => state.commit);
   const settings = useSettings();
-  const options = optionLists(settings);
+  const holdings = useTracker((state) => state.data.holdings);
+  const options = optionLists(settings, initial ? [...holdings, initial] : holdings);
+  // The first ones added are mostly held for years, so counting them as bought today would
+  // take money out of the bank that never left it.
+  const [asksHeld] = useState(!initial && (alreadyHeld || holdings.length === 0));
   const defaultMember = useDefaultMember();
   const members = settings.familyMembers;
   const canEdit = useTracker((state) => state.canEdit);
@@ -176,7 +183,7 @@ export function HoldingForm({
       epsOpening: initial?.epsOpening,
       autoContribute: initial?.autoContribute ?? false,
       // A new holding is usually bought with money from the bank; one already held isn't.
-      fromBank: initial ? initial.fromBank === true : true,
+      fromBank: initial ? initial.fromBank === true : !asksHeld,
       autoStart: initial?.autoStart ?? nextMonthStart(today),
       uan: initial?.uan ?? '',
       scheme: initial?.scheme ?? '',
@@ -536,7 +543,24 @@ export function HoldingForm({
           </Field>
           {showsRate ? number('Interest Rate (% p.a.)', 'rate', errors.rate?.message) : null}
         </div>
-        {kind === 'investment' || kind === 'ppf' ? (
+        {(kind === 'investment' || kind === 'ppf') && asksHeld ? (
+          <>
+            <Choices
+              label="Do you already have it?"
+              onChange={(value) => setValue('fromBank', value === 'new', { shouldDirty: true })}
+              options={[
+                { value: 'held', label: 'Already have it', hint: 'Bank balance stays as it is' },
+                { value: 'new', label: 'Buying it now', hint: 'Taken from the bank balance' },
+              ]}
+              value={watch('fromBank') ? 'new' : 'held'}
+            />
+            {watch('fromBank') ? null : (
+              <p className={ui.caption}>
+                Set the date above to roughly when you started. Returns are worked out from it.
+              </p>
+            )}
+          </>
+        ) : kind === 'investment' || kind === 'ppf' ? (
           <label className={styles.toggle}>
             <input type="checkbox" {...register('fromBank')} />
             <span>

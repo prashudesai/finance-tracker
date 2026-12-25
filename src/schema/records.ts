@@ -520,6 +520,8 @@ export const trackerSettingsSchema = z.object({
   returns: z.record(z.string(), scenarioRates).default({}),
   projectionMonthly: z.record(z.string(), z.number()).default({}),
   onboardingDone: z.boolean().default(false),
+  /** Home's reminder of what setup left out was put away. */
+  setupHidden: z.boolean().default(false),
   /** Uploaded profile photos, small enough to keep here, by email address. */
   photos: z.record(z.string(), z.string().max(60_000)).default({}),
   backupReminderDays: z.number().int().min(0).max(365).default(30),

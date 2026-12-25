@@ -93,18 +93,19 @@ test('a withdrawal shows its working, then books the profit', async ({ page }) =
 test('quick setup opens a form and moves on once it is saved', async ({ page }) => {
   await open(page, '/?setup');
   const setup = page.getByRole('region', { name: 'Set up your finances' });
-  await expect(setup.getByText('Choose how it looks')).toBeVisible();
-  await setup.getByRole('button', { name: 'Continue' }).click();
+  await expect(setup.getByText('Add your income')).toBeVisible();
+  for (let step = 0; step < 4; step += 1) {
+    await setup.getByRole('button', { name: 'Skip step' }).click();
+  }
   await setup.getByRole('button', { name: 'Set bank balance' }).click();
-  // The sample data already has this month's balance, so the app asks before replacing it.
-  page.once('dialog', (question) => void question.accept());
+  // The sample data already has this month's balance, so what it comes to is filled in.
   await page
     .getByRole('dialog', { name: 'Set bank balance' })
     .getByRole('button', {
-      name: /Save opening balance/,
+      name: /^Save bank balance/,
     })
     .click();
-  await expect(setup.getByText('Add your income')).toBeVisible();
+  await expect(setup.getByText('Choose how it looks')).toBeVisible();
 });
 
 test('first login answers who can read the records, with real encryption', async ({ page }) => {

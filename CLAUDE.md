@@ -45,6 +45,7 @@ npm run build
 ```
 
 - `dev:preview` runs the app on sample in-memory data with no Firebase or sign-in, on port 5173. The sign-in screen is at `/signin`, and the encryption screens at `/setup`, `/unlock` and `/waiting`.
+- Add `?empty` to the `dev:preview` address to see the app with nothing recorded, as a new person does.
 - `test:rules` covers the security rules and Firestore repository on the emulator, and needs Java 17 or later.
 - `test:e2e` runs the Playwright tests in `e2e/` on the sample-data preview, at phone and desktop widths. It starts `dev:preview` if it isn't running, and needs Chromium from `npx playwright install chromium`.
 

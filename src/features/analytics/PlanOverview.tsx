@@ -169,14 +169,18 @@ export function PlanOverview() {
               </span>
               <span className={styles.setupText}>
                 <strong>Set up this year's budget</strong>
-                <span>From rent to school fees, filled in from your last 12 months</span>
+                <span>
+                  {data.expenses.length > 0
+                    ? 'From rent to school fees, filled in from your last 12 months'
+                    : 'From rent to school fees, with each month worked out'}
+                </span>
               </span>
               <ChevronRight aria-hidden="true" size={18} />
             </Link>
           )}
         </section>
 
-        {projection.results ? (
+        {projection.results && data.holdings.length > 0 ? (
           <Part>
             <GrowthPreview results={projection.results} years={projection.years} />
           </Part>

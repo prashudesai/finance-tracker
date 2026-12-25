@@ -255,7 +255,10 @@ test('notes that are too long say so in plain language', () => {
 
 test('an empty projection draws its chart without key errors', async () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  connect({});
+  // Worth nothing yet, so every point on the chart is zero.
+  connect({
+    holdings: [{ ...fund, openingInvested: 0, openingValue: 0, monthly: 0 }] as Holding[],
+  });
   render(
     <MemoryRouter>
       <ProjectionPage />
@@ -338,7 +341,9 @@ test('a failed invite keeps the typed address', async () => {
 test('a tracker with no debts does not say debts are 100%', async () => {
   render(
     <MemoryRouter>
-      <Shell repository={createMemoryRepository({ settings: [settings] })} />
+      <Shell
+        repository={createMemoryRepository({ settings: [settings], holdings: [fund] as Holding[] })}
+      />
     </MemoryRouter>,
   );
   const worth = within(await screen.findByRole('region', { name: 'Net worth' }));

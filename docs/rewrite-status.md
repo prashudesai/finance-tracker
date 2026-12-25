@@ -6,29 +6,29 @@ Last updated 2026-11-05. The app is live at https://finance-trackerp.web.app. Th
 
 All pages from the older app exist and follow its layouts.
 
-| Area                | State                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Dashboard           | Net worth, expense snapshot, monthly overview, income vs expenses, what changed, portfolio, debt summary, attention bar |
-| Income & Expense    | Month picker, totals, recurring commitments, add forms, history with edit and delete, monthly balances                  |
-| Investment          | Portfolio value, allocation, PMS, category cards, retirement accounts, gratuity, valuations, contributions              |
-| Debts               | Loan table, add and edit, payments, part payments, rate changes, top-ups, revised EMIs, daily statements                |
-| Analysis & Planning | Analytics, Income, Growth Projection, Goal planning and Date range reports tabs. Called Planning in the phone tab bar   |
-| Settings            | App info, account, family access, appearance, custom values, data and backup, app and updates                           |
-| Calculations        | Loans, recurring, XIRR, gratuity and projections match legacy in seeded parity tests                                    |
-| Search              | All records, following the selected family profile                                                                      |
-| Reviews             | Month review, statement checks, record freshness and the attention list                                                 |
-| Planning            | Goals, a portfolio target and planned changes                                                                           |
-| Data layer          | Firestore repository tested on the emulator with the real rules                                                         |
-| Security rules      | Written for all collections and tested on the emulator                                                                  |
-| Change log          | Saved changes with who made them, and undo that refuses to overwrite later edits                                        |
-| Family              | One form adds a name, with an optional invite. Change access and remove members. Dropdowns hide with one member         |
-| Forms               | Old fields, lists and + Add new… options, including tenure-based EMI                                                    |
-| Exports             | CSV, print, and generated PDFs for reports and loan history                                                             |
-| Onboarding          | Quick setup opens each form in place, including appearance, then an app tour                                            |
-| Themes              | All eight colour themes from the older app, in light and dark, contrast-tested                                          |
-| Retirement detail   | Interest credits and EPS history                                                                                        |
-| Phone layouts       | Title-only headers, full-screen entry forms, and Investments and Retirement tabs                                        |
-| PWA                 | Installable, app shell works offline, check for updates, updates wait for acceptance, security policy applied           |
+| Area                | State                                                                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard           | Net worth, expense snapshot, monthly overview, income vs expenses, what changed, portfolio, debt summary, attention bar                                                      |
+| Income & Expense    | Month picker, totals, recurring commitments, add forms, history with edit and delete, monthly balances                                                                       |
+| Investment          | Portfolio value, allocation, PMS, category cards, retirement accounts, gratuity, valuations, contributions                                                                   |
+| Debts               | Loan table, add and edit, payments, part payments, rate changes, top-ups, revised EMIs, daily statements                                                                     |
+| Analysis & Planning | Analytics, Income, Growth Projection, Goal planning and Date range reports tabs. Called Planning in the phone tab bar                                                        |
+| Settings            | App info, account, family access, appearance, custom values, data and backup, app and updates                                                                                |
+| Calculations        | Loans, recurring, XIRR, gratuity and projections match legacy in seeded parity tests                                                                                         |
+| Search              | All records, following the selected family profile                                                                                                                           |
+| Reviews             | Month review, statement checks, record freshness and the attention list                                                                                                      |
+| Planning            | Goals, a portfolio target and planned changes                                                                                                                                |
+| Data layer          | Firestore repository tested on the emulator with the real rules                                                                                                              |
+| Security rules      | Written for all collections and tested on the emulator                                                                                                                       |
+| Change log          | Saved changes with who made them, and undo that refuses to overwrite later edits                                                                                             |
+| Family              | One form adds a name, with an optional invite. Change access and remove members. Dropdowns hide with one member                                                              |
+| Forms               | Old fields, lists and + Add new… options, including tenure-based EMI                                                                                                         |
+| Exports             | CSV, print, and generated PDFs for reports and loan history                                                                                                                  |
+| Onboarding          | Quick setup opens each form in place, offers a statement import, works the opening balance back from today's, then an app tour; what's skipped stays on Home as a short list |
+| Themes              | All eight colour themes from the older app, in light and dark, contrast-tested                                                                                               |
+| Retirement detail   | Interest credits and EPS history                                                                                                                                             |
+| Phone layouts       | Title-only headers, full-screen entry forms, and Investments and Retirement tabs                                                                                             |
+| PWA                 | Installable, app shell works offline, check for updates, updates wait for acceptance, security policy applied                                                                |
 
 - Insights' monthly surplus trend is income less expenses for each month, and its months add up to the year's net cash surplus. It used to plot each month's opening bank balance. Date range reports show the first opening balance in the range, where they used to add every month's together.
 - The smallest text is `--text-min` (11px), since phones scale rem down. On wide screens the + is in the header, so it never covers a card. On phones, Insights folds every chart after the first under its title.

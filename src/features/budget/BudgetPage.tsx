@@ -66,6 +66,8 @@ export function BudgetPage() {
     [saved, fy, data, today, settings],
   );
   const progress = useMemo(() => budgetProgress(budget, data, today), [budget, data, today]);
+  // Nothing spent yet to suggest amounts from, so there's nothing to chart or save.
+  const blank = !saved && progress.total === 0;
   const months = fyMonths(fy);
   const years = [...new Set([thisYear, thisYear + 1, ...data.budgets.map((row) => row.fy)])].sort();
   const current = fy === thisYear;
@@ -154,9 +156,15 @@ export function BudgetPage() {
           </div>
           <p className={ui.heroValue}>{formatMoney(progress.total)}</p>
           <p className={styles.heroLine}>
-            Set aside <strong>{formatMoney(progress.setAside)}</strong> a month to cover it.
+            {blank ? (
+              'Your year’s total and what to set aside each month show here.'
+            ) : (
+              <>
+                Set aside <strong>{formatMoney(progress.setAside)}</strong> a month to cover it.
+              </>
+            )}
           </p>
-          {current || fy < thisYear ? (
+          {!blank && (current || fy < thisYear) ? (
             <>
               <div className={styles.pace}>
                 <div
@@ -208,14 +216,17 @@ export function BudgetPage() {
                 </h2>
               </div>
               <p className={ui.caption}>
-                Amounts come from your last twelve months of spending, where a category belongs to
-                one line. Change anything below, or keep it as it is.
+                {blank
+                  ? 'Tap a line below to add what you expect to pay, starting with rent and groceries. The plan saves as you go.'
+                  : 'Amounts come from your last twelve months of spending, where a category belongs to one line. Change anything below, or keep it as it is.'}
               </p>
-              <div className={ui.actions}>
-                <button className={ui.button} onClick={() => save(budget)} type="button">
-                  Save this plan
-                </button>
-              </div>
+              {blank ? null : (
+                <div className={ui.actions}>
+                  <button className={ui.button} onClick={() => save(budget)} type="button">
+                    Save this plan
+                  </button>
+                </div>
+              )}
             </section>
           )}
 
@@ -239,64 +250,68 @@ export function BudgetPage() {
         </div>
       </div>
 
-      <div className={ui.columns}>
-        <section aria-labelledby="budget-months" className={ui.card}>
-          <h2 className={ui.cardTitle} id="budget-months">
-            Month by month
-          </h2>
-          <p className={ui.caption}>
-            {heavy.length > 0
-              ? `${heavy.length === 1 ? 'One month needs' : `${heavy.length} months need`} more than the ${formatMoney(progress.setAside)} you set aside. Tap a month to see why.`
-              : `Every month fits in the ${formatMoney(progress.setAside)} you set aside.`}
-          </p>
-          <div className={styles.chart}>
-            <span
-              aria-hidden="true"
-              className={styles.setAside}
-              style={{ bottom: share(progress.setAside, biggest) }}
-            />
-            {progress.months.map((row, index) => (
-              <button
-                aria-label={`${formatMonth(row.month)}: ${formatMoney(row.planned)}${row.heavy ? ', a heavy month' : ''}`}
-                aria-pressed={month === index}
-                className={`${styles.column} ${row.heavy ? styles.heavy : ''}`}
-                key={row.month}
-                onClick={() => setMonth(month === index ? null : index)}
-                title={`${formatMonth(row.month)}: ${formatMoney(row.planned)}`}
-                type="button"
-              >
-                <span className={styles.bar} style={{ height: share(row.planned, biggest) }} />
-              </button>
-            ))}
-          </div>
-          <div aria-hidden="true" className={styles.monthNames}>
-            {months.map((key) => (
-              <span key={key}>{(MONTH_NAMES[Number(key.slice(5, 7)) - 1] ?? '').slice(0, 1)}</span>
-            ))}
-          </div>
-          {chosen ? (
-            <div aria-live="polite" className={styles.monthDetail}>
-              <div className={styles.split}>
-                <strong>{formatMonth(chosen.month)}</strong>
-                <strong>{formatMoney(chosen.planned)}</strong>
-              </div>
-              {chosen.heavy ? (
-                <span className={styles.over}>
-                  <AlertTriangle aria-hidden="true" size={14} />{' '}
-                  {formatMoney(chosen.planned - progress.setAside)} more than you set aside.
-                </span>
-              ) : null}
-              <ul>
-                {chosenLines.map(({ line, amount }) => (
-                  <li key={line.id}>
-                    <span>{line.name}</span>
-                    <span>{formatMoney(amount)}</span>
-                  </li>
-                ))}
-              </ul>
+      <div className={blank ? undefined : ui.columns}>
+        {blank ? null : (
+          <section aria-labelledby="budget-months" className={ui.card}>
+            <h2 className={ui.cardTitle} id="budget-months">
+              Month by month
+            </h2>
+            <p className={ui.caption}>
+              {heavy.length > 0
+                ? `${heavy.length === 1 ? 'One month needs' : `${heavy.length} months need`} more than the ${formatMoney(progress.setAside)} you set aside. Tap a month to see why.`
+                : `Every month fits in the ${formatMoney(progress.setAside)} you set aside.`}
+            </p>
+            <div className={styles.chart}>
+              <span
+                aria-hidden="true"
+                className={styles.setAside}
+                style={{ bottom: share(progress.setAside, biggest) }}
+              />
+              {progress.months.map((row, index) => (
+                <button
+                  aria-label={`${formatMonth(row.month)}: ${formatMoney(row.planned)}${row.heavy ? ', a heavy month' : ''}`}
+                  aria-pressed={month === index}
+                  className={`${styles.column} ${row.heavy ? styles.heavy : ''}`}
+                  key={row.month}
+                  onClick={() => setMonth(month === index ? null : index)}
+                  title={`${formatMonth(row.month)}: ${formatMoney(row.planned)}`}
+                  type="button"
+                >
+                  <span className={styles.bar} style={{ height: share(row.planned, biggest) }} />
+                </button>
+              ))}
             </div>
-          ) : null}
-        </section>
+            <div aria-hidden="true" className={styles.monthNames}>
+              {months.map((key) => (
+                <span key={key}>
+                  {(MONTH_NAMES[Number(key.slice(5, 7)) - 1] ?? '').slice(0, 1)}
+                </span>
+              ))}
+            </div>
+            {chosen ? (
+              <div aria-live="polite" className={styles.monthDetail}>
+                <div className={styles.split}>
+                  <strong>{formatMonth(chosen.month)}</strong>
+                  <strong>{formatMoney(chosen.planned)}</strong>
+                </div>
+                {chosen.heavy ? (
+                  <span className={styles.over}>
+                    <AlertTriangle aria-hidden="true" size={14} />{' '}
+                    {formatMoney(chosen.planned - progress.setAside)} more than you set aside.
+                  </span>
+                ) : null}
+                <ul>
+                  {chosenLines.map(({ line, amount }) => (
+                    <li key={line.id}>
+                      <span>{line.name}</span>
+                      <span>{formatMoney(amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
+        )}
 
         {progress.left === null ? (
           <section aria-labelledby="budget-left" className={ui.card}>
@@ -307,8 +322,8 @@ export function BudgetPage() {
               <span className={ui.badgeMuted}>Optional</span>
             </div>
             <p className={ui.caption}>
-              Just planning spending? You're all set. Add the income you expect this year to see how
-              much the plan and EMIs take, and what's left to invest.
+              {blank ? '' : "Just planning spending? You're all set. "}Add the income you expect
+              this year to see how much the plan and EMIs take, and what's left to invest.
             </p>
             <div className={ui.actions}>
               <button className={ui.quiet} onClick={() => setIncomeOpen(true)} type="button">

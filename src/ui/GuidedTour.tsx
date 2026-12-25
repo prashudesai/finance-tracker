@@ -7,28 +7,28 @@ import ui from './ui.module.css';
 const STEPS = [
   {
     path: '/',
-    title: 'Your dashboard',
+    title: 'Home',
     text: 'Net worth, this month, and anything that needs attention.',
   },
   {
     path: '/cash-flow',
-    title: 'Income & Expense',
+    title: 'Money',
     text: 'Record money in and out, and post recurring items.',
   },
   {
     path: '/investments',
-    title: 'Investments',
-    text: 'Track holdings, PF, PPF, NPS and gratuity. Tap a card for details.',
+    title: 'Wealth',
+    text: 'Your investments, PF, PPF, NPS and gratuity. Tap a card for details.',
   },
   {
     path: '/debts',
-    title: 'Debts',
-    text: 'See what remains on each loan, and record rate changes and part payments.',
+    title: 'Loans',
+    text: 'Also under Wealth. See what remains on each loan, and record rate changes and part payments.',
   },
   {
-    path: '/analytics',
-    title: 'Analysis & Planning',
-    text: 'See where your income comes from, plan goals and retirement, project growth and export reports.',
+    path: '/analytics/overview',
+    title: 'Plan',
+    text: 'Future has goals, retirement and a yearly budget. Insights shows where your money goes, and reports.',
   },
   {
     path: '/settings',

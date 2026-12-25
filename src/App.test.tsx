@@ -9,7 +9,8 @@ import { SignIn } from './features/auth/SignIn';
 import { Shell, type Account } from './Shell';
 import { useTracker } from './store/tracker';
 import { formatAmount, formatMoney, formatMonth, localDate } from './ui/format';
-import { isMonthEnd } from './domain/analytics';
+import type { TrackerData } from './data/repository';
+import { isMonthEnd, netWorth } from './domain/analytics';
 import { searchRecords } from './domain/search';
 import { previousMonth } from './domain/calendar';
 
@@ -306,7 +307,7 @@ test('a new account is walked through setup, and can skip it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByText('Step 2 of 7')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Skip setup' }));
-  expect(await screen.findByRole('region', { name: 'Net worth' })).toBeDefined();
+  expect(await screen.findByRole('region', { name: 'Finish setting up' })).toBeDefined();
   expect(screen.queryByText('Step 2 of 7')).toBeNull();
 });
 
@@ -399,16 +400,28 @@ test('owners can manage family members', async () => {
   expect(family.remove).toHaveBeenCalledWith('a@example.test');
 });
 
-describe('the tour follows quick setup', () => {
-  test('after finishing every step', async () => {
-    renderApp('/', { settings: [{ ...defaultSettings(), familyMembers: ['A'] }] });
-    const setup = await screen.findByRole('region', { name: 'Set up your finances' });
-    expect(screen.queryByRole('region', { name: 'App tour' })).toBeNull();
-    fireEvent.click(within(setup).getByRole('button', { name: 'Continue' }));
-    for (let step = 0; step < 4; step += 1) {
+describe('quick setup', () => {
+  const start = async (seed: Partial<TrackerData> = {}) => {
+    renderApp('/', { settings: [{ ...defaultSettings(), familyMembers: ['A'] }], ...seed });
+    return screen.findByRole('region', { name: 'Set up your finances' });
+  };
+  const skip = (setup: HTMLElement, times: number) => {
+    for (let step = 0; step < times; step += 1) {
       fireEvent.click(within(setup).getByRole('button', { name: 'Skip step' }));
     }
-    fireEvent.click(await within(setup).findByRole('button', { name: 'Finish' }));
+  };
+  const dialog = (name: string) => screen.findByRole('dialog', { name, hidden: true });
+  const type = (form: HTMLElement, label: string, value: string) =>
+    fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+  const press = (form: HTMLElement, name: string) =>
+    fireEvent.click(within(form).getByRole('button', { name, hidden: true }));
+
+  test('the tour follows the last step, which is how it looks', async () => {
+    const setup = await start();
+    expect(screen.queryByRole('region', { name: 'App tour' })).toBeNull();
+    skip(setup, 5);
+    expect(within(setup).getByRole('group', { name: 'Color themes' })).toBeDefined();
+    fireEvent.click(within(setup).getByRole('button', { name: 'Finish' }));
     expect(await screen.findByRole('region', { name: 'App tour' })).toBeDefined();
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Set up your finances' })).toBeNull(),
@@ -416,26 +429,97 @@ describe('the tour follows quick setup', () => {
   });
 
   test('a step opens its form, and saving moves on to the next step', async () => {
-    renderApp('/', { settings: [{ ...defaultSettings(), familyMembers: ['A'] }] });
-    const setup = await screen.findByRole('region', { name: 'Set up your finances' });
-    expect(within(setup).getByRole('group', { name: 'Color themes' })).toBeDefined();
-    fireEvent.click(within(setup).getByRole('button', { name: 'Continue' }));
-    fireEvent.click(within(setup).getByRole('button', { name: 'Skip step' }));
-    expect(await within(setup).findByText('Add your income')).toBeDefined();
+    const setup = await start();
     fireEvent.click(within(setup).getByRole('button', { name: 'Add income' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add income', hidden: true });
-    fireEvent.change(within(dialog).getByLabelText('Amount (₹)'), { target: { value: '5000' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add income', hidden: true }));
+    const form = await dialog('Add income');
+    type(form, 'Amount (₹)', '5000');
+    press(form, 'Add income');
     expect(await within(setup).findByText('Add an expense')).toBeDefined();
     expect(screen.queryByRole('dialog', { name: 'Add income', hidden: true })).toBeNull();
-    expect(screen.getByText('Step 5 of 7')).toBeDefined();
+    expect(screen.getByText('Step 3 of 7')).toBeDefined();
   });
 
-  test('after skipping setup', async () => {
-    renderApp('/');
-    fireEvent.click(await screen.findByRole('button', { name: 'Skip setup' }));
-    expect(await screen.findByRole('region', { name: 'App tour' })).toBeDefined();
+  test('a statement can be imported in place of typing income', async () => {
+    const setup = await start();
+    fireEvent.click(within(setup).getByRole('button', { name: 'Import a statement' }));
+    expect(await dialog('Import a statement')).toBeDefined();
   });
+
+  test('income, an FD already held and the bank today come to the right net worth', async () => {
+    const setup = await start();
+    fireEvent.click(within(setup).getByRole('button', { name: 'Add income' }));
+    const income = await dialog('Add income');
+    type(income, 'Amount (₹)', '120000');
+    press(income, 'Add income');
+    await within(setup).findByText('Add an expense');
+    skip(setup, 1);
+    fireEvent.click(within(setup).getByRole('button', { name: 'Add investment' }));
+    const holding = await dialog('Add investment');
+    type(holding, 'Investment Name', 'Old FD');
+    type(holding, 'Invested Amount (₹)', '500000');
+    type(holding, 'Current Value (₹)', '500000');
+    press(holding, 'Save investment');
+    await within(setup).findByText('Add a loan');
+    skip(setup, 1);
+    fireEvent.click(within(setup).getByRole('button', { name: 'Set bank balance' }));
+    const bank = await dialog('Set bank balance');
+    type(bank, 'In the bank today (₹)', '250000');
+    press(bank, 'Save bank balance');
+    await within(setup).findByText('Choose how it looks');
+    const { data } = useTracker.getState();
+    expect(data.holdings[0]?.fromBank).toBeUndefined();
+    expect(data.monthlyBalances[0]?.startBalance).toBe(130_000);
+    expect(netWorth(data, localDate()).netWorth).toBe(750_000);
+  });
+
+  test('more income than is left in the bank is offered as an expense', async () => {
+    const today = localDate();
+    const setup = await start({
+      income: [{ id: 'i', date: today, member: 'A', source: 'Salary', amount: 120_000 }],
+    });
+    skip(setup, 4);
+    fireEvent.click(within(setup).getByRole('button', { name: 'Set bank balance' }));
+    const bank = await dialog('Set bank balance');
+    type(bank, 'In the bank today (₹)', '10000');
+    expect(within(bank).getByText(/at least ₹1,10,000 was spent/)).toBeDefined();
+    press(bank, 'Save and add the expense');
+    await within(setup).findByText('Choose how it looks');
+    const { data } = useTracker.getState();
+    expect(data.expenses.map((row) => row.amount)).toEqual([110_000]);
+    expect(netWorth(data, today).netWorth).toBe(10_000);
+  });
+
+  test('skipping leaves a list of what is missing, which opens one step and can be hidden', async () => {
+    const setup = await start();
+    fireEvent.click(within(setup).getByRole('button', { name: 'Skip setup' }));
+    expect(await screen.findByRole('region', { name: 'App tour' })).toBeDefined();
+    const card = await screen.findByRole('region', { name: 'Finish setting up' });
+    expect(within(card).getByRole('heading', { name: 'Start here' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Net worth' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: /Bank balance/ }));
+    const again = await screen.findByRole('region', { name: 'Set up your finances' });
+    fireEvent.click(within(again).getByRole('button', { name: 'Set bank balance' }));
+    const bank = await dialog('Set bank balance');
+    type(bank, 'In the bank today (₹)', '250000');
+    press(bank, 'Save bank balance');
+    const left = await screen.findByRole('region', { name: 'Finish setting up' });
+    expect(within(left).getByText('1 of 3 done')).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Net worth' })).toBeDefined();
+    fireEvent.click(within(left).getByRole('button', { name: 'Hide setup' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Finish setting up' })).toBeNull(),
+    );
+  });
+});
+
+test.each([
+  ['/analytics', 'Nothing to analyse yet'],
+  ['/analytics/projection', 'Nothing to project yet'],
+  ['/analytics/mix', 'No investments yet'],
+])('%s says what to add when nothing is recorded', async (path, title) => {
+  renderApp(path);
+  expect(await screen.findByText(title)).toBeDefined();
+  expect(document.querySelector('main')?.textContent).not.toContain('₹0');
 });
 
 test('a running month shows no review until its last day', async () => {
@@ -730,7 +814,9 @@ test('+ Add under Investment portfolio opens the form with each type as a choice
   if (!section) throw new Error('Portfolio section not found');
   fireEvent.click(within(section).getByRole('button', { name: 'Add', hidden: true }));
   const dialog = await screen.findByRole('dialog', { name: 'Add investment', hidden: true });
-  for (const name of ['Mutual Funds', 'Bonds', 'Fixed Deposits', 'Stallion PMS', 'Gold']) {
+  // Only for a household that has one.
+  expect(within(dialog).queryByRole('radio', { name: /Stallion/, hidden: true })).toBeNull();
+  for (const name of ['Mutual Funds', 'Bonds', 'Fixed Deposits', 'Gold']) {
     expect(
       within(dialog).getByRole('radio', { name: new RegExp(name), hidden: true }),
     ).toBeDefined();
@@ -787,8 +873,36 @@ test('a deposit paying interest quarterly saves the payout, suggested from the r
   );
 });
 
+test('the first investment asks whether it is already held', async () => {
+  renderApp('/investments', { settings: [{ ...defaultSettings(), onboardingDone: true }] });
+  fireEvent.click(await screen.findByRole('button', { name: 'Add your first investment' }));
+  const form = await screen.findByRole('dialog', { name: 'Add investment', hidden: true });
+  const held = within(form).getByRole('radio', { name: /Already have it/, hidden: true });
+  expect(held.getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(within(form).getByRole('radio', { name: /Buying it now/, hidden: true }));
+  for (const [label, value] of [
+    ['Investment Name', 'New FD'],
+    ['Invested Amount (₹)', '1000'],
+    ['Current Value (₹)', '1000'],
+  ] as const) {
+    fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(within(form).getByRole('button', { name: 'Save investment', hidden: true }));
+  await waitFor(() => expect(useTracker.getState().data.holdings[0]?.fromBank).toBe(true));
+});
+
+test('a household with a Stallion PMS is still offered it', async () => {
+  renderApp('/investments', { holdings: [{ ...fund, type: 'Stallion PMS' }] });
+  const heading = await screen.findByRole('heading', { name: 'Investment portfolio' });
+  const section = heading.closest('section');
+  if (!section) throw new Error('Portfolio section not found');
+  fireEvent.click(within(section).getByRole('button', { name: 'Add', hidden: true }));
+  const form = await screen.findByRole('dialog', { name: 'Add investment', hidden: true });
+  expect(within(form).getByRole('radio', { name: /Stallion/, hidden: true })).toBeDefined();
+});
+
 test('a new investment is paid from the bank unless that is unticked', async () => {
-  renderApp('/investments');
+  renderApp('/investments', { holdings: [fund] });
   const heading = await screen.findByRole('heading', { name: 'Investment portfolio' });
   const section = heading.closest('section');
   if (!section) throw new Error('Portfolio section not found');
@@ -1333,7 +1447,7 @@ test('interest credited before a value check adds to it, and deleting it takes i
 });
 
 test('an address that does not exist opens Home, not an empty page', async () => {
-  renderApp('/no-such-page');
+  renderApp('/no-such-page', { holdings: [fund] });
   expect(await screen.findByRole('heading', { name: /so far$/ })).toBeDefined();
   cleanup();
   renderApp('/analytics/no-such-report');

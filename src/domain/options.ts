@@ -1,4 +1,4 @@
-import type { Expense, TrackerSettings } from '../schema/records';
+import type { Expense, Holding, TrackerSettings } from '../schema/records';
 import { PMS_TYPE } from '../schema/records';
 import { addMonths } from './calendar';
 
@@ -23,7 +23,7 @@ export const DEBT_TYPES = [
   'Gold Loan OD',
   'Other',
 ];
-export const INVESTMENT_TYPES = ['Mutual Funds', 'Bonds', 'Fixed Deposits', PMS_TYPE];
+export const INVESTMENT_TYPES = ['Mutual Funds', 'Bonds', 'Fixed Deposits'];
 export const NPS_SCHEMES = [
   'Active Choice Pension Fund',
   'Auto Choice Pension Fund',
@@ -42,11 +42,20 @@ export const ANNUAL_BY_DEFAULT = ['Insurance', 'Maintenance', 'Vacation'];
 
 const merged = (defaults: string[], custom: string[]) => [...new Set([...defaults, ...custom])];
 
-export const optionLists = (settings: TrackerSettings) => ({
+/** `holdings` brings back the PMS type for a household that has one; others aren't offered it. */
+export const optionLists = (
+  settings: TrackerSettings,
+  holdings: readonly Pick<Holding, 'type'>[] = [],
+) => ({
   incomeSources: merged(INCOME_SOURCES, settings.incomeSources),
   expenseCategories: merged(EXPENSE_CATEGORIES, settings.expenseCategories),
   debtTypes: merged(DEBT_TYPES, settings.debtTypes),
-  investmentTypes: merged(INVESTMENT_TYPES, settings.investmentTypes),
+  investmentTypes: merged(
+    holdings.some((row) => row.type === PMS_TYPE)
+      ? [...INVESTMENT_TYPES, PMS_TYPE]
+      : INVESTMENT_TYPES,
+    settings.investmentTypes,
+  ),
   familyMembers: settings.familyMembers,
 });
 

@@ -1,34 +1,26 @@
 import { useState } from 'react';
 import type { Holding } from '../../schema/records';
+import type { SetupBasic } from '../../domain/setup';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { AppearanceChoice } from '../../ui/AppearanceChoice';
 import { Field } from '../../ui/Field';
-import { localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
 import ui from '../../ui/ui.module.css';
 import { ExpenseForm, IncomeForm } from '../cashflow/EntryForms';
-import { BalanceForm } from '../cashflow/MonthlyBalances';
+import { ImportStatement } from '../cashflow/ImportStatement';
 import { LoanForm } from '../debts/LoanForm';
 import { HoldingForm } from '../investments/HoldingForm';
+import { TodayBalanceForm } from './TodayBalanceForm';
 
-type StepKey = 'appearance' | 'balance' | 'income' | 'expense' | 'loan' | 'investment';
+type StepKey = 'income' | 'expense' | 'investment' | 'loan' | 'balance' | 'appearance';
+
+const IMPORT = 'Import a statement';
 
 const STEPS: { key: StepKey; title: string; text: string; action?: string }[] = [
   {
-    key: 'appearance',
-    title: 'Choose how it looks',
-    text: 'Pick light or dark mode and a colour theme. You can change it later in Settings.',
-  },
-  {
-    key: 'balance',
-    title: 'Set your opening balance',
-    text: 'Record what is in the bank this month.',
-    action: 'Set bank balance',
-  },
-  {
     key: 'income',
     title: 'Add your income',
-    text: 'Log a salary, rental receipt or other income.',
+    text: 'A bank statement fills in income and spending together. Or add your salary by hand.',
     action: 'Add income',
   },
   {
@@ -38,16 +30,28 @@ const STEPS: { key: StepKey; title: string; text: string; action?: string }[] = 
     action: 'Add expense',
   },
   {
+    key: 'investment',
+    title: 'Add your investments',
+    text: 'Add one here, and the rest from the Wealth page after setup.',
+    action: 'Add investment',
+  },
+  {
     key: 'loan',
     title: 'Add a loan',
     text: 'Skip this if you have no loans.',
     action: 'Add loan',
   },
+  // After the entries, so the month's opening balance can be worked back from today's.
   {
-    key: 'investment',
-    title: 'Add your investments',
-    text: 'Add one here, and the rest from the Investments page after setup.',
-    action: 'Add investment',
+    key: 'balance',
+    title: 'What’s in the bank today?',
+    text: 'Your balance right now. The start of the month is worked out for you.',
+    action: 'Set bank balance',
+  },
+  {
+    key: 'appearance',
+    title: 'Choose how it looks',
+    text: 'Pick light or dark mode and a colour theme. You can change it later in Settings.',
   },
 ];
 
@@ -60,28 +64,53 @@ const KINDS: [Holding['kind'], string][] = [
 
 const TOTAL_STEPS = STEPS.length + 1;
 
-/** Shown until setup is finished or skipped. Each step opens the same form as its page. */
-export function GettingStarted() {
-  const data = useTracker((state) => state.data);
+const stepOf = (key: StepKey) => STEPS.findIndex((row) => row.key === key) + 1;
+
+const RESUME: Record<SetupBasic, StepKey> = {
+  cash: 'income',
+  investment: 'investment',
+  balance: 'balance',
+};
+
+/** A name to start from: none for an account known only by its email address. */
+const firstNameOf = (account: string) => {
+  const first = account.trim().split(/\s+/)[0] ?? '';
+  return first.includes('@') || first === 'You' ? '' : first;
+};
+
+/**
+ * Shown until setup is finished or skipped. Each step opens the same form as its page.
+ * With `resumeAt`, setup was left earlier and one part of it is being filled in.
+ */
+export function GettingStarted({
+  accountName,
+  resumeAt,
+  onClose,
+}: {
+  accountName: string;
+  resumeAt?: SetupBasic;
+  onClose: () => void;
+}) {
   const canEdit = useTracker((state) => state.canEdit);
   const settings = useSettings();
   const save = useSaveSettings();
   const setTourOpen = useTracker((state) => state.setTourOpen);
-  const [step, setStep] = useState(settings.familyMembers.length > 0 ? 1 : 0);
-  const [name, setName] = useState('');
+  const [step, setStep] = useState(
+    resumeAt ? stepOf(RESUME[resumeAt]) : settings.familyMembers.length > 0 ? 1 : 0,
+  );
+  const [name, setName] = useState(() => firstNameOf(accountName));
+  const [importing, setImporting] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [kind, setKind] = useState<Holding['kind']>('investment');
 
-  const hasRecords = [data.income, data.expenses, data.holdings, data.loans].some(
-    (rows) => rows.length > 0,
-  );
-  if (!canEdit || settings.onboardingDone) return null;
-  if (hasRecords && settings.familyMembers.length > 0 && step === 0) return null;
+  if (!canEdit) return null;
 
   const firstName = name.trim();
   const current = STEPS[step - 1];
   // The tour follows however setup ends, and has its own Skip button.
   const finish = () => {
+    onClose();
+    if (settings.onboardingDone) return;
     save({ onboardingDone: true });
     setTourOpen(true);
   };
@@ -92,15 +121,29 @@ export function GettingStarted() {
   // A saved form moves setup on. Closing it without saving stays on the step.
   const saved = () => {
     setFormOpen(false);
-    next();
+    // Picked from Home's list, one part is all that was asked for.
+    if (resumeAt) finish();
+    else next();
+  };
+  // A bank statement covers income and spending; a card statement only spending.
+  const imported = () => {
+    setImporting(false);
+    if (resumeAt) {
+      finish();
+      return;
+    }
+    const { income, expenses } = useTracker.getState().data;
+    setStep(
+      stepOf(income.length === 0 ? 'income' : expenses.length === 0 ? 'expense' : 'investment'),
+    );
   };
 
   const form = (key: StepKey) => {
-    if (key === 'balance') return <BalanceForm month={localDate().slice(0, 7)} onDone={saved} />;
+    if (key === 'balance') return <TodayBalanceForm onDone={saved} />;
     if (key === 'income') return <IncomeForm onDone={saved} />;
     if (key === 'expense') return <ExpenseForm onDone={saved} />;
     if (key === 'loan') return <LoanForm onDone={saved} />;
-    if (key === 'investment') return <HoldingForm kind={kind} onDone={saved} />;
+    if (key === 'investment') return <HoldingForm alreadyHeld kind={kind} onDone={saved} />;
     return null;
   };
 
@@ -147,7 +190,6 @@ export function GettingStarted() {
             <h2 style={{ fontSize: '1.4rem' }}>{current.title}</h2>
             <p className={ui.subtitle}>{current.text}</p>
           </div>
-          {current.key === 'appearance' ? <AppearanceChoice /> : null}
           {current.key === 'investment' ? (
             <div aria-label="Account type" className={ui.segmented} role="group">
               {KINDS.map(([key, label]) => (
@@ -163,19 +205,35 @@ export function GettingStarted() {
               ))}
             </div>
           ) : null}
+          {current.key === 'income' ? (
+            <button className={ui.button} onClick={() => setImporting(true)} type="button">
+              {IMPORT}
+            </button>
+          ) : null}
           {current.action ? (
-            <button className={ui.button} onClick={() => setFormOpen(true)} type="button">
+            <button
+              className={current.key === 'income' ? ui.quiet : ui.button}
+              onClick={() => setFormOpen(true)}
+              type="button"
+            >
               {current.action}
             </button>
           ) : null}
           <div className={ui.actions} style={{ justifyContent: 'space-between' }}>
-            <button className={ui.quiet} onClick={() => setStep(step - 1)} type="button">
-              Back
-            </button>
-            <div className={ui.actions}>
-              <button className={ui.quiet} onClick={finish} type="button">
-                Skip setup
+            {/* The name was saved on leaving the first step, so going back to it would add another. */}
+            {step > 1 ? (
+              <button className={ui.quiet} onClick={() => setStep(step - 1)} type="button">
+                Back
               </button>
+            ) : (
+              <span />
+            )}
+            <div className={ui.actions}>
+              {step < STEPS.length ? (
+                <button className={ui.quiet} onClick={finish} type="button">
+                  Skip setup
+                </button>
+              ) : null}
               <button
                 className={current.action ? ui.quiet : ui.button}
                 onClick={next}
@@ -185,6 +243,13 @@ export function GettingStarted() {
               </button>
             </div>
           </div>
+          {/* Below the buttons: it's taller than a phone, and would push Finish off the screen. */}
+          {current.key === 'appearance' ? <AppearanceChoice /> : null}
+          {importing ? (
+            <Modal fullScreenOnPhone onClose={() => setImporting(false)} title={IMPORT} wide>
+              <ImportStatement onDone={imported} />
+            </Modal>
+          ) : null}
           {formOpen && current.action ? (
             <Modal fullScreenOnPhone onClose={() => setFormOpen(false)} title={current.action}>
               {form(current.key)}

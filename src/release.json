@@ -1,7 +1,10 @@
 {
-  "version": "1.57.0",
+  "version": "1.58.0",
   "released": "2026-12-25",
   "notes": [
+    "Setup asks what's in the bank today and whether you already have an investment, so a new tracker starts with the right net worth",
+    "Setup offers a statement import first, and what you skip stays on Home as a short list",
+    "Pages with nothing recorded say what to add, in place of rows of zeros",
     "Adding an expense starts on the amount, with the categories you use most as buttons",
     "Amounts show commas as you type them, like 20,80,000",
     "Search is in the header on every page, and the + menu can add money to any investment or import a statement",
@@ -10,9 +13,6 @@
     "The monthly surplus trend shows income less expenses for each month, and reports show the opening balance at the start of the period",
     "Small text on phones is easier to read, and the tab you're on in Plan is always in full view",
     "On computers the + is in the header, so it no longer covers cards, and Home and Wealth have fewer empty areas",
-    "On phones, Insights is shorter: tap a chart's title to open it",
-    "The month review asks what's behind an unusually large bank gap, and settles it with one tap",
-    "Statement import reads Excel files, takes refunds off their purchase, and can fill in month balances",
-    "Mutual funds and ETFs can follow the published daily price, when you ask for it"
+    "On phones, Insights is shorter: tap a chart's title to open it"
   ]
 }

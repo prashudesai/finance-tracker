@@ -2031,6 +2031,11 @@ a.segmentActive {
   }
 }
 
+.toast.toastTop {
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+
 /* The dashboard's hello, under its title. */
 
 /* Phones: a little less padding inside cards, to match their wider edges. */

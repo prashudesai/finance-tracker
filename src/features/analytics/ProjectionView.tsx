@@ -1,4 +1,5 @@
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, Plus, TrendingUp } from 'lucide-react';
+import { EmptyState } from '../../ui/EmptyState';
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { financialYearLabel } from '../../domain/calendar';
@@ -556,6 +557,22 @@ export function ProjectionView({
   onScenario: (scenario: Scenario) => void;
 }) {
   const { projectionYears } = useSettings();
+  if (assets.length === 0 && starting.length === 0) {
+    return (
+      <section className={ui.card}>
+        <EmptyState
+          action={
+            <Link className={ui.button} state={{ add: 'investment' }} to="/investments">
+              Add your first investment
+            </Link>
+          }
+          icon={TrendingUp}
+          text="Add what you own, and see what it could grow to in tough, expected and good years."
+          title="Nothing to project yet"
+        />
+      </section>
+    );
+  }
   return (
     <div className={ui.page}>
       {error ? (

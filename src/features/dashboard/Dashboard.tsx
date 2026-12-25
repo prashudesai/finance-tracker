@@ -19,6 +19,7 @@ import {
 import { budgetReminders } from '../../domain/budget';
 import { monthlyTrend } from '../../domain/cashflow';
 import { pendingOccurrences } from '../../domain/recurring';
+import { isEmptyTracker } from '../../domain/setup';
 import { paidShare, summarizeLoans, totalOutstanding, greeting } from '../../domain/summary';
 import { useSpendingView, useTracker, useView } from '../../store/tracker';
 import { chartColor, Donut } from '../../ui/charts';
@@ -89,6 +90,8 @@ export function Dashboard({ name = '' }: { name?: string }) {
   const household = useTracker((state) => state.data);
   const syncedAt = useTracker((state) => state.syncedAt);
   const accessRequests = useTracker((state) => state.accessRequests);
+  const canEdit = useTracker((state) => state.canEdit);
+  const empty = isEmptyTracker(household);
   const phone = useIsPhone();
   // The width where the chart and portfolio sit side by side.
   const wide = useMedia('(min-width: 1000px)');
@@ -243,47 +246,51 @@ export function Dashboard({ name = '' }: { name?: string }) {
           <h2 className={ui.cardTitle}>Investment portfolio</h2>
           <div className={ui.caption}>Value and returns</div>
         </div>
-        <label className={`${ui.caption} ${ui.inlineSort}`}>
-          <span className={phone ? ui.visuallyHidden : undefined}>Sort by</span>
-          <select
-            className={ui.fieldSelect}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            value={sort}
-          >
-            <option value="size">{phone ? 'By size' : 'Portfolio size'}</option>
-            <option value="gain">{phone ? 'By gain' : 'Gain'}</option>
-          </select>
-        </label>
+        {rows.length > 1 ? (
+          <label className={`${ui.caption} ${ui.inlineSort}`}>
+            <span className={phone ? ui.visuallyHidden : undefined}>Sort by</span>
+            <select
+              className={ui.fieldSelect}
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              value={sort}
+            >
+              <option value="size">{phone ? 'By size' : 'Portfolio size'}</option>
+              <option value="gain">{phone ? 'By gain' : 'Gain'}</option>
+            </select>
+          </label>
+        ) : null}
       </div>
-      <div className={ui.metric}>
-        <div className={ui.metricsThree}>
-          <div>
-            <div className={ui.label}>Current value</div>
-            <div className={ui.metricValue}>{formatCompactMoney(portfolioCurrent)}</div>
-          </div>
-          <div>
-            <div className={ui.label}>Invested</div>
-            <div className={ui.metricValue}>{formatCompactMoney(portfolioInvested)}</div>
-          </div>
-          <div>
-            <div className={ui.label}>Total gain</div>
-            <div className={`${ui.metricValue} ${portfolioGain < 0 ? ui.loss : ui.gain}`}>
-              {signedMoney(portfolioGain)}
+      {rows.length === 0 ? null : (
+        <div className={ui.metric}>
+          <div className={ui.metricsThree}>
+            <div>
+              <div className={ui.label}>Current value</div>
+              <div className={ui.metricValue}>{formatCompactMoney(portfolioCurrent)}</div>
             </div>
-            <div className={`${ui.caption} ${portfolioGain < 0 ? ui.loss : ui.gain}`}>
-              {formatPercent(portfolioInvested > 0 ? portfolioGain / portfolioInvested : null)}
+            <div>
+              <div className={ui.label}>Invested</div>
+              <div className={ui.metricValue}>{formatCompactMoney(portfolioInvested)}</div>
             </div>
+            <div>
+              <div className={ui.label}>Total gain</div>
+              <div className={`${ui.metricValue} ${portfolioGain < 0 ? ui.loss : ui.gain}`}>
+                {signedMoney(portfolioGain)}
+              </div>
+              <div className={`${ui.caption} ${portfolioGain < 0 ? ui.loss : ui.gain}`}>
+                {formatPercent(portfolioInvested > 0 ? portfolioGain / portfolioInvested : null)}
+              </div>
+            </div>
+          </div>
+          <div className={ui.legendRow}>
+            <span>
+              <i className={ui.stackInvested} /> Invested
+            </span>
+            <span>
+              <i className={ui.stackGain} /> Gain
+            </span>
           </div>
         </div>
-        <div className={ui.legendRow}>
-          <span>
-            <i className={ui.stackInvested} /> Invested
-          </span>
-          <span>
-            <i className={ui.stackGain} /> Gain
-          </span>
-        </div>
-      </div>
+      )}
       {shown.length === 0 ? (
         <EmptyState
           action={
@@ -316,10 +323,12 @@ export function Dashboard({ name = '' }: { name?: string }) {
     <section className={ui.card}>
       <div className={ui.cardHeader}>
         <h2 className={ui.cardTitle}>Debt summary</h2>
-        <div className={ui.alignEnd}>
-          <div className={ui.label}>Total outstanding</div>
-          <strong>{formatMoney(outstanding)}</strong>
-        </div>
+        {loans.length > 0 ? (
+          <div className={ui.alignEnd}>
+            <div className={ui.label}>Total outstanding</div>
+            <strong>{formatMoney(outstanding)}</strong>
+          </div>
+        ) : null}
       </div>
       {loans.length === 0 ? (
         <EmptyState
@@ -432,7 +441,21 @@ export function Dashboard({ name = '' }: { name?: string }) {
             ) : null}
           </h1>
         }
-        intro={<GettingStartedGate />}
+        bare={empty}
+        intro={
+          <>
+            <GettingStartedGate accountName={name} />
+            {empty && !canEdit ? (
+              <section className={ui.card}>
+                <EmptyState
+                  icon={TrendingUp}
+                  text="Your family's figures show here once they're added."
+                  title="Nothing recorded yet"
+                />
+              </section>
+            ) : null}
+          </>
+        }
         prompts={
           <>
             <RecapCard />
@@ -457,7 +480,10 @@ export function Dashboard({ name = '' }: { name?: string }) {
           comingUp: <ComingUp data={household} today={today} />,
           recent: <RecentEntries data={data} />,
           goals: <GoalsTile />,
-          income: trendCard,
+          // Income, spending or money invested: without any, the chart would be blank.
+          income: trend.some((row) => row.income || row.expenses || row.emis || row.invested)
+            ? trendCard
+            : null,
           portfolio: portfolioCard,
           debts: debtCard,
         }}

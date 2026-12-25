@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { holdingRows } from '../../domain/analytics';
 import {
   memberMixes,
@@ -20,6 +21,7 @@ import { useSettings, useView } from '../../store/tracker';
 import { CHART_COLORS } from '../../ui/charts';
 import { Choices } from '../../ui/Choices';
 import { formatAmount, formatMoney, localDate } from '../../ui/format';
+import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import ui from '../../ui/ui.module.css';
 import styles from './Mix.module.css';
@@ -74,10 +76,16 @@ export function MixPage() {
   if (review.mix.total === 0) {
     return (
       <section className={ui.card}>
-        <h2 className={ui.cardTitle}>No investments yet</h2>
-        <p className={ui.caption}>
-          Add investments on the Investments page, and tips for balancing them appear here.
-        </p>
+        <EmptyState
+          action={
+            <Link className={ui.button} state={{ add: 'investment' }} to="/investments">
+              Add your first investment
+            </Link>
+          }
+          icon={Lightbulb}
+          text="Add what you own, and tips for balancing it appear here."
+          title="No investments yet"
+        />
       </section>
     );
   }

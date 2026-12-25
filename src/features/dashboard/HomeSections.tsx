@@ -97,6 +97,7 @@ export function HomeSections({
   intro,
   sections,
   prompts,
+  bare = false,
 }: {
   /** The page's heading, with Arrange Home beside it. */
   greeting: ReactNode;
@@ -106,6 +107,8 @@ export function HomeSections({
   intro: ReactNode;
   sections: Record<HomeSection, ReactNode>;
   prompts: ReactNode;
+  /** Nothing is recorded yet, so only the intro and prompts show, not sections of zeros. */
+  bare?: boolean;
 }) {
   const [layout, setLayout] = useState(savedLayout);
   const [arranging, setArranging] = useState(false);
@@ -133,7 +136,7 @@ export function HomeSections({
       hidden: shown(key) ? [...layout.hidden, key] : layout.hidden.filter((item) => item !== key),
     });
 
-  const visible = layout.order.filter(shown);
+  const visible = layout.order.filter((key) => shown(key) && sections[key] !== null);
   const spans = gridSpans(visible);
   // Prompts such as the monthly recap come after the first row of your own figures.
   const firstRow = spans.get(visible[0] ?? 'netWorth') === 12 ? 1 : 2;
@@ -173,19 +176,21 @@ export function HomeSections({
               </span>
             </button>
           ) : null}
-          <button
-            aria-label="Arrange Home"
-            className={ui.iconButton}
-            data-tip="Arrange Home"
-            onClick={() => setArranging(true)}
-            type="button"
-          >
-            <LayoutGrid aria-hidden="true" size={18} />
-          </button>
+          {bare ? null : (
+            <button
+              aria-label="Arrange Home"
+              className={ui.iconButton}
+              data-tip="Arrange Home"
+              onClick={() => setArranging(true)}
+              type="button"
+            >
+              <LayoutGrid aria-hidden="true" size={18} />
+            </button>
+          )}
         </span>
       </div>
       {intro}
-      {content}
+      {bare ? prompts : content}
       {alerts && attention.count > 0 ? (
         <Modal onClose={() => setAlerts(false)} title="Needs attention">
           {attention.list}
