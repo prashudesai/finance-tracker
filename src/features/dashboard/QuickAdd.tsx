@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Banknote, FileUp, Landmark, PiggyBank, Plus, Receipt, TrendingUp } from 'lucide-react';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useTracker } from '../../store/tracker';
@@ -7,11 +7,12 @@ import styles from '../../Shell.module.css';
 const MENU_ID = 'quick-add-menu';
 
 const CHOICES = [
-  { label: 'Income', path: '/cash-flow', add: 'income' },
-  { label: 'Expense or loan payment', path: '/cash-flow', add: 'expense' },
-  { label: 'Investment', path: '/investments', add: 'investment' },
-  { label: 'PMS contribution', path: '/investments', add: 'pms' },
-  { label: 'Loan or debt', path: '/debts', add: true },
+  { label: 'Expense or loan payment', path: '/cash-flow', add: 'expense', Icon: Receipt },
+  { label: 'Income', path: '/cash-flow', add: 'income', Icon: Banknote },
+  { label: 'Money into an investment', path: '/investments', add: 'money', Icon: PiggyBank },
+  { label: 'Import a statement', path: '/cash-flow', add: 'import', Icon: FileUp },
+  { label: 'New investment', path: '/investments', add: 'investment', Icon: TrendingUp },
+  { label: 'New loan or debt', path: '/debts', add: true, Icon: Landmark },
 ];
 
 /** The dashboard's + button. Each choice opens that entry on its own page. */
@@ -39,7 +40,7 @@ export function QuickAdd() {
         popover="auto"
         ref={menu}
       >
-        {CHOICES.map(({ label, path, add }) => (
+        {CHOICES.map(({ label, path, add, Icon }) => (
           <button
             key={label}
             onClick={() => {
@@ -48,6 +49,7 @@ export function QuickAdd() {
             }}
             type="button"
           >
+            <Icon aria-hidden="true" size={18} />
             {label}
           </button>
         ))}

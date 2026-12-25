@@ -9,6 +9,7 @@ import {
 } from '../../schema/records';
 import { Field } from '../../ui/Field';
 import { formatMoney } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import { FY_MONTHS, GROUP_LABELS, MONTH_NAMES, listText } from './budgetText';
 import styles from './Budget.module.css';
@@ -173,14 +174,7 @@ export function BudgetLineForm({
               : 'Amount'
         }
       >
-        <input
-          inputMode="decimal"
-          min="0"
-          onChange={(event) => setAmount(event.target.value)}
-          placeholder="0"
-          type="number"
-          value={amount}
-        />
+        <MoneyInput onValue={setAmount} placeholder="0" value={amount} />
       </Field>
       {often === 'month' ? null : often === 'months' ? (
         <div className={ui.formWide}>

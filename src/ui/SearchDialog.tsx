@@ -21,8 +21,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
       <div className={ui.form}>
         <Field label="Search by name, category, date or amount">
           <input
-            autoFocus
             autoComplete="off"
+            data-autofocus
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Try salary, groceries or 25,000"
             type="search"
@@ -73,7 +73,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** True once someone reaches the page bottom, as the older app showed these controls. */
+/** True once someone reaches the page bottom, as the older app showed the sync status. */
 function useAtPageBottom() {
   const [atBottom, setAtBottom] = useState(false);
 
@@ -112,8 +112,30 @@ function syncLabel(pending: number, online: boolean, syncedAt: Date | null) {
   return `Synced ${time}`;
 }
 
-export function PageEndTools() {
+/** In the header, so any record is one tap away from every page. */
+export function SearchButton() {
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        aria-label="Search records"
+        className={ui.iconButton}
+        data-tip="Search records"
+        onClick={() => setOpen(true)}
+        type="button"
+      >
+        <Search size={18} />
+      </button>
+      {open ? (
+        <Modal onClose={() => setOpen(false)} title="Find a record">
+          <SearchPanel onClose={() => setOpen(false)} />
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
+export function SyncStatus() {
   const atBottom = useAtPageBottom();
   const pending = useTracker((state) => state.pendingSaves);
   const syncedAt = useTracker((state) => state.syncedAt);
@@ -130,24 +152,8 @@ export function PageEndTools() {
   }, []);
 
   return (
-    <>
-      <button
-        aria-label="Search records"
-        className={atBottom ? styles.searchVisible : styles.search}
-        onClick={() => setOpen(true)}
-        title="Search records"
-        type="button"
-      >
-        <Search size={16} />
-      </button>
-      <span className={atBottom ? styles.syncVisible : styles.sync}>
-        {syncLabel(pending, online, syncedAt)}
-      </span>
-      {open ? (
-        <Modal onClose={() => setOpen(false)} title="Find a record">
-          <SearchPanel onClose={() => setOpen(false)} />
-        </Modal>
-      ) : null}
-    </>
+    <span className={atBottom ? styles.syncVisible : styles.sync}>
+      {syncLabel(pending, online, syncedAt)}
+    </span>
   );
 }

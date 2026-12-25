@@ -1,0 +1,54 @@
+.group {
+  display: grid;
+  gap: 8px;
+}
+
+.group p,
+.title {
+  margin: 0;
+}
+
+.title {
+  font-size: 1rem;
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.pick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.pick > span {
+  display: grid;
+}
+
+/* Stays in reach under a long list. */
+.confirm {
+  position: sticky;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 10px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  box-shadow: var(--lift);
+}
+
+.confirm button {
+  margin-left: auto;
+}

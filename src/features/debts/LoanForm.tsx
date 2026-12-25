@@ -21,6 +21,8 @@ import { useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatShortMonthYear, localDate } from '../../ui/format';
 import { MemberField } from '../../ui/MemberField';
+import { MoneyFormInput } from '../../ui/MoneyInput';
+import { MoreOptions } from '../../ui/MoreOptions';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';
 
@@ -66,7 +68,7 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
   const expenses = useTracker((state) => state.data.expenses);
   const settings = useSettings();
   const options = optionLists(settings);
-  const { register, handleSubmit, watch, setValue, formState } = useForm<
+  const { control, register, handleSubmit, watch, setValue, formState } = useForm<
     FormInput,
     unknown,
     FormValues
@@ -231,23 +233,38 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
     setWorking(null);
   };
 
-  const number = (label: string, field: keyof FormInput, error?: string, onEdit?: () => void) => {
-    const registered = register(field, { valueAsNumber: true });
-    return (
-      <Field error={error} label={label}>
-        <input
-          inputMode="decimal"
-          step="0.01"
-          type="number"
-          {...registered}
-          onChange={(event) => {
-            onEdit?.();
-            void registered.onChange(event);
-          }}
-        />
-      </Field>
-    );
-  };
+  const number = (label: string, field: 'openingRate' | 'tenure' | 'emiDueDay', error?: string) => (
+    <Field error={error} label={label}>
+      <input
+        inputMode="decimal"
+        step="0.01"
+        type="number"
+        {...register(field, { valueAsNumber: true })}
+      />
+    </Field>
+  );
+
+  const money = (
+    label: string,
+    field:
+      | 'principal'
+      | 'openingEmi'
+      | 'firstEmiExtraInterest'
+      | 'principalPaidBeforeTracking'
+      | 'interestPaidBeforeTracking',
+    error?: string,
+    onEdit?: () => void,
+  ) => (
+    <Field error={error} label={label}>
+      <MoneyFormInput control={control} name={field} {...(onEdit ? { onEdit } : {})} />
+    </Field>
+  );
+  const moreErrors = Boolean(
+    errors.firstEmiExtraInterest ??
+    errors.principalPaidBeforeTracking ??
+    errors.interestPaidBeforeTracking ??
+    errors.notes,
+  );
 
   return (
     <form className={ui.form} onSubmit={(event) => void handleSubmit(save)(event)}>
@@ -259,102 +276,114 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
         placeholder="-- Optional --"
         {...register('member')}
       />
-      {number('Principal Amount (₹)', 'principal', errors.principal?.message)}
+      {money('Principal Amount (₹)', 'principal', errors.principal?.message)}
       {number('Interest Rate (% p.a.)', 'openingRate', errors.openingRate?.message)}
       {number('Tenure (Months)', 'tenure', errors.tenure?.message)}
-      {number('EMI (₹)', 'openingEmi', errors.openingEmi?.message, () => {
+      {money('EMI (₹)', 'openingEmi', errors.openingEmi?.message, () => {
         emiEdited.current = true;
       })}
       {number('Monthly EMI Due Date (optional)', 'emiDueDay', errors.emiDueDay?.message)}
       <Field label="Start Date" error={errors.date?.message}>
         <input type="date" {...register('date')} />
       </Field>
-      <Field label="First EMI date (optional)">
-        <input type="date" {...register('firstEmiDate')} />
-      </Field>
-      {number(
-        'Extra days’ interest with first EMI (₹, automatic · editable)',
-        'firstEmiExtraInterest',
-        errors.firstEmiExtraInterest?.message,
-        () => {
-          extraEdited.current = true;
-        },
-      )}
-      <Field label="First EMI interest">
-        <select {...register('firstEmiInterestMethod')}>
-          <option value="monthly">Standard monthly</option>
-          <option value="short-actual365">Short first period, actual days</option>
-        </select>
-      </Field>
-      {showPaid ? (
-        <>
-          {number(
-            'Principal paid before tracking (₹, automatic · editable)',
-            'principalPaidBeforeTracking',
-            undefined,
-            stopPaidEstimate,
-          )}
-          {number(
-            'Interest paid before tracking (₹, automatic · editable)',
-            'interestPaidBeforeTracking',
-            undefined,
-            stopPaidEstimate,
-          )}
-        </>
-      ) : null}
-      {showPaid && working && working.count > 0 ? (
-        <div className={ui.formWide}>
-          <dl className={ui.detailList}>
-            <div>
-              <dt>EMIs due so far</dt>
-              <dd>
-                {working.count} · {formatShortMonthYear((working.from ?? '').slice(0, 7))}
-                {working.count > 1
-                  ? ` to ${formatShortMonthYear((working.to ?? '').slice(0, 7))}`
-                  : ''}
-              </dd>
-            </div>
-            <div>
-              <dt>Paid in EMIs</dt>
-              <dd>{formatMoney(working.total)}</dd>
-            </div>
-            <div>
-              <dt>Of which interest</dt>
-              <dd>{formatMoney(working.interest)}</dd>
-            </div>
-            <div>
-              <dt>Of which principal</dt>
-              <dd>{formatMoney(working.principal)}</dd>
-            </div>
-            <div>
-              <dt>Principal left</dt>
-              <dd>
-                {formatMoney(working.borrowed)} − {formatMoney(working.principal)} ={' '}
-                {formatMoney(working.borrowed - working.principal)}
-              </dd>
-            </div>
-          </dl>
-          <p className={ui.caption}>
-            Each EMI pays the month’s interest on the balance at that point, and the rest repays
-            principal, as if every EMI was paid on time. Enter your bank’s figures if they differ.
-          </p>
-        </div>
-      ) : null}
-      <Field label="Notes (Optional)" error={errors.notes?.message}>
-        <input {...register('notes')} />
-      </Field>
-      <label className={ui.check}>
-        <input type="checkbox" {...register('dailyInterestBasis')} /> Interest charged on the daily
-        balance
-      </label>
-      <label className={ui.check}>
-        <input type="checkbox" {...register('lifestyle')} /> Lifestyle EMI: something bought on EMI,
-        such as a phone, so its EMIs count as spending
-      </label>
-      <label className={ui.check}>
+      <label className={ui.check} style={{ gridColumn: '1 / -1' }}>
         <input type="checkbox" {...register('toBank')} /> Paid into our bank account, as a personal
         loan usually is, so the month&apos;s bank check counts it and any top-up
       </label>
+      {showPaid && working && working.count > 0 ? (
+        <p className={`${ui.caption} ${ui.formWide}`}>
+          Counts {formatMoney(working.principal)} as already repaid, from {working.count} EMI
+          {working.count === 1 ? '' : 's'} due so far. See how, or change it, in More options.
+        </p>
+      ) : null}
+      <MoreOptions
+        hasError={moreErrors}
+        startOpen={initial !== undefined}
+        summary={`First EMI, ${showPaid ? 'amounts already paid, ' : ''}daily interest and notes`}
+      >
+        <Field label="First EMI date (optional)">
+          <input type="date" {...register('firstEmiDate')} />
+        </Field>
+        {money(
+          'Extra days’ interest with first EMI (₹, automatic · editable)',
+          'firstEmiExtraInterest',
+          errors.firstEmiExtraInterest?.message,
+          () => {
+            extraEdited.current = true;
+          },
+        )}
+        <Field label="First EMI interest">
+          <select {...register('firstEmiInterestMethod')}>
+            <option value="monthly">Standard monthly</option>
+            <option value="short-actual365">Short first period, actual days</option>
+          </select>
+        </Field>
+        {showPaid ? (
+          <>
+            {money(
+              'Principal paid before tracking (₹, automatic · editable)',
+              'principalPaidBeforeTracking',
+              errors.principalPaidBeforeTracking?.message,
+              stopPaidEstimate,
+            )}
+            {money(
+              'Interest paid before tracking (₹, automatic · editable)',
+              'interestPaidBeforeTracking',
+              errors.interestPaidBeforeTracking?.message,
+              stopPaidEstimate,
+            )}
+          </>
+        ) : null}
+        {showPaid && working && working.count > 0 ? (
+          <div className={ui.formWide}>
+            <dl className={ui.detailList}>
+              <div>
+                <dt>EMIs due so far</dt>
+                <dd>
+                  {working.count} · {formatShortMonthYear((working.from ?? '').slice(0, 7))}
+                  {working.count > 1
+                    ? ` to ${formatShortMonthYear((working.to ?? '').slice(0, 7))}`
+                    : ''}
+                </dd>
+              </div>
+              <div>
+                <dt>Paid in EMIs</dt>
+                <dd>{formatMoney(working.total)}</dd>
+              </div>
+              <div>
+                <dt>Of which interest</dt>
+                <dd>{formatMoney(working.interest)}</dd>
+              </div>
+              <div>
+                <dt>Of which principal</dt>
+                <dd>{formatMoney(working.principal)}</dd>
+              </div>
+              <div>
+                <dt>Principal left</dt>
+                <dd>
+                  {formatMoney(working.borrowed)} − {formatMoney(working.principal)} ={' '}
+                  {formatMoney(working.borrowed - working.principal)}
+                </dd>
+              </div>
+            </dl>
+            <p className={ui.caption}>
+              Each EMI pays the month’s interest on the balance at that point, and the rest repays
+              principal, as if every EMI was paid on time. Enter your bank’s figures if they differ.
+            </p>
+          </div>
+        ) : null}
+        <Field label="Notes (Optional)" error={errors.notes?.message}>
+          <input {...register('notes')} />
+        </Field>
+        <label className={ui.check}>
+          <input type="checkbox" {...register('dailyInterestBasis')} /> Interest charged on the
+          daily balance
+        </label>
+        <label className={ui.check}>
+          <input type="checkbox" {...register('lifestyle')} /> Lifestyle EMI: something bought on
+          EMI, such as a phone, so its EMIs count as spending
+        </label>
+      </MoreOptions>
       <div className={ui.formActions}>
         <button className={ui.button} type="submit">
           Save loan

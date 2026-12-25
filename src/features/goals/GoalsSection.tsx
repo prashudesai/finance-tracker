@@ -137,8 +137,10 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           <li>
             <Wallet aria-hidden="true" size={18} />
             <span>
-              {goal.measure === 'investments' ? 'Investments' : 'Net worth'} today{' '}
-              <strong>{formatAmount(plan.saved)}</strong>, target {formatAmount(goal.target)}
+              <span>
+                {goal.measure === 'investments' ? 'Investments' : 'Net worth'} today{' '}
+                <strong>{formatAmount(plan.saved)}</strong>, target {formatAmount(goal.target)}
+              </span>
               <small>
                 {goal.measure === 'investments'
                   ? 'Everything you have invested'
@@ -151,8 +153,10 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           <li>
             <PiggyBank aria-hidden="true" size={18} />
             <span>
-              Savings contributions of about <strong>{formatAmount(portfolio.monthly)}</strong> a
-              month
+              <span>
+                Savings contributions of about <strong>{formatAmount(portfolio.monthly)}</strong> a
+                month
+              </span>
               <small>
                 {portfolio.averages
                   ? `Everything you invested each month, averaged over this financial year since you started tracking in ${formatShortMonthYear(portfolio.averages.since)}. Over the last ${portfolio.averages.months} month${portfolio.averages.months === 1 ? '' : 's'}, income ${formatAmount(portfolio.averages.income)} less spending ${formatAmount(portfolio.averages.expenses)} leaves ${formatAmount(portfolio.averages.surplus)}`
@@ -169,7 +173,9 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           <li>
             <TrendingUp aria-hidden="true" size={18} />
             <span>
-              Growing at <strong>{plan.expectedReturn}%</strong> a year
+              <span>
+                Growing at <strong>{plan.expectedReturn}%</strong> a year
+              </span>
               <small>
                 {goal.expectedReturn === undefined
                   ? 'A mix of market and fixed returns. Change it in Edit.'
@@ -183,16 +189,20 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           <li>
             <CalendarClock aria-hidden="true" size={18} />
             <span>
-              {formatAmount(goal.target)} today is <strong>{formatAmount(plan.needed)}</strong> by{' '}
-              {goal.targetDate ? monthOf(goal.targetDate) : ''}
+              <span>
+                {formatAmount(goal.target)} today is <strong>{formatAmount(plan.needed)}</strong> by{' '}
+                {goal.targetDate ? monthOf(goal.targetDate) : ''}
+              </span>
               <small>Prices rising {goal.inflation}% a year</small>
             </span>
           </li>
           <li>
             <Wallet aria-hidden="true" size={18} />
             <span>
-              <strong>{formatAmount(plan.saved)}</strong> set aside, plus{' '}
-              {formatAmount(plan.monthly)} a month
+              <span>
+                <strong>{formatAmount(plan.saved)}</strong> set aside, plus{' '}
+                {formatAmount(plan.monthly)} a month
+              </span>
               <small>
                 From {goal.funding.length} investment{goal.funding.length === 1 ? '' : 's'}
               </small>
@@ -201,10 +211,12 @@ function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           <li>
             <TrendingUp aria-hidden="true" size={18} />
             <span>
-              Heading for <strong>{formatAmount(plan.projected)}</strong>
-              {plan.projected >= plan.needed
-                ? `, ${formatAmount(plan.projected - plan.needed)} to spare`
-                : `, ${formatAmount(plan.needed - plan.projected)} short`}
+              <span>
+                Heading for <strong>{formatAmount(plan.projected)}</strong>
+                {plan.projected >= plan.needed
+                  ? `, ${formatAmount(plan.projected - plan.needed)} to spare`
+                  : `, ${formatAmount(plan.needed - plan.projected)} short`}
+              </span>
               <small>
                 At {plan.expectedReturn}% a year
                 {goal.expectedReturn === undefined ? ', automatic for the time left' : ''}

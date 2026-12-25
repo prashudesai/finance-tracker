@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTracker } from '../../store/tracker';
 import { formatMoney, localDate } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import styles from './CategoryDetail.module.css';
 
@@ -58,14 +59,10 @@ export function MaturityActions({
           if (valid) receive(value);
         }}
       >
-        <input
+        <MoneyInput
           aria-label={`Amount received: ${label}`}
           autoFocus
-          inputMode="decimal"
-          min="0"
-          onChange={(event) => setAmount(event.target.value)}
-          step="0.01"
-          type="number"
+          onValue={setAmount}
           value={amount}
         />
         <button className={ui.textLink} disabled={!valid} type="submit">

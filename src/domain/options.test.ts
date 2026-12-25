@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addFamilyName } from './options';
+import { addFamilyName, frequentCategories } from './options';
 
 describe('addFamilyName', () => {
   test('adds a name to an existing list', () => {
@@ -19,4 +19,28 @@ describe('addFamilyName', () => {
     expect(addFamilyName([], 'Asha', 'Asha Rao')).toEqual(['Asha']);
     expect(addFamilyName(['Asha'], '  ', 'Asha Rao')).toEqual(['Asha']);
   });
+});
+
+test('the categories used most come first, without schedules, old entries or removed ones', () => {
+  const row = (category: string, date: string, recurringMonth?: string) => ({
+    category,
+    date,
+    ...(recurringMonth ? { recurringMonth } : {}),
+  });
+  const rows = [
+    row('Fuel', '2026-10-01'),
+    row('Food', '2026-09-01'),
+    row('Food', '2026-10-02'),
+    row('Rent', '2026-10-05'),
+    row('Gym', '2026-10-05', '2026-10'),
+    row('Gym', '2026-09-05', '2026-09'),
+    row('Gym', '2026-08-05', '2026-08'),
+    row('Travel', '2025-10-01'),
+    row('Travel', '2025-09-01'),
+    row('Travel', '2025-08-01'),
+    row('Gone', '2026-10-01'),
+  ];
+  const choices = ['Food', 'Fuel', 'Gym', 'Rent', 'Travel'];
+  expect(frequentCategories(rows, choices, '2026-10-20')).toEqual(['Food', 'Rent', 'Fuel']);
+  expect(frequentCategories(rows, choices, '2026-10-20', 2)).toEqual(['Food', 'Rent']);
 });

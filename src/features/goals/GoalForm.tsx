@@ -17,6 +17,8 @@ import { GOAL_KINDS, goalSchema, type Goal, type GoalKind } from '../../schema/r
 import { useSettings, useSpendingHousehold, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatCompactMoney, formatAmount, formatShortMonthYear, localDate } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
+import { MoreOptions } from '../../ui/MoreOptions';
 import ui from '../../ui/ui.module.css';
 import { GOAL_ICONS, STATUS_LABELS } from './goalText';
 import styles from './Goals.module.css';
@@ -151,6 +153,13 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
     (parsed.success ? null : (parsed.error.issues[0]?.message ?? 'Check the details.'));
   const plan = parsed.success && !error ? goalPlan(parsed.data, data, today) : null;
 
+  const automaticReturn = portfolio ? PORTFOLIO_RETURN : defaultReturn(kind, months);
+  const moreSummary = [
+    ...(member ? [`For ${member}`] : []),
+    ...(portfolio || inflation === '' ? [] : [`Prices rise ${inflation}% a year`]),
+    `Return ${expectedReturn.trim() === '' ? `${automaticReturn}%, automatic` : `${expectedReturn}%`}`,
+  ].join(' · ');
+
   return (
     <form
       className={ui.form}
@@ -194,18 +203,6 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
           value={name}
         />
       </Field>
-      {familyMembers.length > 1 ? (
-        <Field label="For">
-          <select onChange={(event) => setMember(event.target.value)} value={member}>
-            <option value="">The whole household</option>
-            {familyMembers.map((person) => (
-              <option key={person} value={person}>
-                {person}
-              </option>
-            ))}
-          </select>
-        </Field>
-      ) : null}
 
       {kind === 'retirement' || kind === 'emergency' ? (
         <div className={`${ui.formWide} ${styles.helper}`}>
@@ -214,13 +211,11 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
           </strong>
           <div className={ui.form}>
             <Field label="Monthly spending today (₹)">
-              <input
-                inputMode="decimal"
-                onChange={(event) => {
+              <MoneyInput
+                onValue={(typed) => {
                   setTargetEdited(false);
-                  setMonthlySpend(event.target.value);
+                  setMonthlySpend(typed);
                 }}
-                type="number"
                 value={monthlySpend}
               />
             </Field>
@@ -287,13 +282,11 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
         </div>
       ) : null}
       <Field label={portfolio ? 'Target amount (₹)' : "Cost in today's rupees (₹)"}>
-        <input
-          inputMode="decimal"
-          onChange={(event) => {
+        <MoneyInput
+          onValue={(typed) => {
             setTargetEdited(true);
-            setTarget(event.target.value);
+            setTarget(typed);
           }}
-          type="number"
           value={shownTarget}
         />
       </Field>
@@ -303,27 +296,6 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
           onChange={(event) => setTargetDate(event.target.value)}
           type="date"
           value={targetDate}
-        />
-      </Field>
-      {portfolio ? null : (
-        <Field label="Prices rise each year (%)">
-          <input
-            inputMode="decimal"
-            onChange={(event) => setInflation(event.target.value)}
-            step="0.5"
-            type="number"
-            value={inflation}
-          />
-        </Field>
-      )}
-      <Field label="Expected return each year (%)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => setExpectedReturn(event.target.value)}
-          placeholder={`Automatic: ${portfolio ? PORTFOLIO_RETURN : defaultReturn(kind, months)}%`}
-          step="0.5"
-          type="number"
-          value={expectedReturn}
         />
       </Field>
 
@@ -373,6 +345,42 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
           )}
         </div>
       )}
+
+      <MoreOptions startOpen={goal !== undefined} summary={moreSummary}>
+        {familyMembers.length > 1 ? (
+          <Field label="For">
+            <select onChange={(event) => setMember(event.target.value)} value={member}>
+              <option value="">The whole household</option>
+              {familyMembers.map((person) => (
+                <option key={person} value={person}>
+                  {person}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
+        {portfolio ? null : (
+          <Field label="Prices rise each year (%)">
+            <input
+              inputMode="decimal"
+              onChange={(event) => setInflation(event.target.value)}
+              step="0.5"
+              type="number"
+              value={inflation}
+            />
+          </Field>
+        )}
+        <Field label="Expected return each year (%)">
+          <input
+            inputMode="decimal"
+            onChange={(event) => setExpectedReturn(event.target.value)}
+            placeholder={`Automatic: ${automaticReturn}%`}
+            step="0.5"
+            type="number"
+            value={expectedReturn}
+          />
+        </Field>
+      </MoreOptions>
 
       {error && (targetEdited || shownTarget !== '' || funding.length > 0) ? (
         <p className={`${ui.fieldError} ${ui.formWide}`} role="alert">

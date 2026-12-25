@@ -5,6 +5,7 @@ import type { ProjectionAdjustment, Scenario } from '../../schema/records';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 
 export const SCENARIO_LABELS: Record<Scenario, string> = {
@@ -112,12 +113,7 @@ export function AdjustmentForm({
         <input onChange={(event) => setDate(event.target.value)} type="date" value={date} />
       </Field>
       <Field label="Amount (₹)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => setAmount(event.target.value)}
-          type="number"
-          value={amount}
-        />
+        <MoneyInput onValue={setAmount} value={amount} />
       </Field>
       <div className={ui.formActions}>
         <button className={ui.button} disabled={!valid} type="submit">

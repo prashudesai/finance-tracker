@@ -5,6 +5,7 @@ import type { Holding, Valuation, Withdrawal } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatPercent, localDate } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import { checkWrites, InValueChoice } from './InValue';
 
@@ -107,23 +108,14 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
         />
       </Field>
       <Field label="Amount withdrawn (₹)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => setAmount(event.target.value)}
-          step="0.01"
-          type="number"
-          value={amount}
-        />
+        <MoneyInput onValue={setAmount} value={amount} />
       </Field>
       <Field label="Value left after (₹, from your statement)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => {
+        <MoneyInput
+          onValue={(typed) => {
             setAfterEdited(true);
-            setAfter(event.target.value);
+            setAfter(typed);
           }}
-          step="0.01"
-          type="number"
           value={left}
         />
       </Field>

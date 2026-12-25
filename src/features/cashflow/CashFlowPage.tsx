@@ -1,4 +1,4 @@
-import { ChevronRight, FileUp, Plus } from 'lucide-react';
+import { ChevronRight, FileUp, Plus, ListChecks } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import {
@@ -33,6 +33,7 @@ import { HistoryTable, type Column } from './HistoryTable';
 import { ImportStatement } from './ImportStatement';
 import { MonthlyBalances } from './MonthlyBalances';
 import { MonthReview } from './MonthReview';
+import { ReviewMonths } from './ReviewMonths';
 
 const MONTH_CHOICES = 24;
 
@@ -109,13 +110,16 @@ export function CashFlowPage() {
   const [adding, setAdding] = useState<'income' | 'expense' | 'import' | null>(null);
   const [history, setHistory] = useState<'income' | 'expense'>('income');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewingAll, setReviewingAll] = useState(false);
   // A category filter for the month's expenses.
   const [category, setCategory] = useState('');
   const phone = useIsPhone();
   const { state: quickAdd } = useLocation() as {
     state: {
-      add?: 'income' | 'expense';
+      add?: 'income' | 'expense' | 'import';
       review?: string;
+      /** Several months wait, so the list of them opens over the latest one. */
+      reviewAll?: boolean;
       commitments?: boolean;
       found?: { kind: 'income' | 'expense'; id: string; month: string };
       /** From the dashboard's monthly figures: this month's income or expenses. */
@@ -126,12 +130,13 @@ export function CashFlowPage() {
   // The dashboard's add menu lands here with the entry to open.
   useEffect(() => {
     if (quickAdd?.add) {
-      setHistory(quickAdd.add);
+      if (quickAdd.add !== 'import') setHistory(quickAdd.add);
       setAdding(quickAdd.add);
     }
     if (quickAdd?.review) {
       setMonth(quickAdd.review);
       setReviewOpen(true);
+      setReviewingAll(quickAdd.reviewAll === true);
       scrollToSection('month-review');
     }
     if (quickAdd?.commitments) scrollToSection('commitments');
@@ -157,8 +162,8 @@ export function CashFlowPage() {
   };
 
   const today = localDate();
-  const needsReview =
-    monthsToReview(household, today).includes(month) && (month !== current || isMonthEnd(today));
+  const waiting = monthsToReview(household, today);
+  const needsReview = waiting.includes(month) && (month !== current || isMonthEnd(today));
 
   const loanName = (id: string | undefined) =>
     data.loans.find((loan) => loan.id === id)?.type ?? '';
@@ -247,7 +252,18 @@ export function CashFlowPage() {
         subtitle="Income, spending and what remains"
         title="Money"
       />
-      {needsReview ? (
+      {waiting.length > 1 ? (
+        <button className={styles.importCard} onClick={() => setReviewingAll(true)} type="button">
+          <span aria-hidden="true" className={styles.importIcon}>
+            <ListChecks size={18} />
+          </span>
+          <span className={styles.importText}>
+            <strong>{waiting.length} months to review</strong>
+            <span>Tick off the ordinary ones together</span>
+          </span>
+          <ChevronRight aria-hidden="true" size={18} />
+        </button>
+      ) : needsReview ? (
         <button
           className={ui.primaryWide}
           onClick={() => {
@@ -431,6 +447,18 @@ export function CashFlowPage() {
         onToggle={setReviewOpen}
         open={reviewOpen}
       />
+      {reviewingAll ? (
+        <Modal onClose={() => setReviewingAll(false)} title="Months to review" wide>
+          <ReviewMonths
+            onOpen={(key) => {
+              setReviewingAll(false);
+              setMonth(key);
+              setReviewOpen(true);
+              scrollToSection('month-review');
+            }}
+          />
+        </Modal>
+      ) : null}
       {adding === 'income' ? (
         <Modal fullScreenOnPhone onClose={() => setAdding(null)} title="Add Income">
           <IncomeForm onDone={() => setAdding(null)} />

@@ -1,5 +1,6 @@
-import type { TrackerSettings } from '../schema/records';
+import type { Expense, TrackerSettings } from '../schema/records';
 import { PMS_TYPE } from '../schema/records';
+import { addMonths } from './calendar';
 
 export const INCOME_SOURCES = ['Salary', 'Bonus', 'Investments', 'Rental Income', 'Other'];
 export const EXPENSE_CATEGORIES = [
@@ -60,4 +61,34 @@ export function addFamilyName(names: string[], name: string, accountName: string
   const own = accountName.trim().split(/\s+/)[0] ?? '';
   const addOwn = names.length === 0 && own !== '' && !own.includes('@') && !same(own);
   return [...(addOwn ? [own] : []), ...names, value];
+}
+
+/** How far back a category's use counts towards being offered first. */
+const RECENT_MONTHS = 12;
+
+/**
+ * The categories entered most in the past year, most used first and the latest used first among
+ * equals. Entries a schedule added don't count, as nobody picks a category for those. Only the
+ * categories in `choices` are offered.
+ */
+export function frequentCategories(
+  expenses: Pick<Expense, 'category' | 'date' | 'recurringMonth'>[],
+  choices: string[],
+  today: string,
+  limit = 5,
+) {
+  const since = addMonths(today, -RECENT_MONTHS);
+  const used = new Map<string, { count: number; latest: string }>();
+  for (const { category, date, recurringMonth } of expenses) {
+    if (recurringMonth || date < since || date > today || !choices.includes(category)) continue;
+    const row = used.get(category) ?? { count: 0, latest: '' };
+    used.set(category, {
+      count: row.count + 1,
+      latest: date > row.latest ? date : row.latest,
+    });
+  }
+  return [...used]
+    .sort(([, a], [, b]) => b.count - a.count || b.latest.localeCompare(a.latest))
+    .slice(0, limit)
+    .map(([category]) => category);
 }

@@ -33,6 +33,7 @@ import { useSaveSettings, useSettings, useSpendingHousehold } from '../../store/
 import { LineChart } from '../../ui/charts';
 import { Field } from '../../ui/Field';
 import { formatAmount, formatShortMonthYear, localDate } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import { useIsPhone } from '../../ui/useIsPhone';
 import { useMedia } from '../../ui/useMedia';
@@ -71,6 +72,23 @@ function NumberField({
         type="number"
         value={value}
       />
+    </Field>
+  );
+}
+
+/** The same for an amount in rupees, with commas as it's typed. */
+function MoneyField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field label={label}>
+      <MoneyInput onValue={onChange} value={value} />
     </Field>
   );
 }
@@ -829,7 +847,7 @@ export function RetirementPlanner() {
               <Wallet aria-hidden="true" size={16} /> Spending
             </h3>
             <div className={styles.assumptions}>
-              <NumberField
+              <MoneyField
                 label="Monthly spending today (₹)"
                 onChange={set('monthlyExpense')}
                 value={values.monthlyExpense}
@@ -1090,10 +1108,9 @@ export function RetirementPlanner() {
                             ) : null}
                             <div className={styles.afterFields}>
                               {draft.payoutIn === 'amount' ? (
-                                <NumberField
+                                <MoneyField
                                   label={`Amount each ${draft.payoutEvery} (₹)`}
                                   onChange={(value) => setDraft(group.key, { payoutAmount: value })}
-                                  step={500}
                                   value={draft.payoutAmount}
                                 />
                               ) : (

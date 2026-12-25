@@ -28,6 +28,8 @@ import { FundField, type FundDraft } from './FundField';
 import { iconFor } from '../wealth/HoldingList';
 import { singular } from './payouts';
 import styles from './HoldingForm.module.css';
+import { groupAmount } from '../../ui/amountText';
+import { MoneyFormInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 
 const SAVE_LABELS: Record<Holding['kind'], string> = {
@@ -153,7 +155,7 @@ export function HoldingForm({
   const [fundError, setFundError] = useState('');
   const today = localDate();
   const fixedType = kind === 'investment' ? '' : kind.toUpperCase();
-  const { register, handleSubmit, watch, setError, setValue, formState } = useForm<
+  const { control, register, handleSubmit, watch, setError, setValue, formState } = useForm<
     FormInput,
     unknown,
     FormValues
@@ -382,6 +384,22 @@ export function HoldingForm({
       />
     </Field>
   );
+  const money = (
+    label: string,
+    field:
+      | 'employee'
+      | 'employer'
+      | 'epsMonthly'
+      | 'epsOpening'
+      | 'openingValue'
+      | 'openingInvested'
+      | 'monthly',
+    error?: string,
+  ) => (
+    <Field error={error} label={label}>
+      <MoneyFormInput control={control} name={field} />
+    </Field>
+  );
   const choose = (field: 'type' | 'member' | 'payoutEvery' | 'scheme', value: string) =>
     setValue(field, value as never, { shouldDirty: true, shouldValidate: formState.isSubmitted });
   const member = watch('member');
@@ -490,27 +508,27 @@ export function HoldingForm({
         <div className={styles.pair}>
           {kind === 'pf' ? (
             <>
-              {number('Employee Contribution (₹)', 'employee', errors.employee?.message)}
-              {number('Employer Contribution — total (₹)', 'employer', errors.employer?.message)}
-              {number(
+              {money('Employee Contribution (₹)', 'employee', errors.employee?.message)}
+              {money('Employer Contribution — total (₹)', 'employer', errors.employer?.message)}
+              {money(
                 'Employer portion to EPS per month (₹)',
                 'epsMonthly',
                 errors.epsMonthly?.message,
               )}
-              {number('Current EPS balance (₹)', 'epsOpening', errors.epsOpening?.message)}
-              {number('Current PF Balance (₹)', 'openingValue', errors.openingValue?.message)}
+              {money('Current EPS balance (₹)', 'epsOpening', errors.epsOpening?.message)}
+              {money('Current PF Balance (₹)', 'openingValue', errors.openingValue?.message)}
             </>
           ) : null}
           {kind === 'ppf' ? (
             <>
-              {number('Total Invested (₹)', 'openingInvested', errors.openingInvested?.message)}
-              {number('Current Balance (₹)', 'openingValue', errors.openingValue?.message)}
+              {money('Total Invested (₹)', 'openingInvested', errors.openingInvested?.message)}
+              {money('Current Balance (₹)', 'openingValue', errors.openingValue?.message)}
             </>
           ) : null}
           {kind === 'investment' || kind === 'nps' ? (
             <>
-              {number('Invested Amount (₹)', 'openingInvested', errors.openingInvested?.message)}
-              {number('Current Value (₹)', 'openingValue', errors.openingValue?.message)}
+              {money('Invested Amount (₹)', 'openingInvested', errors.openingInvested?.message)}
+              {money('Current Value (₹)', 'openingValue', errors.openingValue?.message)}
             </>
           ) : null}
           <Field label={DATE_LABELS[kind]} error={errors.date?.message}>
@@ -562,7 +580,7 @@ export function HoldingForm({
         <div className={styles.pair}>
           {kind === 'pf'
             ? null
-            : number('Monthly Contribution (₹)', 'monthly', errors.monthly?.message)}
+            : money('Monthly Contribution (₹)', 'monthly', errors.monthly?.message)}
           {auto ? (
             <Field label="Contribution starts on">
               <input type="date" {...register('autoStart')} />
@@ -610,13 +628,7 @@ export function HoldingForm({
                   error={errors.payoutAmount?.message}
                   label={`Expected each time${unitLabel ? ` per ${unitLabel}` : ''} (₹)`}
                 >
-                  <input
-                    inputMode="decimal"
-                    placeholder="Optional"
-                    step="0.01"
-                    type="number"
-                    {...register('payoutAmount', { valueAsNumber: true })}
-                  />
+                  <MoneyFormInput control={control} name="payoutAmount" placeholder="Optional" />
                 </Field>
                 <Field error={errors.payoutCycle?.message} label="Each pays every (months)">
                   <input
@@ -652,12 +664,10 @@ export function HoldingForm({
               <div className={styles.pair}>
                 {varies ? null : (
                   <Field error={errors.payoutAmount?.message} label="Amount each time (₹)">
-                    <input
-                      inputMode="decimal"
-                      placeholder={suggestion ? String(suggestion) : ''}
-                      step="0.01"
-                      type="number"
-                      {...register('payoutAmount', { valueAsNumber: true })}
+                    <MoneyFormInput
+                      control={control}
+                      name="payoutAmount"
+                      placeholder={suggestion ? groupAmount(String(suggestion)) : ''}
                     />
                   </Field>
                 )}

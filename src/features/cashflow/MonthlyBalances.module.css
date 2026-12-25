@@ -1,0 +1,34 @@
+.months {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.months li {
+  border-bottom: 1px solid var(--border);
+}
+
+.line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  cursor: pointer;
+}
+
+.line > span {
+  display: grid;
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.line small {
+  color: var(--muted);
+  font-size: max(0.75rem, var(--text-min));
+}
+
+.months details[open] {
+  padding-bottom: 12px;
+}

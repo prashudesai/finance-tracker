@@ -105,7 +105,7 @@ test('editing an expense keeps its annual flag and type, even in strict mode', (
       <ExpenseForm initial={insurance} />
     </StrictMode>,
   );
-  expect((screen.getByLabelText('Is Annual Expense?') as HTMLSelectElement).value).toBe('yes');
+  expect((screen.getByLabelText(/^Annual expense/) as HTMLInputElement).checked).toBe(true);
   expect((screen.getByLabelText('Expense type') as HTMLSelectElement).value).toBe('Car insurance');
 });
 

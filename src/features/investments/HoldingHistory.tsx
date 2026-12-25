@@ -15,6 +15,7 @@ import type { Holding } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, localDate, signedMoney } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import { checkWrites, InValueChoice } from './InValue';
 
@@ -176,13 +177,7 @@ function InterestCredits({ holding }: { holding: Holding }) {
           <input onChange={(event) => setDate(event.target.value)} type="date" value={date} />
         </Field>
         <Field label="Interest credited (₹)">
-          <input
-            inputMode="decimal"
-            onChange={(event) => setAmount(event.target.value)}
-            step="0.01"
-            type="number"
-            value={amount}
-          />
+          <MoneyInput onValue={setAmount} value={amount} />
         </Field>
         <InValueChoice
           checks={checks}
@@ -261,13 +256,7 @@ function EpsHistory({ holding }: { holding: Holding }) {
         }}
       >
         <Field label="Corrected EPS balance (₹)">
-          <input
-            inputMode="decimal"
-            onChange={(event) => setBalance(event.target.value)}
-            step="0.01"
-            type="number"
-            value={balance}
-          />
+          <MoneyInput onValue={setBalance} value={balance} />
         </Field>
         <div className={ui.formActions}>
           <button className={ui.button} disabled={!valid} type="submit">

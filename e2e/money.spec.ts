@@ -69,9 +69,10 @@ test('unrecorded spending is counted once, through review and a forgotten expens
   const form = isMobile
     ? page.getByRole('dialog', { name: 'Add Expense' })
     : page.locator('form').filter({ has: page.getByRole('button', { name: 'Add expense' }) });
-  await form.getByLabel('Category').selectOption({ index: 1 });
+  await form.getByRole('radio', { name: 'Transport' }).click();
   await form.getByLabel('Amount (₹)').fill('5000');
-  await form.getByLabel('Date').fill(`${month}-15`);
+  if (isMobile) await form.getByText('Date and details').click();
+  await form.getByLabel('Date', { exact: true }).fill(`${month}-15`);
   await form.getByRole('button', { name: 'Add expense' }).click();
   await pickMonth(page, isMobile, month);
   const later = await figures(page);

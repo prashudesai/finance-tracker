@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Payout } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import styles from './CategoryDetail.module.css';
 import { usePayouts } from './payouts';
@@ -37,15 +38,11 @@ export function PayoutActions({
           if (valid) receive(payout, value);
         }}
       >
-        <input
+        <MoneyInput
           aria-label={`Amount received: ${label}`}
           autoFocus
-          inputMode="decimal"
-          min="0"
-          onChange={(event) => setAmount(event.target.value)}
+          onValue={setAmount}
           placeholder="₹ received"
-          step="0.01"
-          type="number"
           value={amount}
         />
         <button className={ui.textLink} disabled={!valid} type="submit">

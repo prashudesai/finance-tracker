@@ -18,12 +18,7 @@ import {
   returnMeasure,
   monthlyContribution,
 } from '../../domain/holdings';
-import {
-  gratuityAccountSchema,
-  PMS_TYPE,
-  type GratuityAccount,
-  type Holding,
-} from '../../schema/records';
+import { gratuityAccountSchema, type GratuityAccount, type Holding } from '../../schema/records';
 import { useSettings, useTracker, useView } from '../../store/tracker';
 import { Donut } from '../../ui/charts';
 import { Field } from '../../ui/Field';
@@ -31,6 +26,7 @@ import { MemberField, useDefaultMember } from '../../ui/MemberField';
 import { formatDay, formatMoney, formatPercent, localDate, signedMoney } from '../../ui/format';
 import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
+import { MoneyInput } from '../../ui/MoneyInput';
 import { PageHeader } from '../../ui/PageHeader';
 import { WealthChips, WealthNav } from '../wealth/WealthNav';
 import { HoldingList } from '../wealth/HoldingList';
@@ -41,7 +37,7 @@ import { useIsPhone } from '../../ui/useIsPhone';
 import ui from '../../ui/ui.module.css';
 import styles from './InvestmentsPage.module.css';
 import { MixNudge } from '../mix/MixNudge';
-import { CategoryDialog } from './HoldingActions';
+import { AddMoneyDialog, CategoryDialog } from './HoldingActions';
 import { FundPrices } from './FundPrices';
 import { HoldingForm } from './HoldingForm';
 import { rateMetric } from './payouts';
@@ -92,12 +88,7 @@ function GratuityForm({ onDone, initial }: { onDone: () => void; initial?: Gratu
         <input onChange={(event) => setDate(event.target.value)} type="date" value={date} />
       </Field>
       <Field label="Monthly basic salary (₹)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => setSalary(event.target.value)}
-          type="number"
-          value={salary}
-        />
+        <MoneyInput onValue={setSalary} value={salary} />
       </Field>
       <div className={ui.formActions}>
         <button className={ui.button} disabled={!parsed.success} type="submit">
@@ -215,10 +206,11 @@ export function InvestmentsPage() {
   const finishAdding = () => {
     setAdding(null);
   };
+  const [addingMoney, setAddingMoney] = useState(false);
   const [section, setSection] = useState<Section>(savedSection);
   const phone = useIsPhone();
   const { state: quickAdd, search } = useLocation() as {
-    state: { add?: 'investment' | 'pms'; open?: string; confirm?: boolean } | null;
+    state: { add?: 'investment' | 'money'; open?: string; confirm?: boolean } | null;
     search: string;
   };
   // Goals moved to Planning › Goal planning. Older links still land there.
@@ -232,7 +224,7 @@ export function InvestmentsPage() {
   // The dashboard's add menu lands here with the entry to open.
   useEffect(() => {
     if (quickAdd?.add === 'investment') setAdding('investment');
-    if (quickAdd?.add === 'pms') setOpenName(PMS_TYPE);
+    if (quickAdd?.add === 'money') setAddingMoney(true);
     if (quickAdd?.confirm) scrollToSection('record-freshness');
     if (quickAdd?.open) {
       setOpenName(quickAdd.open);
@@ -589,6 +581,16 @@ export function InvestmentsPage() {
         >
           <GratuityForm initial={editingGratuity} onDone={() => setEditingGratuity(null)} />
         </Modal>
+      ) : null}
+      {addingMoney ? (
+        <AddMoneyDialog
+          onClose={() => setAddingMoney(false)}
+          onNew={() => {
+            setAddingMoney(false);
+            setAdding('investment');
+          }}
+          rows={rows}
+        />
       ) : null}
       {adding === 'gratuity' ? (
         <Modal onClose={() => setAdding(null)} title="Add gratuity estimate">

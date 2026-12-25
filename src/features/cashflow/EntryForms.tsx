@@ -1,9 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Control, type FieldPath } from 'react-hook-form';
 import { z } from 'zod';
+import { isValidDate } from '../../domain/calendar';
 import { isLoanFailure, quotePayment, rebuildLoan } from '../../domain/loan';
-import { ANNUAL_BY_DEFAULT, EXPENSE_SUBCATEGORIES, optionLists } from '../../domain/options';
+import {
+  ANNUAL_BY_DEFAULT,
+  EXPENSE_SUBCATEGORIES,
+  frequentCategories,
+  optionLists,
+} from '../../domain/options';
 import { loanPayments } from '../../domain/recurring';
 import {
   EMI_CATEGORY,
@@ -13,11 +19,15 @@ import {
   type Income,
 } from '../../schema/records';
 import { useSettings, useTracker } from '../../store/tracker';
+import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
-import { formatMoney, formatMonth, localDate } from '../../ui/format';
+import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
 import { MemberField, useDefaultMember } from '../../ui/MemberField';
+import { MoneyFormInput } from '../../ui/MoneyInput';
+import { MoreOptions } from '../../ui/MoreOptions';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';
+import { useIsPhone } from '../../ui/useIsPhone';
 
 /** A schedule accounts for its records by month, so one can't be moved out of it. */
 function leavesSchedule(row: { recurringMonth?: string | undefined } | undefined, date: string) {
@@ -25,6 +35,32 @@ function leavesSchedule(row: { recurringMonth?: string | undefined } | undefined
   return month && !date.startsWith(month)
     ? `This came from a recurring schedule, so it stays in ${formatMonth(month)}.`
     : null;
+}
+
+/** First and largest in the form, and where a dialog puts the cursor, so typing starts at once. */
+function AmountField<Values extends { amount: number }>({
+  control,
+  error,
+  onEdit,
+}: {
+  control: Control<Values>;
+  error: string | undefined;
+  onEdit?: () => void;
+}) {
+  return (
+    <div className={ui.formWide}>
+      <Field error={error} label="Amount (₹)">
+        <MoneyFormInput
+          className={ui.bigAmount}
+          control={control}
+          data-autofocus
+          name={'amount' as FieldPath<Values>}
+          placeholder="0"
+          {...(onEdit ? { onEdit } : {})}
+        />
+      </Field>
+    </div>
+  );
 }
 
 const incomeForm = incomeSchema.pick({
@@ -41,7 +77,7 @@ export function IncomeForm({ initial, onDone }: { initial?: Income; onDone?: () 
   const settings = useSettings();
   const options = optionLists(settings);
   const defaultMember = useDefaultMember();
-  const { register, handleSubmit, reset, setError, formState } = useForm<IncomeValues>({
+  const { control, register, handleSubmit, reset, setError, formState } = useForm<IncomeValues>({
     resolver: zodResolver(incomeForm),
     defaultValues: initial ?? {
       date: localDate(),
@@ -66,18 +102,10 @@ export function IncomeForm({ initial, onDone }: { initial?: Income; onDone?: () 
 
   return (
     <form className={ui.form} onSubmit={(event) => void handleSubmit(save)(event)}>
+      <AmountField control={control} error={errors.amount?.message} />
       <MemberField error={errors.member?.message} {...register('member')} />
       <Field label="Source" error={errors.source?.message}>
         <Select addTo="incomeSources" options={options.incomeSources} {...register('source')} />
-      </Field>
-      <Field label="Amount (₹)" error={errors.amount?.message}>
-        <input
-          inputMode="decimal"
-          placeholder="50000"
-          step="0.01"
-          type="number"
-          {...register('amount', { valueAsNumber: true })}
-        />
       </Field>
       <Field label="Date" error={errors.date?.message}>
         <input type="date" {...register('date')} />
@@ -97,8 +125,9 @@ export function IncomeForm({ initial, onDone }: { initial?: Income; onDone?: () 
 const expenseForm = expenseSchema
   .pick({ date: true, category: true, amount: true, notes: true })
   .extend({
+    category: z.string().min(1, 'Choose a category.').max(100),
     subcategory: z.string().max(100),
-    annual: z.enum(['no', 'yes']),
+    annual: z.boolean(),
     member: z.string().max(100),
     loanId: z.string(),
     repaymentType: z.enum(['emi', 'part-payment']),
@@ -117,10 +146,10 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
     resolver: zodResolver(expenseForm),
     defaultValues: {
       date: initial?.date ?? localDate(),
-      category: initial?.category ?? 'Healthcare',
+      category: initial?.category ?? '',
       subcategory: initial?.subcategory ?? '',
       member: initial?.member ?? '',
-      annual: initial?.isAnnual ? 'yes' : 'no',
+      annual: initial?.isAnnual ?? false,
       loanId: initial?.loanId ?? '',
       repaymentType: initial?.repaymentType ?? 'emi',
       partPaymentAction: initial?.partPaymentAction ?? 'keep',
@@ -128,7 +157,7 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
       ...(initial ? { amount: initial.amount } : {}),
     },
   });
-  const { register, handleSubmit, reset, watch, setValue, formState } = form;
+  const { control, register, handleSubmit, reset, watch, getValues, setValue, formState } = form;
   const { errors } = formState;
   const category = watch('category');
   const loanId = watch('loanId');
@@ -139,21 +168,30 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
   const isEmi = category === EMI_CATEGORY;
   const subcategories = EXPENSE_SUBCATEGORIES[category];
   const shownCategory = useRef(category);
+  // An amount someone typed stays; only an empty one fills in from the loan's EMI.
+  const amountTyped = useRef(false);
+  const phone = useIsPhone();
+  const today = localDate();
+  const frequent = initial ? [] : frequentCategories(expenses, options.expenseCategories, today);
+  const [allCategories, setAllCategories] = useState(false);
+  const pickFromFew =
+    frequent.length > 1 && !allCategories && (category === '' || frequent.includes(category));
 
   // Follows the older form: these categories default to annual, and an EMI suggests its amount.
   useEffect(() => {
     if (shownCategory.current === category) return;
     shownCategory.current = category;
-    setValue('annual', ANNUAL_BY_DEFAULT.includes(category) ? 'yes' : 'no');
+    setValue('annual', ANNUAL_BY_DEFAULT.includes(category));
     setValue('subcategory', '');
   }, [category, setValue]);
 
   useEffect(() => {
     const loan = loans.find((row) => row.id === loanId);
-    if (initial || !isEmi || !loan || repaymentType !== 'emi' || !date) return;
+    const typed = amountTyped.current && getValues('amount') > 0;
+    if (initial || typed || !isEmi || !loan || repaymentType !== 'emi' || !date) return;
     const quote = quotePayment(loan, loanPayments(expenses, loan.id), date);
     if (!isLoanFailure(quote) && !quote.paidOff) setValue('amount', quote.amount);
-  }, [date, expenses, initial, isEmi, loanId, loans, repaymentType, setValue]);
+  }, [date, expenses, getValues, initial, isEmi, loanId, loans, repaymentType, setValue]);
 
   const partPaymentResult = (() => {
     const loan = loans.find((row) => row.id === loanId);
@@ -193,7 +231,7 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
       ...initial,
       ...values,
       id,
-      isAnnual: annual === 'yes',
+      isAnnual: annual,
       ...(member ? { member } : {}),
       ...(isEmi ? { loanId: loan, repaymentType: kind, isAnnual: false } : {}),
     };
@@ -226,29 +264,63 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
       category: values.category,
       subcategory: '',
       member: '',
-      annual: 'no',
+      annual: ANNUAL_BY_DEFAULT.includes(values.category),
       loanId: '',
       repaymentType: 'emi',
       partPaymentAction: 'keep',
       notes: '',
     });
+    amountTyped.current = false;
+    setAllCategories(false);
     onDone?.();
   };
 
+  // What the folded fields are set to, so an old date or an annual tick is never a surprise.
+  const annual = watch('annual') && !isEmi;
+  const more = [
+    date === today ? 'Today' : isValidDate(date) ? `${formatDay(date)} ${date.slice(0, 4)}` : '',
+    watch('member') || 'Household',
+    annual ? 'Annual' : '',
+    watch('notes') ? 'Note added' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <form className={ui.form} onSubmit={(event) => void handleSubmit(save)(event)}>
-      <MemberField
-        label="Family Member (Optional)"
-        placeholder="-- Household --"
-        {...register('member')}
+      <AmountField
+        control={control}
+        error={errors.amount?.message}
+        onEdit={() => {
+          amountTyped.current = true;
+        }}
       />
-      <Field label="Category" error={errors.category?.message}>
-        <Select
-          addTo="expenseCategories"
-          options={options.expenseCategories}
-          {...register('category')}
-        />
-      </Field>
+      {pickFromFew ? (
+        <div className={ui.formWide}>
+          <Choices
+            error={errors.category?.message}
+            extra={{ label: 'All categories', onClick: () => setAllCategories(true) }}
+            label="Category"
+            onChange={(value) =>
+              setValue('category', value, {
+                shouldDirty: true,
+                shouldValidate: formState.isSubmitted,
+              })
+            }
+            options={frequent.map((name) => ({ value: name, label: name }))}
+            value={category}
+          />
+        </div>
+      ) : (
+        <Field label="Category" error={errors.category?.message}>
+          <Select
+            addTo="expenseCategories"
+            options={options.expenseCategories}
+            placeholder="-- Select category --"
+            {...register('category')}
+          />
+        </Field>
+      )}
       {subcategories ? (
         <Field label="Expense type">
           <Select
@@ -286,30 +358,31 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
           ) : null}
         </>
       ) : null}
-      <Field label="Amount (₹)" error={errors.amount?.message}>
-        <input
-          inputMode="decimal"
-          placeholder="5000"
-          step="0.01"
-          type="number"
-          {...register('amount', { valueAsNumber: true })}
-        />
-      </Field>
       {partPaymentResult ? <p className={ui.caption}>{partPaymentResult}</p> : null}
-      {isEmi ? null : (
-        <Field label="Is Annual Expense?">
-          <select {...register('annual')}>
-            <option value="no">No</option>
-            <option value="yes">Yes</option>
-          </select>
+      <MoreOptions
+        hasError={Boolean(errors.date ?? errors.notes)}
+        label="Date and details"
+        startOpen={initial !== undefined || !phone}
+        summary={more}
+      >
+        <Field label="Date" error={errors.date?.message}>
+          <input type="date" {...register('date')} />
         </Field>
-      )}
-      <Field label="Date" error={errors.date?.message}>
-        <input type="date" {...register('date')} />
-      </Field>
-      <Field label="Notes (Optional)" error={errors.notes?.message}>
-        <input placeholder="e.g., Medical checkup" {...register('notes')} />
-      </Field>
+        <MemberField
+          label="Family Member (Optional)"
+          placeholder="-- Household --"
+          {...register('member')}
+        />
+        <Field label="Notes (Optional)" error={errors.notes?.message}>
+          <input placeholder="e.g., Medical checkup" {...register('notes')} />
+        </Field>
+        {isEmi ? null : (
+          <label className={ui.check}>
+            <input type="checkbox" {...register('annual')} /> Annual expense: paid once a year or
+            so, not every month
+          </label>
+        )}
+      </MoreOptions>
       {error ? (
         <p className={ui.fieldError} role="alert" style={{ gridColumn: '1 / -1', margin: 0 }}>
           {error}

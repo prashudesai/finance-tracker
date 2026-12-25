@@ -6,6 +6,7 @@ import {
   type TrackerData,
 } from '../data/repository';
 import type { ChangeRecord } from '../schema/records';
+import { isAnyHouseExpense } from './analytics';
 
 const MAX_ENTRIES = 50;
 export const MAX_CHANGES = 200;
@@ -17,6 +18,7 @@ const LABELS: Partial<Record<CollectionName, string>> = {
   recurringRules: 'recurring item',
   recurringOccurrences: 'recurring entry',
   monthlyBalances: 'monthly balance',
+  monthReviews: 'month review',
   holdings: 'holding',
   contributions: 'contribution',
   valuations: 'valuation',
@@ -45,6 +47,12 @@ function describe(value: unknown) {
 
 function summarize(writes: (RecordWrite & { collection: CollectionName })[], data: TrackerData) {
   const [first] = writes;
+  // A review saves its month's house expense with it, so the months are what changed.
+  const reviews = writes.filter((write) => write.collection === 'monthReviews');
+  const others = writes.filter((write) => write.collection !== 'monthReviews');
+  if (reviews.length > 0 && others.every(isAnyHouseExpense)) {
+    return `Reviewed ${reviews.length} month${reviews.length === 1 ? '' : 's'}`;
+  }
   if (writes.length > 1 || !first) return `Changed ${writes.length} records`;
   const before = find(data, first.collection, first.id);
   const verb = first.type === 'delete' ? 'Deleted' : before ? 'Changed' : 'Added';

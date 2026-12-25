@@ -58,6 +58,8 @@ export function Modal({
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
+    // Opening moves focus to the first button. A form can name a better place to start.
+    element?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
 
   return (

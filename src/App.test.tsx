@@ -709,9 +709,10 @@ test('the + opens the add menu and goes to the right entry', async () => {
   await screen.findByRole('button', { name: 'Add record' });
   for (const name of [
     'Expense or loan payment',
-    'Investment',
-    'PMS contribution',
-    'Loan or debt',
+    'Money into an investment',
+    'Import a statement',
+    'New investment',
+    'New loan or debt',
   ]) {
     expect(await screen.findByRole('button', { name, hidden: true })).toBeDefined();
   }
@@ -955,6 +956,39 @@ describe('needs attention', () => {
       expect((screen.getByLabelText('Month') as HTMLSelectElement).value).toBe(older),
     );
     expect(await screen.findByText(`Month review · ${formatMonth(older)}`)).toBeDefined();
+  });
+
+  test('several months are reviewed together, leaving out one unticked and one with a gap', async () => {
+    const keys = [localDate().slice(0, 7)];
+    while (keys.length < 5) keys.unshift(previousMonth(keys[0] as string));
+    const [gap, first, second, third] = keys as [string, string, string, string];
+    renderApp('/', {
+      ...seen,
+      income: [{ id: 'i', date: `${gap}-01`, member: 'A', source: 'Salary', amount: 10_000 }],
+      // The first month loses ₹60,000 nobody recorded; the others lose ₹300 each.
+      monthlyBalances: [80_000, 30_000, 29_700, 29_400, 29_100].map((startBalance, index) => ({
+        month: keys[index] as string,
+        startBalance,
+      })),
+    });
+    await openReview(/4 household months need balance review/);
+    const list = within(await screen.findByRole('dialog', { name: 'Months to review' }));
+    expect(list.getByText('₹60,000 left without a record')).toBeDefined();
+    fireEvent.click(list.getByLabelText(new RegExp(`^${formatMonth(second)}`)));
+    fireEvent.click(list.getByRole('button', { name: 'Mark 2 months reviewed' }));
+    const reviewed = () => useTracker.getState().data.monthReviews.map((row) => row.month);
+    await waitFor(() => expect(reviewed().sort()).toEqual([first, third]));
+    expect(useTracker.getState().data.expenses.map((row) => row.amount)).toEqual([300, 300]);
+    // What's left stays listed, and one Undo takes both back.
+    expect(await list.findByRole('button', { name: 'Mark 1 month reviewed' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo', hidden: true }));
+    await waitFor(() => expect(reviewed()).toEqual([]));
+    expect(useTracker.getState().data.expenses).toEqual([]);
+    fireEvent.click(list.getByRole('button', { name: `Check: ${formatMonth(gap)}` }));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Month') as HTMLSelectElement).value).toBe(gap),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Months to review' })).toBeNull();
   });
 
   test('reviewing a month saves its unrecorded house expense as an expense', async () => {
@@ -1201,7 +1235,7 @@ test('a withdrawal books profit, and deleting it puts the holding back', async (
   });
   expect(
     (screen.getByLabelText('Value left after (₹, from your statement)') as HTMLInputElement).value,
-  ).toBe('100000');
+  ).toBe('1,00,000');
   // A third of the value, so a third of the cost: 33,333 out and 16,667 booked.
   expect(await screen.findByText('₹33,333')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Save withdrawal', hidden: true }));
@@ -1676,7 +1710,7 @@ test('EMI Payment asks for the loan and suggests the amount', async () => {
   fireEvent.change(await screen.findByLabelText('Category'), { target: { value: 'EMI Payment' } });
   fireEvent.change(await screen.findByLabelText('Select Loan/Debt'), { target: { value: 'l' } });
   await waitFor(() =>
-    expect((screen.getAllByLabelText('Amount (₹)')[1] as HTMLInputElement).value).toBe('10000'),
+    expect((screen.getAllByLabelText('Amount (₹)')[1] as HTMLInputElement).value).toBe('10,000'),
   );
   expect(screen.getByLabelText('Payment type')).toBeDefined();
 });
@@ -1859,7 +1893,7 @@ test('insurance offers its expense types and defaults to annual', async () => {
   fireEvent.change(await screen.findByLabelText('Category'), { target: { value: 'Insurance' } });
   expect(await screen.findByLabelText('Expense type')).toBeDefined();
   await waitFor(() =>
-    expect((screen.getByLabelText('Is Annual Expense?') as HTMLSelectElement).value).toBe('yes'),
+    expect((screen.getByLabelText(/^Annual expense/) as HTMLInputElement).checked).toBe(true),
   );
 });
 
@@ -1871,10 +1905,10 @@ test('the loan form fills the EMI from the tenure until it is typed over', async
   fireEvent.change(field('Principal Amount (₹)'), { target: { value: '1200000' } });
   fireEvent.change(field('Interest Rate (% p.a.)'), { target: { value: '0' } });
   fireEvent.change(field('Tenure (Months)'), { target: { value: '120' } });
-  await waitFor(() => expect(field('EMI (₹)').value).toBe('10000'));
+  await waitFor(() => expect(field('EMI (₹)').value).toBe('10,000'));
   fireEvent.change(field('EMI (₹)'), { target: { value: '12000' } });
   fireEvent.change(field('Tenure (Months)'), { target: { value: '60' } });
-  await waitFor(() => expect(field('EMI (₹)').value).toBe('12000'));
+  await waitFor(() => expect(field('EMI (₹)').value).toBe('12,000'));
 });
 
 test('the header shows the Google photo when there is one', async () => {
@@ -2245,12 +2279,90 @@ test('cattle paying as they come: added per cow, and a payout recorded for two c
     target: { value: '2' },
   });
   expect((within(payout).getByLabelText('Payout received (₹)') as HTMLInputElement).value).toBe(
-    '80000',
+    '80,000',
   );
   fireEvent.click(within(payout).getByRole('button', { name: 'Save', hidden: true }));
   await waitFor(() =>
     expect(useTracker.getState().data.payouts).toEqual([
       expect.objectContaining({ amount: 80_000, units: 2 }),
     ]),
+  );
+});
+
+test('an expense offers the categories used most, and needs one chosen', async () => {
+  const spent = (id: string, category: string) => ({
+    subcategory: '',
+    isAnnual: false,
+    date: localDate(),
+    amount: 100,
+    id,
+    category,
+  });
+  renderApp('/cash-flow', {
+    expenses: [spent('1', 'Education'), spent('2', 'Vacation'), spent('3', 'Vacation')],
+  });
+  const form = (await screen.findByRole('button', { name: 'Add expense' })).closest('form');
+  if (!form) throw new Error('Expense form not found');
+  const view = within(form);
+  expect(view.getAllByRole('radio').map((option) => option.textContent)).toEqual([
+    'Vacation',
+    'Education',
+  ]);
+  fireEvent.change(view.getByLabelText('Amount (₹)'), { target: { value: '1250' } });
+  fireEvent.submit(form);
+  expect(await view.findByText('Choose a category.')).toBeDefined();
+  expect(useTracker.getState().data.expenses).toHaveLength(3);
+  fireEvent.click(view.getByRole('radio', { name: 'Education' }));
+  fireEvent.submit(form);
+  await waitFor(() => expect(useTracker.getState().data.expenses).toHaveLength(4));
+  expect(useTracker.getState().data.expenses.at(-1)).toMatchObject({
+    amount: 1250,
+    category: 'Education',
+    date: localDate(),
+  });
+  // The box is empty again, ready for the next one.
+  expect((view.getByLabelText('Amount (₹)') as HTMLInputElement).value).toBe('');
+  // Any other category is one tap away.
+  fireEvent.click(view.getByRole('button', { name: 'All categories' }));
+  fireEvent.change(await view.findByLabelText('Category'), { target: { value: 'House Rent' } });
+  fireEvent.change(view.getByLabelText('Amount (₹)'), { target: { value: '20,000.50' } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(useTracker.getState().data.expenses).toHaveLength(5));
+  expect(useTracker.getState().data.expenses.at(-1)).toMatchObject({
+    amount: 20_000.5,
+    category: 'House Rent',
+  });
+});
+
+test('an amount already typed stays when a loan is picked for it', async () => {
+  renderApp('/cash-flow', { loans: [loan] });
+  const form = (await screen.findByRole('button', { name: 'Add expense' })).closest('form');
+  if (!form) throw new Error('Expense form not found');
+  const amount = within(form).getByLabelText('Amount (₹)') as HTMLInputElement;
+  fireEvent.change(amount, { target: { value: '12345' } });
+  fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'EMI Payment' } });
+  fireEvent.change(await screen.findByLabelText('Select Loan/Debt'), { target: { value: 'l' } });
+  expect(await screen.findByLabelText('Payment type')).toBeDefined();
+  expect(amount.value).toBe('12,345');
+});
+
+test('money goes into an investment picked from the + menu', async () => {
+  renderApp('/', {
+    settings: [{ ...defaultSettings(), onboardingDone: true }],
+    holdings: [fund, { ...fund, id: 'other', name: 'Other fund' }],
+  });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Money into an investment', hidden: true }),
+  );
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Money into an investment', hidden: true }),
+  );
+  fireEvent.change(dialog.getByLabelText('Which one?'), { target: { value: 'other' } });
+  fireEvent.change(await dialog.findByLabelText('Amount (₹)'), { target: { value: '650000' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Save contribution', hidden: true }));
+  await waitFor(() =>
+    expect(useTracker.getState().data.contributions).toContainEqual(
+      expect.objectContaining({ holdingId: 'other', amount: 6_50_000, automatic: false }),
+    ),
   );
 });

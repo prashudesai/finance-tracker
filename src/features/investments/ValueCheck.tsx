@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { PositionRow } from '../../domain/analytics';
 import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney } from '../../ui/format';
+import { groupAmount } from '../../ui/amountText';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import styles from './CategoryDetail.module.css';
 
@@ -68,15 +70,11 @@ export function ValueCheck({
             if (valid) record(value);
           }}
         >
-          <input
+          <MoneyInput
             aria-label={`Value today: ${label}`}
             autoFocus
-            inputMode="decimal"
-            min="0"
-            onChange={(event) => setAmount(event.target.value)}
-            placeholder={String(Math.round(row.position.current))}
-            step="0.01"
-            type="number"
+            onValue={setAmount}
+            placeholder={groupAmount(String(Math.round(row.position.current)))}
             value={amount}
           />
           <button className={ui.textLink} disabled={!valid} type="submit">

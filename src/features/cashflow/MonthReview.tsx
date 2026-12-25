@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import {
   closeMonth,
@@ -9,9 +10,9 @@ import {
   holdingLabel,
   isMonthEnd,
   monthReviewStatus,
-  monthSignature,
 } from '../../domain/analytics';
 import { bankGap } from '../../domain/bankGap';
+import { reviewWrites } from '../../domain/monthReviews';
 import { holdingContributions } from '../../domain/holdings';
 import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
@@ -56,7 +57,6 @@ export function MonthReview({
       .filter((row) => row.automatic && row.date.startsWith(month))
       .map((row) => ({ row, holding })),
   );
-  const id = `month_${month}`;
 
   const summary = !close.complete
     ? 'Balances needed'
@@ -78,7 +78,10 @@ export function MonthReview({
     >
       <summary className={ui.split}>
         <span>Month review · {formatMonth(month)}</span>
-        <span className={ui.caption}>{summary}</span>
+        <span className={ui.foldStatus}>
+          <span className={ui.caption}>{summary}</span>
+          <ChevronDown aria-hidden="true" className={ui.foldArrow} size={18} />
+        </span>
       </summary>
       <div className={ui.page}>
         <ul className={ui.list}>
@@ -163,31 +166,7 @@ export function MonthReview({
               className={needsOpening || needsClosing ? ui.quiet : ui.button}
               disabled={!close.complete || (status.reviewed && !entryChanged)}
               onClick={() => {
-                commit([
-                  ...(toSave
-                    ? [
-                        {
-                          type: 'set' as const,
-                          collection: 'expenses' as const,
-                          id: toSave.id,
-                          value: toSave,
-                        },
-                      ]
-                    : saved
-                      ? [{ type: 'delete' as const, collection: 'expenses' as const, id: saved.id }]
-                      : []),
-                  {
-                    type: 'set',
-                    collection: 'monthReviews',
-                    id,
-                    value: {
-                      id,
-                      month,
-                      signature: monthSignature(data, month),
-                      reviewedAt: localDate(),
-                    },
-                  },
-                ]);
+                commit(reviewWrites(data, month, today));
                 onReviewed();
               }}
               type="button"

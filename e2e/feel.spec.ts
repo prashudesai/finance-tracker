@@ -13,7 +13,8 @@ test('a history row slides left to show Edit and Delete', async ({ page }, info)
   await page.goto('/cash-flow');
   const history = page.locator('#history');
   const row = history.locator('li').first().getByRole('button').last();
-  await row.scrollIntoViewIfNeeded();
+  // To the middle, clear of the tab bar that floats over the bottom of the page.
+  await row.evaluate((node) => node.scrollIntoView({ block: 'center' }));
   const box = await row.boundingBox();
   if (!box) throw new Error('No row');
   const y = box.y + box.height / 2;

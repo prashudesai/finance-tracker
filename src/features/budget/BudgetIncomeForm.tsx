@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { roundMoney } from '../../domain/calendar';
 import { Field } from '../../ui/Field';
 import { formatMoney } from '../../ui/format';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 
 /** The income planned for the year, entered for a month or for the year, and saved yearly. */
@@ -61,14 +62,7 @@ export function BudgetIncomeForm({
         error={tried && !valid ? 'Enter the income in rupees.' : undefined}
         label={perYear ? 'Income for the year' : 'Income a month'}
       >
-        <input
-          inputMode="decimal"
-          min="0"
-          onChange={(event) => setAmount(event.target.value)}
-          placeholder="0"
-          type="number"
-          value={amount}
-        />
+        <MoneyInput onValue={setAmount} placeholder="0" value={amount} />
       </Field>
       {valid ? (
         <p className={`${ui.caption} ${ui.formWide}`}>

@@ -1,6 +1,6 @@
 import { ArrowDownToLine, History, Landmark, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { CategoryRow, PositionRow } from '../../domain/analytics';
+import { holdingLabel, type CategoryRow, type PositionRow } from '../../domain/analytics';
 import type { RecordWrite } from '../../data/repository';
 import {
   averageMonthlyPayout,
@@ -13,6 +13,7 @@ import { useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, formatPercent, localDate, signedMoney } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
+import { MoneyInput } from '../../ui/MoneyInput';
 import { TrendLine } from '../../ui/TrendLine';
 import ui from '../../ui/ui.module.css';
 import { CategoryDetail } from './CategoryDetail';
@@ -91,13 +92,11 @@ function PayoutForm({
         </Field>
       ) : null}
       <Field label={label}>
-        <input
-          inputMode="decimal"
-          onChange={(event) => {
-            setAmount(event.target.value);
+        <MoneyInput
+          onValue={(typed) => {
+            setAmount(typed);
             setTyped(true);
           }}
-          type="number"
           value={amount}
         />
       </Field>
@@ -147,12 +146,7 @@ function AmountForm({
         />
       </Field>
       <Field label={label}>
-        <input
-          inputMode="decimal"
-          onChange={(event) => setAmount(event.target.value)}
-          type="number"
-          value={amount}
-        />
+        <MoneyInput onValue={setAmount} value={amount} />
       </Field>
       <div className={ui.formActions}>
         <button className={ui.button} disabled={!valid} type="submit">
@@ -223,12 +217,7 @@ function ContributionForm({ holding, onDone }: { holding: Holding; onDone: () =>
         />
       </Field>
       <Field label="Amount (₹)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => setAmount(event.target.value)}
-          type="number"
-          value={amount}
-        />
+        <MoneyInput data-autofocus onValue={setAmount} value={amount} />
       </Field>
       <InValueChoice
         checks={checks}
@@ -242,6 +231,71 @@ function ContributionForm({ holding, onDone }: { holding: Holding; onDone: () =>
         </button>
       </div>
     </form>
+  );
+}
+
+/** Money into any investment, picked here: the ones added to last come first. */
+export function AddMoneyDialog({
+  rows,
+  onClose,
+  onNew,
+}: {
+  rows: readonly PositionRow[];
+  onClose: () => void;
+  onNew: () => void;
+}) {
+  const data = useTracker((state) => state.data);
+  // A holding withdrawn in full is closed.
+  const open = rows
+    .filter(
+      ({ holding, position }) =>
+        position.current !== 0 || !data.withdrawals.some((row) => row.holdingId === holding.id),
+    )
+    .map(({ holding }) => holding);
+  const latest = new Map<string, string>();
+  for (const { holdingId, date } of data.contributions) {
+    if (date > (latest.get(holdingId) ?? '')) latest.set(holdingId, date);
+  }
+  const holdings = open.sort((a, b) =>
+    (latest.get(b.id) ?? '').localeCompare(latest.get(a.id) ?? ''),
+  );
+  const [id, setId] = useState(holdings.length === 1 ? (holdings[0]?.id ?? '') : '');
+  const chosen = holdings.find((holding) => holding.id === id);
+
+  return (
+    <Modal onClose={onClose} title="Money into an investment">
+      {holdings.length === 0 ? (
+        <div className={ui.page}>
+          <p className={ui.empty}>You have no investments yet.</p>
+          <button className={ui.primaryWide} onClick={onNew} type="button">
+            Add an investment
+          </button>
+        </div>
+      ) : (
+        <div className={ui.page}>
+          <Field label="Which one?">
+            <select
+              data-autofocus
+              onChange={(event) => setId(event.target.value)}
+              value={chosen ? id : ''}
+            >
+              <option value="">-- Select investment --</option>
+              {holdings.map((holding) => (
+                <option key={holding.id} value={holding.id}>
+                  {holdingLabel(holding, open)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {chosen?.autoContribute ? (
+            <p className={ui.caption}>
+              Its monthly contribution is added automatically. Enter only money on top of that.
+            </p>
+          ) : null}
+          {chosen ? <ContributionForm holding={chosen} key={id} onDone={onClose} /> : null}
+        </div>
+      )}
+    </Modal>
   );
 }
 

@@ -13,6 +13,7 @@ import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
+import { MoneyInput } from '../../ui/MoneyInput';
 import { downloadTablePdf, pdfAmount } from '../../ui/pdf';
 import ui from '../../ui/ui.module.css';
 
@@ -125,13 +126,17 @@ function EntryForm({
       </Field>
       {needsAmount ? (
         <Field label={label}>
-          <input
-            inputMode="decimal"
-            onChange={(event) => setAmount(event.target.value)}
-            step="0.01"
-            type="number"
-            value={amount}
-          />
+          {entry === 'rate' ? (
+            <input
+              inputMode="decimal"
+              onChange={(event) => setAmount(event.target.value)}
+              step="0.01"
+              type="number"
+              value={amount}
+            />
+          ) : (
+            <MoneyInput onValue={setAmount} value={amount} />
+          )}
         </Field>
       ) : null}
       {entry === 'part-payment' ? (
@@ -220,13 +225,7 @@ function SplitCorrection({
         {payment.date}. The rest counts as principal, and later balances update.
       </p>
       <Field label="Interest on statement (₹)">
-        <input
-          inputMode="decimal"
-          onChange={(event) => setInterest(event.target.value)}
-          step="0.01"
-          type="number"
-          value={interest}
-        />
+        <MoneyInput onValue={setInterest} value={interest} />
       </Field>
       {error ? (
         <p className={ui.fieldError} role="alert" style={{ gridColumn: '1 / -1', margin: 0 }}>

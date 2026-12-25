@@ -1306,6 +1306,70 @@ details.fold > summary {
   cursor: pointer;
 }
 
+/* A summary with a class has no arrow of its own (see tokens.css), so it carries this one. */
+.foldArrow {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+  transition: rotate 160ms ease;
+}
+
+details[open] > summary .foldArrow {
+  rotate: 180deg;
+}
+
+.foldStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* The rarely changed fields of a form, with what they're set to on the closed line. */
+.moreOptions {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.moreSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.moreSummary > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.moreSummary strong {
+  font-size: 0.92rem;
+}
+
+.moreSummary small {
+  color: var(--muted);
+  font-size: max(0.8rem, var(--text-min));
+}
+
+.moreOptions > .form {
+  padding: 4px 14px 14px;
+}
+
+.field .bigAmount {
+  padding-block: 14px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 details.fold[open] > summary {
   margin-bottom: 10px;
 }

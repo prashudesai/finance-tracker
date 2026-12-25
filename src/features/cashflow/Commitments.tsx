@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Pencil, Plus, Repeat, Square } from 'lucide-react';
+import { ChevronDown, Pencil, Plus, Repeat, Square } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -23,6 +23,7 @@ import { Field } from '../../ui/Field';
 import { MemberField, useDefaultMember } from '../../ui/MemberField';
 import { formatDay, formatMoney, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
+import { MoneyFormInput } from '../../ui/MoneyInput';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';
 import styles from './Commitments.module.css';
@@ -81,7 +82,7 @@ function RuleForm({ initial, onDone }: { initial?: RecurringRule; onDone: () => 
   const settings = useSettings();
   const options = optionLists(settings);
   const defaultMember = useDefaultMember();
-  const { register, handleSubmit, watch, formState } = useForm<RuleValues>({
+  const { control, register, handleSubmit, watch, formState } = useForm<RuleValues>({
     resolver: zodResolver(ruleForm),
     defaultValues: initial
       ? {
@@ -207,13 +208,7 @@ function RuleForm({ initial, onDone }: { initial?: RecurringRule; onDone: () => 
             />
           </Field>
           <Field label="Monthly amount (₹)" error={errors.amount?.message}>
-            <input
-              inputMode="decimal"
-              type="number"
-              {...register('amount', {
-                setValueAs: (value) => (value === '' ? undefined : Number(value)),
-              })}
-            />
+            <MoneyFormInput control={control} name="amount" optional />
           </Field>
         </>
       )}
@@ -332,9 +327,12 @@ export function Commitments({ open = false }: { open?: boolean }) {
     <details className={`${ui.card} ${ui.fold}`} id="commitments" open={open}>
       <summary className={ui.split}>
         <span>Upcoming commitments</span>
-        <span className={ui.caption} style={{ color: 'var(--accent)' }}>
-          <Repeat size={12} /> Recurring · {pending.length} due
-          {repeating.length > 0 ? ` · ${repeating.length} found` : ''}
+        <span className={ui.foldStatus}>
+          <span className={ui.caption} style={{ color: 'var(--accent)' }}>
+            <Repeat size={12} /> Recurring · {pending.length} due
+            {repeating.length > 0 ? ` · ${repeating.length} found` : ''}
+          </span>
+          <ChevronDown aria-hidden="true" className={ui.foldArrow} size={18} />
         </span>
       </summary>
       {/* What's due first, then what's coming, then suggestions to set up. */}

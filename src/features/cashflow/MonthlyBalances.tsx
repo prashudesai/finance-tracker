@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   balanceHistory,
@@ -11,8 +12,11 @@ import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatMonth, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
+import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
+import { useIsPhone } from '../../ui/useIsPhone';
 import { SortHeader, useSort, type SortValue } from '../../ui/useSort';
+import styles from './MonthlyBalances.module.css';
 
 /** With `closing`, the amount is that month's closing balance, which opens the next month. */
 export function BalanceForm({
@@ -81,14 +85,7 @@ export function BalanceForm({
             : 'Bank balance at start of selected month (₹)'
         }
       >
-        <input
-          inputMode="decimal"
-          min="0"
-          onChange={(event) => setAmount(event.target.value)}
-          placeholder="50000"
-          type="number"
-          value={amount}
-        />
+        <MoneyInput onValue={setAmount} placeholder="50,000" value={amount} />
       </Field>
       <div className={ui.formActions}>
         <button className={ui.button} disabled={!valid} type="submit">
@@ -157,6 +154,33 @@ function BalanceHistory() {
     ({ column }) => column !== 'moneyIn' || rows.some((row) => row.moneyIn > 0),
   );
   const { sorted, sort, toggle } = useSort(rows, historyValue);
+  const phone = useIsPhone();
+  const deleteButton = (month: string) => (
+    <button
+      aria-label={`Delete opening balance for ${formatMonth(month)}`}
+      className={ui.quiet}
+      onClick={() => {
+        if (window.confirm(`Delete the balance for ${formatMonth(month)}?`)) {
+          commit([{ type: 'delete', collection: 'monthlyBalances', id: month }]);
+        }
+      }}
+      type="button"
+    >
+      Delete
+    </button>
+  );
+  const houseExpense = (row: BalanceHistoryRow) => (
+    <span>
+      {row.houseExpense === null
+        ? "Awaiting next month's opening balance"
+        : formatMoney(row.houseExpense)}
+      {row.houseExpense !== null && row.houseExpense < 0 ? (
+        <span className={ui.caption} style={{ display: 'block' }}>
+          {NEGATIVE_NOTE}
+        </span>
+      ) : null}
+    </span>
+  );
 
   return (
     <div className={ui.page}>
@@ -172,6 +196,39 @@ function BalanceHistory() {
       <p className={ui.caption}>Completed months only. Current and future months are hidden.</p>
       {sorted.length === 0 ? (
         <p className={ui.empty}>No completed monthly records for this financial year.</p>
+      ) : phone ? (
+        // One line a month, opening for its figures.
+        <ul className={styles.months}>
+          {rows
+            .toSorted((a, b) => b.month.localeCompare(a.month))
+            .map((row) => (
+              <li key={row.month}>
+                <details>
+                  <summary className={styles.line}>
+                    <strong>{formatMonth(row.month)}</strong>
+                    <span>
+                      {formatMoney(row.surplus)}
+                      <small>surplus balance</small>
+                    </span>
+                    <ChevronDown aria-hidden="true" className={ui.foldArrow} size={18} />
+                  </summary>
+                  <dl className={ui.detailList}>
+                    {columns.map(({ column, label }) => (
+                      <div key={column}>
+                        <dt>{label}</dt>
+                        <dd>{formatMoney(row[column] as number)}</dd>
+                      </div>
+                    ))}
+                    <div>
+                      <dt>Unrecorded house expense</dt>
+                      <dd>{houseExpense(row)}</dd>
+                    </div>
+                  </dl>
+                  <div className={ui.formActions}>{deleteButton(row.month)}</div>
+                </details>
+              </li>
+            ))}
+        </ul>
       ) : (
         <div aria-label="Scrollable table" className={ui.tableWrap} role="group" tabIndex={0}>
           <table className={`${ui.table} ${ui.stackTable}`}>
@@ -212,33 +269,9 @@ function BalanceHistory() {
                     </td>
                   ))}
                   <td className={ui.numeric} data-label="Unrecorded house expense">
-                    <span>
-                      {row.houseExpense === null
-                        ? "Awaiting next month's opening balance"
-                        : formatMoney(row.houseExpense)}
-                      {row.houseExpense !== null && row.houseExpense < 0 ? (
-                        <span className={ui.caption} style={{ display: 'block' }}>
-                          {NEGATIVE_NOTE}
-                        </span>
-                      ) : null}
-                    </span>
+                    {houseExpense(row)}
                   </td>
-                  <td>
-                    <button
-                      aria-label={`Delete opening balance for ${formatMonth(row.month)}`}
-                      className={ui.quiet}
-                      onClick={() => {
-                        if (window.confirm(`Delete the balance for ${formatMonth(row.month)}?`)) {
-                          commit([
-                            { type: 'delete', collection: 'monthlyBalances', id: row.month },
-                          ]);
-                        }
-                      }}
-                      type="button"
-                    >
-                      Delete
-                    </button>
-                  </td>
+                  <td>{deleteButton(row.month)}</td>
                 </tr>
               ))}
             </tbody>

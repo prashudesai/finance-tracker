@@ -38,6 +38,11 @@ test('the + sits in the header on a wide screen, and opens its menu', async ({ p
   expect(add.x).toBeGreaterThanOrEqual(theme.x + theme.width);
   await page.getByRole('button', { name: 'Add record' }).click();
   await expect(page.getByRole('button', { name: 'Loan or debt' })).toBeInViewport();
+  const menu = await page.locator('#quick-add-menu').boundingBox();
+  if (!menu) throw new Error('No menu');
+  // It opens under the +, lined up with it, not somewhere over the page.
+  expect(menu.y).toBeLessThan(header.y + header.height + 20);
+  expect(Math.abs(menu.x + menu.width - (add.x + add.width))).toBeLessThan(20);
 });
 
 test('the install prompt stays on one line on a wide screen', async ({ page }, info) => {

@@ -41,7 +41,7 @@ import {
 } from './ui/useCloudStuck';
 import { Toast } from './ui/Toast';
 import { Tooltip } from './ui/Tooltip';
-import { PageEndTools } from './ui/SearchDialog';
+import { SearchButton, SyncStatus } from './ui/SearchDialog';
 import { useAppUpdate } from './ui/pwa';
 import { useTheme } from './ui/theme';
 import ui from './ui/ui.module.css';
@@ -358,6 +358,7 @@ export function Shell({
           ))}
         </nav>
         <div className={styles.tools}>
+          {loaded ? <SearchButton /> : null}
           <button
             aria-label={amountsHidden ? 'Show amounts' : 'Hide amounts'}
             aria-pressed={amountsHidden}
@@ -444,7 +445,7 @@ export function Shell({
           <PageSkeleton />
         )}
       </main>
-      {loaded ? <PageEndTools /> : null}
+      {loaded ? <SyncStatus /> : null}
       <Toast />
       {celebration ? <Celebration message={celebration} onDone={endCelebration} /> : null}
       {family ? <ApprovalPrompt family={family} /> : null}

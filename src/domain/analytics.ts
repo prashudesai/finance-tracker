@@ -940,7 +940,7 @@ export function attentionItems(
     items.push({
       label: `${needs(incomplete.length, 'household month')} balance review`,
       path: '/cash-flow',
-      state: { review: latest },
+      state: { review: latest, ...(incomplete.length > 1 ? { reviewAll: true } : {}) },
     });
   }
   for (const { loanId, name, date } of emiReminders(view, today)) {
