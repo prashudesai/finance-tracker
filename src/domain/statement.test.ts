@@ -4,11 +4,14 @@ import {
   checkBalances,
   detectDateOrder,
   learnPayees,
+  matchRefunds,
+  monthOpenings,
   parseAmount,
   parseCsv,
   parseDate,
   payeeOf,
   readStatement,
+  refundsRecorded,
   suggest,
   type ParsedStatement,
 } from './statement';
@@ -346,5 +349,95 @@ describe('credit card statements', () => {
   test('a file without the columns says it is not a card statement', () => {
     const result = readStatement(parseCsv('Name,Value\na,1'), { card: true });
     expect('error' in result && result.error).toMatch(/credit card statement/);
+  });
+});
+
+describe('refunds', () => {
+  const buy = (key: string, date: string, amount: number, description = 'AMAZON PAY INDIA') => ({
+    key,
+    date,
+    amount,
+    description,
+  });
+  const back = (line: number, date: string, amount: number, description = 'AMAZON REFUND') => ({
+    line,
+    date,
+    amount,
+    description,
+  });
+
+  test('a refund finds its seller, an exact amount first, then the latest', () => {
+    const purchases = [
+      buy('a', '2026-11-01', 299),
+      buy('b', '2026-11-05', 2_199),
+      buy('c', '2026-11-06', 299, 'FLIPKART INTERNET'),
+    ];
+    expect(matchRefunds([back(1, '2026-11-12', 299)], purchases).get(1)).toBe('a');
+    expect(matchRefunds([back(1, '2026-11-12', 500)], purchases).get(1)).toBe('b');
+  });
+
+  test('never before the purchase, months later, for more than it cost, or for cashback', () => {
+    const purchases = [buy('a', '2026-11-05', 1_000)];
+    expect(matchRefunds([back(1, '2026-11-04', 500)], purchases).size).toBe(0);
+    expect(matchRefunds([back(1, '2027-04-05', 500)], purchases).size).toBe(0);
+    expect(matchRefunds([back(1, '2026-11-08', 1_500)], purchases).size).toBe(0);
+    expect(matchRefunds([back(1, '2026-11-08', 50, 'AMAZON CASHBACK')], purchases).size).toBe(0);
+    // Two refunds share what one purchase cost.
+    const two = [back(1, '2026-11-08', 700), back(2, '2026-11-09', 700)];
+    expect([...matchRefunds(two, purchases).keys()]).toEqual([1]);
+  });
+
+  test('importing the statement again finds the purchase and its refund recorded', () => {
+    const saved = {
+      id: 'e',
+      date: '2026-11-05',
+      amount: 1_900,
+      refunds: [{ date: '2026-11-12', amount: 299 }],
+    };
+    const line = { line: 4, date: '2026-11-05', amount: 2_199, direction: 'out' as const };
+    expect(alreadyRecorded([line], { income: [], expenses: [saved] }).get(4)).toBe('e');
+    expect(refundsRecorded([back(5, '2026-11-12', 299)], [saved]).get(5)).toBe('e');
+    expect(refundsRecorded([back(5, '2026-11-13', 299)], [saved]).size).toBe(0);
+  });
+});
+
+describe('month balances', () => {
+  const statement = (rows: string[]) =>
+    read(['Date,Narration,Withdrawal,Deposit,Balance', ...rows].join('\n'));
+  const lines = [
+    '15/09/2026,A,100,,900',
+    '30/09/2026,B,,50,950',
+    '02/10/2026,C,50,,900',
+    '30/11/2026,D,100,,800',
+  ];
+  const expected = [
+    { month: '2026-10', startBalance: 950 },
+    { month: '2026-11', startBalance: 900 },
+    { month: '2026-12', startBalance: 800 },
+  ];
+
+  test('each month opens with the balance before its first line, oldest or newest first', () => {
+    expect(monthOpenings(statement(lines), '2026-12-05')).toEqual(expected);
+    expect(monthOpenings(statement([...lines].reverse()), '2026-12-05')).toEqual(expected);
+  });
+
+  test('a month with no lines opens with the balance carried through it', () => {
+    const rows = ['30/09/2026,A,100,,900', '05/12/2026,B,100,,800'];
+    expect(monthOpenings(statement(rows), '2026-12-06')).toEqual(
+      ['2026-10', '2026-11', '2026-12'].map((month) => ({ month, startBalance: 900 })),
+    );
+  });
+
+  test('only what the statement proves', () => {
+    // Its first month opens it only when it starts on the 1st.
+    expect(
+      monthOpenings(statement(['01/10/2026,A,100,,900', '02/10/2026,B,1,,899']), '2026-10-05'),
+    ).toEqual([{ month: '2026-10', startBalance: 1_000 }]);
+    // The last day isn't over, so more may still leave the account.
+    expect(monthOpenings(statement(lines), '2026-11-30')).toEqual(expected.slice(0, 2));
+    // A misread amount means no balance here can be trusted.
+    expect(
+      monthOpenings(statement(['15/09/2026,A,100,,900', '02/10/2026,C,50,,700']), '2026-12-05'),
+    ).toEqual([]);
   });
 });

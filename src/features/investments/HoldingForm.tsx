@@ -10,7 +10,13 @@ import {
   type GrowthType,
 } from '../../domain/holdings';
 import { NPS_SCHEMES, optionLists } from '../../domain/options';
-import { IRREGULAR, PAYOUT_EVERY, TRACKER_SETTINGS_ID, type Holding } from '../../schema/records';
+import {
+  IRREGULAR,
+  PAYOUT_EVERY,
+  PMS_TYPE,
+  TRACKER_SETTINGS_ID,
+  type Holding,
+} from '../../schema/records';
 import { useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { localDate } from '../../ui/format';
@@ -18,6 +24,7 @@ import { useState } from 'react';
 import { Choices } from '../../ui/Choices';
 import { useDefaultMember } from '../../ui/MemberField';
 import { AddValueDialog } from '../../ui/Select';
+import { FundField, type FundDraft } from './FundField';
 import { iconFor } from '../wealth/HoldingList';
 import { singular } from './payouts';
 import styles from './HoldingForm.module.css';
@@ -140,6 +147,10 @@ export function HoldingForm({
   const [kind, setKind] = useState<Holding['kind']>(initial?.kind ?? startKind);
   // A custom type's growth, changeable here; it applies to every holding of that type.
   const [growthChoice, setGrowthChoice] = useState<GrowthType | null>(null);
+  const [fund, setFund] = useState<FundDraft | null>(
+    initial?.fund ? { ...initial.fund, units: String(initial.fund.units) } : null,
+  );
+  const [fundError, setFundError] = useState('');
   const today = localDate();
   const fixedType = kind === 'investment' ? '' : kind.toUpperCase();
   const { register, handleSubmit, watch, setError, setValue, formState } = useForm<
@@ -215,6 +226,8 @@ export function HoldingForm({
             : {}),
         })
       : 0;
+  // PMS and other private investments have no published price.
+  const canPrice = kind === 'investment' && growth === 'market' && type !== PMS_TYPE;
   const showsRate =
     kind === 'pf' || kind === 'ppf' || (kind === 'investment' && growth === 'fixed');
 
@@ -264,6 +277,11 @@ export function HoldingForm({
       setError('maturity', { message: 'Pick a date after it started.' });
       return;
     }
+    const units = Number(fund?.units);
+    if (canPrice && fund && !(units > 0)) {
+      setFundError('Enter the units you hold, or remove the fund.');
+      return;
+    }
     const id = initial?.id ?? crypto.randomUUID();
     const value: Partial<Holding> = {
       ...initial,
@@ -304,6 +322,16 @@ export function HoldingForm({
           }
         : {}),
     };
+    if (canPrice && fund) {
+      // Units left as they were keep their date, so contributions since then still count.
+      const same = initial?.fund?.code === fund.code && initial.fund.units === units;
+      value.fund = {
+        code: fund.code,
+        name: fund.name,
+        units,
+        asOf: same && initial?.fund ? initial.fund.asOf : today,
+      };
+    } else delete value.fund;
     if (!paidOut) delete value.payout;
     if (!(paidOut && asTheyCome && unitCount && unitName)) delete value.units;
     // `initial` must not bring back what was just cleared. A leftover start date kept a PF
@@ -503,6 +531,22 @@ export function HoldingForm({
           </label>
         ) : null}
       </section>
+
+      {canPrice ? (
+        <details className={ui.fold} open={fund !== null}>
+          <summary>Follow a fund’s daily price (optional)</summary>
+          <FundField
+            error={fundError}
+            initial={initial?.fund}
+            onChange={(next) => {
+              setFund(next);
+              setFundError('');
+            }}
+            suggestion={watch('name') ?? ''}
+            value={fund}
+          />
+        </details>
+      ) : null}
 
       {kind === 'nps' ? (
         <Choices

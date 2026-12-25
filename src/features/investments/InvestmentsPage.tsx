@@ -42,6 +42,7 @@ import ui from '../../ui/ui.module.css';
 import styles from './InvestmentsPage.module.css';
 import { MixNudge } from '../mix/MixNudge';
 import { CategoryDialog } from './HoldingActions';
+import { FundPrices } from './FundPrices';
 import { HoldingForm } from './HoldingForm';
 import { rateMetric } from './payouts';
 import { RetirementMonthCard } from './RetirementMonthCard';
@@ -497,6 +498,7 @@ export function InvestmentsPage() {
         </section>
       ) : null}
 
+      <FundPrices holdings={allHoldings} />
       {rows.length > 0 ? (
         <details
           className={`${ui.card} ${ui.fold}`}

@@ -71,17 +71,35 @@ test('a credit card statement picks every purchase and asks before adding', asyn
   await dialog.getByRole('radio', { name: 'Credit card' }).click();
   await dialog.locator('input[type=file]').setInputFiles(fixture('card-statement.pdf'));
   await expect(dialog.getByText(/6 transactions/)).toBeVisible();
-  // Four purchases to add; the payment to the card and the refund are left out.
-  await expect(dialog.getByRole('tab', { name: 'To add · 4' })).toBeVisible();
+  // Four purchases to add and a refund to take off one; the payment to the card is left out.
+  await expect(dialog.getByRole('tab', { name: 'To add · 5' })).toBeVisible();
+  await expect(dialog.getByText('₹1,900 after its refund')).toBeVisible();
+  await expect(dialog.getByText(/Refund, comes off AMAZON PAY INDIA PRIVATE/)).toBeVisible();
   await expect(dialog.getByText(/Purchases total ₹6,490/)).toBeVisible();
   await dialog.getByRole('tab', { name: /Left out/ }).click();
   await expect(dialog.getByText(/Payment to the card/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Add 4' }).click();
   const confirm = dialog.getByRole('group', { name: 'Confirm' });
   await expect(confirm).toContainText('Add 4 entries?');
-  await expect(confirm).toContainText('4 to spending, ₹6,490');
+  await expect(confirm).toContainText('4 to spending, ₹6,191 · 1 refund taken off');
   await confirm.getByRole('button', { name: 'Yes, add 4' }).click();
   await expect(dialog.getByText('Added 4 entries')).toBeVisible();
+});
+
+test('an Excel statement is read, and can fill in month balances', async ({ page }) => {
+  const dialog = await choose(page, 'statement.xlsx');
+  await expect(dialog.getByText(/3 transactions/)).toBeVisible();
+  await expect(
+    dialog.getByText(/Every amount agrees with the statement’s running balance/),
+  ).toBeVisible();
+  await dialog.getByText(/Fill in bank balances/).click();
+  const balance = dialog.getByRole('checkbox', { name: /Start of November 2026: ₹49,550/ });
+  await expect(balance).not.toBeChecked();
+  await balance.check();
+  await dialog.getByRole('button', { name: /^Add \d/ }).click();
+  await expect(dialog.getByRole('group', { name: 'Confirm' })).toContainText('1 bank balance');
+  await dialog.getByRole('button', { name: /^Yes, add/ }).click();
+  await expect(dialog.getByText(/1 bank balance set/)).toBeVisible();
 });
 
 test('a locked PDF asks for its password', async ({ page }) => {

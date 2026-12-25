@@ -1,5 +1,14 @@
 import type { TrackerData } from '../data/repository';
-import { addDays, dayInMonth, lastDayOfMonth, nextMonth, previousMonth } from './calendar';
+import { IRREGULAR } from '../schema/records';
+import {
+  addDays,
+  addMonths,
+  dayInMonth,
+  lastDayOfMonth,
+  nextMonth,
+  previousMonth,
+} from './calendar';
+import { holdingValue, PAYOUT_MONTHS } from './holdings';
 import { isLoanFailure, rebuildLoan } from './loan';
 import { loanPayments } from './recurring';
 
@@ -83,7 +92,16 @@ function monthlyRule(day: number) {
   return day > 28 ? `BYMONTHDAY=${day},-1;BYSETPOS=1` : `BYMONTHDAY=${day}`;
 }
 
-function calendarEvent(uid: string, title: string, start: string, day: number, stamp: string) {
+function calendarEvent(
+  uid: string,
+  title: string,
+  start: string,
+  /** How it repeats, or null for something that happens once. */
+  repeat: { day: number; months?: number; until?: string | undefined } | null,
+  stamp: string,
+  /** The earlier of its two alarms. */
+  early = { trigger: '-PT15H', label: 'Tomorrow' },
+) {
   const alarm = (trigger: string, description: string) => [
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
@@ -96,10 +114,14 @@ function calendarEvent(uid: string, title: string, start: string, day: number, s
     `UID:${uid}@finance-tracker`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${compactDate(start)}`,
-    `RRULE:FREQ=MONTHLY;${monthlyRule(day)}`,
+    ...(repeat
+      ? [
+          `RRULE:FREQ=MONTHLY;${repeat.months && repeat.months > 1 ? `INTERVAL=${repeat.months};` : ''}${monthlyRule(repeat.day)}${repeat.until ? `;UNTIL=${compactDate(repeat.until)}` : ''}`,
+        ]
+      : []),
     `SUMMARY:${escapeText(title)}`,
-    // 9 AM the day before, and 9 AM on the day.
-    ...alarm('-PT15H', `Tomorrow: ${title}`),
+    // 9 AM the day before, or a week before, and 9 AM on the day.
+    ...alarm(early.trigger, `${early.label}: ${title}`),
     ...alarm('PT9H', title),
     'END:VEVENT',
   ];
@@ -114,8 +136,45 @@ export function reminderCalendar(data: TrackerData, today: string) {
     return date >= today ? date : dayInMonth(nextMonth(month), day);
   };
   const events = emiDays(data, today).flatMap(({ loanId, name, day }) =>
-    calendarEvent(`emi-${loanId}`, `${name} EMI due`, firstDate(day), day, stamp),
+    calendarEvent(`emi-${loanId}`, `${name} EMI due`, firstDate(day), { day }, stamp),
   );
+  for (const holding of data.holdings) {
+    // One already paid back has nothing left to mature.
+    if (holding.kind !== 'investment' || holdingValue(holding, data, today) <= 0) continue;
+    const { maturity, payout } = holding;
+    if (maturity && maturity >= today) {
+      events.push(
+        ...calendarEvent(
+          `matures-${holding.id}`,
+          `${holding.name} matures`,
+          maturity,
+          null,
+          stamp,
+          {
+            trigger: '-P6DT15H',
+            label: 'In a week',
+          },
+        ),
+      );
+    }
+    if (payout && payout.every !== IRREGULAR) {
+      const months = PAYOUT_MONTHS[payout.every];
+      const day = Number(payout.start.slice(-2));
+      let next = payout.start;
+      for (let index = 1; next < today; index++)
+        next = addMonths(payout.start, index * months, day);
+      if (maturity && next > maturity) continue;
+      events.push(
+        ...calendarEvent(
+          `payout-${holding.id}`,
+          `${holding.name} payout due`,
+          next,
+          { day, months, until: maturity },
+          stamp,
+        ),
+      );
+    }
+  }
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -126,7 +185,7 @@ export function reminderCalendar(data: TrackerData, today: string) {
       'month-end',
       'Finance Tracker month-end review',
       lastDayOfMonth(month),
-      0,
+      { day: 0 },
       stamp,
     ),
     'END:VCALENDAR',

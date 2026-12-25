@@ -1,5 +1,12 @@
 import type { Expense, Income } from '../schema/records';
-import { daysInMonth, isValidDate, roundMoney, toDayNumber } from './calendar';
+import {
+  daysInMonth,
+  isValidDate,
+  lastDayOfMonth,
+  nextMonth,
+  roundMoney,
+  toDayNumber,
+} from './calendar';
 
 /**
  * Reading a bank statement into money in and money out, from rows of text cells: a CSV file's
@@ -394,8 +401,8 @@ const cellAt = (row: string[], index: number | undefined) =>
 
 /**
  * Reads statement rows into lines. A credit card statement, `card`, is read the same way, with
- * an unmarked amount taken as a purchase rather than money in. Rows above the header are the bank's preamble and are
- * passed over; a row with only text continues the line above's description, as long
+ * an unmarked amount taken as a purchase rather than money in. Rows above the header are the
+ * bank's preamble and are passed over; a row with only text continues the line above's description, as long
  * narrations wrap; summary rows such as the opening balance are passed over; anything else
  * that can't be read becomes a problem with its line number.
  */
@@ -813,6 +820,10 @@ export function suggest(
 // ---------------------------------------------------------------------------------------------
 // Already recorded
 
+/** What an expense cost when it was paid, before refunds came off it. */
+export const paidAmount = (row: Pick<Expense, 'amount' | 'refunds'>) =>
+  roundMoney(row.amount + (row.refunds ?? []).reduce((sum, refund) => sum + refund.amount, 0));
+
 /** Days either side of a statement date that a record may sit on and still be the same. */
 const NEAR_DAYS = 3;
 
@@ -825,14 +836,18 @@ export function alreadyRecorded(
   lines: Pick<StatementLine, 'line' | 'date' | 'amount' | 'direction'>[],
   records: {
     income: Pick<Income, 'id' | 'date' | 'amount'>[];
-    expenses: Pick<Expense, 'id' | 'date' | 'amount'>[];
+    expenses: Pick<Expense, 'id' | 'date' | 'amount' | 'refunds'>[];
   },
 ): Map<number, string> {
   const used = new Set<string>();
   const found = new Map<number, string>();
   const pairs: { line: number; id: string; distance: number }[] = [];
   for (const row of lines) {
-    const pool = row.direction === 'in' ? records.income : records.expenses;
+    // A statement shows what was paid, before any refund taken off the expense since.
+    const pool =
+      row.direction === 'in'
+        ? records.income
+        : records.expenses.map((record) => ({ ...record, amount: paidAmount(record) }));
     for (const record of pool) {
       if (Math.abs(record.amount - row.amount) > 0.5) continue;
       const distance = Math.abs(toDayNumber(record.date) - toDayNumber(row.date));
@@ -846,4 +861,128 @@ export function alreadyRecorded(
     found.set(pair.line, pair.id);
   }
   return found;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Refunds
+
+/** Refunds later than this after a purchase are too far off to match safely. */
+const REFUND_DAYS = 120;
+
+const REFUND_WORDS =
+  /refunds?|reversals?|reversed|chargeback|cashback|returns?|returned|credited|credit|merchant|\brfnd\b|\brev\b/gi;
+
+/** The first word of who was paid, so AMAZON REFUND and AMAZON PAY INDIA are the same seller. */
+export const sellerOf = (description: string) =>
+  payeeOf(description.replace(REFUND_WORDS, ' ')).split(' ')[0] ?? '';
+
+export interface Purchase {
+  key: string;
+  date: string;
+  /** What's left of it after refunds already taken off. */
+  amount: number;
+  description: string;
+}
+
+/**
+ * The purchase each refund came from: the same seller, up to 120 days earlier, for at least the
+ * refund's amount. A purchase of exactly that amount comes first, then the latest. Several
+ * refunds can come off one purchase, never more than it cost. A refund with no match is left
+ * out of the result rather than guessed, and so is cashback, which returns no purchase.
+ */
+export function matchRefunds(
+  refunds: Pick<StatementLine, 'line' | 'date' | 'amount' | 'description'>[],
+  purchases: Purchase[],
+): Map<number, string> {
+  const left = new Map(purchases.map((row) => [row.key, row.amount]));
+  const sellers = new Map(purchases.map((row) => [row.key, sellerOf(row.description)]));
+  const found = new Map<number, string>();
+  for (const refund of refunds) {
+    const seller = sellerOf(refund.description);
+    if (!seller || /cash ?back/i.test(refund.description)) continue;
+    const best = purchases
+      .filter((row) => {
+        const days = toDayNumber(refund.date) - toDayNumber(row.date);
+        return (
+          sellers.get(row.key) === seller &&
+          days >= 0 &&
+          days <= REFUND_DAYS &&
+          (left.get(row.key) ?? 0) >= refund.amount - 0.5
+        );
+      })
+      .sort((a, b) => {
+        const exact = (row: Purchase) =>
+          Math.abs((left.get(row.key) ?? 0) - refund.amount) <= 0.5 ? 0 : 1;
+        return exact(a) - exact(b) || b.date.localeCompare(a.date);
+      })[0];
+    if (!best) continue;
+    found.set(refund.line, best.key);
+    left.set(best.key, roundMoney((left.get(best.key) ?? 0) - refund.amount));
+  }
+  return found;
+}
+
+/** Refund lines already taken off an expense, by an earlier import of the same statement. */
+export function refundsRecorded(
+  refunds: Pick<StatementLine, 'line' | 'date' | 'amount'>[],
+  expenses: Pick<Expense, 'id' | 'refunds'>[],
+): Map<number, string> {
+  const taken = expenses.flatMap((row) =>
+    (row.refunds ?? []).map((refund) => ({ ...refund, id: row.id, used: false })),
+  );
+  const found = new Map<number, string>();
+  for (const line of refunds) {
+    const match = taken.find(
+      (row) => !row.used && row.date === line.date && Math.abs(row.amount - line.amount) <= 0.5,
+    );
+    if (!match) continue;
+    match.used = true;
+    found.set(line.line, match.id);
+  }
+  return found;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Month balances
+
+export interface MonthOpening {
+  month: string;
+  startBalance: number;
+}
+
+/**
+ * The bank balance at the start of each month, from a statement whose running balance agrees
+ * with every amount. A month counts only when the statement shows what the balance was before
+ * it: it has an earlier line, or begins on the 1st. A statement ending on a month's last day
+ * opens the next month too, once that day is over.
+ */
+export function monthOpenings(parsed: ParsedStatement, today: string): MonthOpening[] {
+  if (!parsed.balance || parsed.balance.mismatches.length > 0) return [];
+  // Back to the order in the file, then oldest first, so one day's lines keep their order.
+  const file = [...parsed.lines].sort((a, b) => a.line - b.line);
+  const newestFirst = (file[0]?.date ?? '') > (file.at(-1)?.date ?? '');
+  const rows = newestFirst ? file.reverse() : file;
+  if (rows.some((row) => row.balance === undefined)) return [];
+  const openings: MonthOpening[] = [];
+  rows.forEach((row, index) => {
+    const before = rows[index - 1];
+    const month = row.date.slice(0, 7);
+    if (before ? before.date.slice(0, 7) === month : !row.date.endsWith('-01')) return;
+    const start =
+      before?.balance ?? (row.balance ?? 0) + (row.direction === 'in' ? -row.amount : row.amount);
+    // A month with no lines opened with the same balance as the one after it.
+    let empty = before ? nextMonth(before.date.slice(0, 7)) : month;
+    for (; empty < month; empty = nextMonth(empty)) {
+      openings.push({ month: empty, startBalance: roundMoney(start) });
+    }
+    openings.push({ month, startBalance: roundMoney(start) });
+  });
+  const last = rows.at(-1);
+  if (last && last.date < today && last.date === lastDayOfMonth(last.date.slice(0, 7))) {
+    openings.push({
+      month: nextMonth(last.date.slice(0, 7)),
+      startBalance: roundMoney(last.balance ?? 0),
+    });
+  }
+  return openings;
 }

@@ -93,6 +93,11 @@ export const expenseSchema = z.object({
   /** Bank statement correction: use `interestPaid` instead of the calculated interest. */
   interestOverride: z.boolean().optional(),
   interestPaid: money.optional(),
+  /** Money the seller gave back, already taken off `amount`. What was paid is the two together. */
+  refunds: z
+    .array(z.object({ date, amount: positiveMoney }))
+    .max(50)
+    .optional(),
   recurringRuleId: id.optional(),
   recurringMonth: month.optional(),
 });
@@ -228,6 +233,18 @@ export const holdingSchema = z.object({
    * already held, or paid for another way.
    */
   fromBank: z.boolean().optional(),
+  /**
+   * The mutual fund or ETF whose published price values this holding: its AMFI scheme code, and
+   * the units held at the end of `asOf`. Units bought later come from the contributions.
+   */
+  fund: z
+    .object({
+      code: z.number().int().positive().max(99_999_999),
+      name: z.string().trim().min(1).max(200),
+      units: z.number().finite().positive('Enter the units you hold.').max(1e12),
+      asOf: date,
+    })
+    .optional(),
 });
 export type Holding = z.infer<typeof holdingSchema>;
 

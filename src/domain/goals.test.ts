@@ -454,3 +454,39 @@ describe('PF, PPF and NPS shown by kind', () => {
     ]);
   });
 });
+
+test('money in the bank grows at a savings rate, not the expected return', () => {
+  const inputs = {
+    saved: 10_00_000,
+    bank: 4_00_000,
+    monthly: 0,
+    expectedReturn: 10,
+    target: 30_00_000,
+    inflation: 0,
+    months: 120,
+  };
+  const plan = planGoal(inputs, '2026-12-25');
+  const expected = 6_00_000 * 1.1 ** 10 + 4_00_000 * 1.03 ** 10;
+  expect(plan.projected).toBeCloseTo(expected, 0);
+  // Adding the extra it asks for lands on the target.
+  const topped = planGoal({ ...inputs, monthly: plan.extraMonthly ?? 0 }, '2026-12-25');
+  expect(topped.projected).toBeCloseTo(30_00_000, -2);
+});
+
+test('the extra asked for covers loans still owed at the goal date', () => {
+  const inputs = {
+    saved: 5_00_000,
+    monthly: 0,
+    expectedReturn: 10,
+    target: 10_00_000,
+    inflation: 0,
+    months: 60,
+    debts: 3_00_000,
+    principal: 1_000,
+  };
+  const extra = planGoal(inputs, '2026-12-25').extraMonthly ?? 0;
+  expect(planGoal({ ...inputs, monthly: extra }, '2026-12-25').projected).toBeCloseTo(
+    10_00_000,
+    -2,
+  );
+});

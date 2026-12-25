@@ -114,3 +114,30 @@ describe('an EMI past its due date with nothing recorded', () => {
     expect(dates(data(), '2026-04-10', '2026-04')).toEqual([]);
   });
 });
+
+test('the calendar has maturities once and payouts on their schedule, ending at maturity', () => {
+  const fd = {
+    id: 'fd',
+    kind: 'investment' as const,
+    type: 'Fixed Deposits',
+    name: 'Bank FD',
+    member: 'A',
+    date: '2026-01-10',
+    openingInvested: 1_00_000,
+    openingValue: 1_00_000,
+    monthly: 0,
+    autoContribute: false,
+    maturity: '2027-06-10',
+    payout: { every: 'quarter' as const, start: '2026-04-10', amount: 1_750 },
+  };
+  const file = reminderCalendar(data({ loans: [], holdings: [fd] }), '2026-12-25');
+  expect(file).toContain('SUMMARY:Bank FD matures');
+  expect(file).toContain('DTSTART;VALUE=DATE:20270610');
+  expect(file).toContain('TRIGGER:-P6DT15H');
+  expect(file).toContain('DTSTART;VALUE=DATE:20270110');
+  expect(file).toContain('RRULE:FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=10;UNTIL=20270610');
+  // No amount goes to the calendar.
+  expect(file).not.toContain('1750');
+  const over = reminderCalendar(data({ loans: [], holdings: [fd] }), '2027-06-11');
+  expect(over).not.toContain('Bank FD');
+});

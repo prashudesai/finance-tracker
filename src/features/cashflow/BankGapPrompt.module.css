@@ -1,0 +1,35 @@
+.prompt {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.prompt p {
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.head svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.reasons {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+}
+
+.reasons a {
+  color: var(--accent);
+}

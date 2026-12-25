@@ -171,7 +171,13 @@ export function Dashboard({ name = '' }: { name?: string }) {
   const splitSpent = splitRows.reduce((total, row) => total + row.amount, 0) - splitEmis;
   const splitIncome = spending.income.filter(inSplit).reduce((total, row) => total + row.amount, 0);
   const splitInvested = invested.get(splitMonth) ?? 0;
-  const splitLeft = splitIncome - splitSpent - splitEmis - splitInvested;
+  // Money back from investments and loans received reach the bank too, so they're part of what
+  // the month had to spend, as on Money.
+  const splitOther =
+    (withdrawnToBank(data).get(splitMonth) ?? 0) + (borrowedToBank(data).get(splitMonth) ?? 0);
+  const splitIn = splitIncome + splitOther;
+  const splitName = splitOther > 0 ? 'money' : 'income';
+  const splitLeft = splitIn - splitSpent - splitEmis - splitInvested;
 
   const trendCard = (
     <section className={ui.card}>
@@ -192,15 +198,21 @@ export function Dashboard({ name = '' }: { name?: string }) {
       </div>
       <TrendChart months={trend} />
       {phone ? <p className={ui.caption}>Tap a month to see its amounts.</p> : null}
-      {!phone && splitIncome > 0 ? (
+      {!phone && splitIn > 0 ? (
         <div className={styles.split}>
           <h3 className={ui.label}>
             Where {formatMonth(splitMonth)}
-            {splitMonth === month ? ' so far' : ''} income went
+            {splitMonth === month ? ' so far' : ''} {splitName} went
           </h3>
+          {splitOther > 0 ? (
+            <p className={ui.caption} style={{ margin: 0 }}>
+              {formatMoney(Math.round(splitIncome))} income and{' '}
+              {formatMoney(Math.round(splitOther))} from investments or loans.
+            </p>
+          ) : null}
           <Donut
-            centerLabel="Income"
-            centerValue={formatAmount(Math.round(splitIncome))}
+            centerLabel={splitOther > 0 ? 'Money in' : 'Income'}
+            centerValue={formatAmount(Math.round(splitIn))}
             segments={[
               { label: 'Spending', value: splitSpent, color: 'var(--series-expense)' },
               { label: 'EMIs', value: splitEmis, color: 'var(--loss)' },
@@ -211,7 +223,7 @@ export function Dashboard({ name = '' }: { name?: string }) {
                 color: 'var(--series-income)',
               },
             ].filter((row) => row.value > 0)}
-            title={`Where ${formatMonth(splitMonth)} income went`}
+            title={`Where ${formatMonth(splitMonth)} ${splitName} went`}
           />
           {splitLeft < 0 ? (
             <p className={ui.caption} style={{ margin: 0 }}>

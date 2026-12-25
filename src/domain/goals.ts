@@ -21,6 +21,8 @@ export const GOAL_DEFAULTS: Record<GoalKind, { label: string; inflation: number;
 
 /** A whole portfolio's yearly return when none is chosen: a mix of market and fixed. */
 export const PORTFOLIO_RETURN = 8;
+/** What money in the bank earns a year: a savings account's rate, not an investment's. */
+export const BANK_RETURN = 3;
 
 /** Longest look ahead for when a goal is reached: 50 years. */
 const MAX_MONTHS = 600;
@@ -95,6 +97,8 @@ export interface GoalPlan {
 export interface GoalInputs {
   /** What's set aside today. For a net worth target, everything owned. */
   saved: number;
+  /** The part of `saved` in the bank, which grows at a savings rate, not the expected return. */
+  bank?: number;
   monthly: number;
   expectedReturn: number;
   target: number;
@@ -110,8 +114,14 @@ export interface GoalInputs {
 /** Where a goal stands, from plain figures, so what-if changes can reuse it. */
 export function planGoal(inputs: GoalInputs, today: string): GoalPlan {
   const { saved, monthly, expectedReturn, target, inflation, debts = 0, principal = 0 } = inputs;
+  const bank = inputs.bank ?? 0;
+  const invested = saved - bank;
+  // A return below the savings rate, such as a cautious what-if, holds the bank to it too.
+  const bankReturn = Math.min(BANK_RETURN, expectedReturn);
+  const bankAt = (month: number) => projectSavings(bank, 0, bankReturn, month);
+  const debtsAt = (month: number) => Math.max(0, debts - principal * month);
   const valueAt = (month: number) =>
-    projectSavings(saved, monthly, expectedReturn, month) - Math.max(0, debts - principal * month);
+    projectSavings(invested, monthly, expectedReturn, month) + bankAt(month) - debtsAt(month);
   let found: number | null = null;
   for (let month = 0; month <= MAX_MONTHS; month++) {
     if (valueAt(month) >= futureCost(target, inflation, month)) {
@@ -131,8 +141,9 @@ export function planGoal(inputs: GoalInputs, today: string): GoalPlan {
         ? null
         : monthly
       : monthlyNeeded(
-          saved - Math.max(0, debts - principal * months),
-          needed,
+          invested,
+          // What investments must reach: the target and any loans left, less the bank's part.
+          needed + debtsAt(months) - bankAt(months),
           expectedReturn,
           months,
         );
@@ -260,6 +271,7 @@ export function goalInputs(goal: Goal, data: TrackerData, today: string): GoalIn
     const funds = portfolioInputs(goal, data, today);
     return {
       saved: funds.assets,
+      bank: funds.bank,
       monthly: funds.monthly,
       expectedReturn: goal.expectedReturn ?? PORTFOLIO_RETURN,
       target: goal.target,

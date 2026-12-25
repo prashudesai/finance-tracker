@@ -110,6 +110,15 @@ export function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="Fund prices">
+        <p>
+          If you link a mutual fund or ETF to its daily price, your device asks mfapi.in, a free
+          public price list, for that fund. It sees which fund was looked up and your IP address,
+          but never your units, amounts, name or records. This happens only when you press Search or
+          Update fund prices.
+        </p>
+      </Section>
+
       <Section title="Analytics and advertising">
         <p>The app has no analytics, tracking or ads, and your data is never sold.</p>
       </Section>

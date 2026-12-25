@@ -295,7 +295,7 @@ export function CashFlowPage() {
             </span>
             <span className={styles.importText}>
               <strong>Import a statement</strong>
-              <span>Bank or credit card, CSV or PDF, sorted for you to check</span>
+              <span>Bank or credit card, PDF, Excel or CSV, sorted for you to check</span>
             </span>
             <ChevronRight aria-hidden="true" size={18} />
           </button>

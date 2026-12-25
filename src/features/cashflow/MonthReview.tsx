@@ -11,12 +11,14 @@ import {
   monthReviewStatus,
   monthSignature,
 } from '../../domain/analytics';
+import { bankGap } from '../../domain/bankGap';
 import { holdingContributions } from '../../domain/holdings';
 import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
 import ui from '../../ui/ui.module.css';
 import { BalanceForm } from './MonthlyBalances';
+import { BankGapPrompt } from './BankGapPrompt';
 
 export function MonthReview({
   month,
@@ -41,6 +43,7 @@ export function MonthReview({
   const toSave = houseExpenseToSave(data, month);
   const saved = data.expenses.find((row) => row.id === savedHouseExpenseId(month));
   const entryChanged = (toSave?.amount ?? 0) !== (saved?.amount ?? 0);
+  const gap = bankGap(data, month);
   const status = monthReviewStatus(data, month);
   const today = localDate();
   const current = today.slice(0, 7);
@@ -101,6 +104,7 @@ export function MonthReview({
             </li>
           ))}
         </ul>
+        {gap ? <BankGapPrompt gap={gap} month={month} /> : null}
         {entries.length > 0 ? (
           <div>
             <div className={ui.groupLabel}>Automatic entries</div>

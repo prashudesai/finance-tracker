@@ -1025,11 +1025,12 @@ function Reminders() {
   const data = useTracker((state) => state.data);
   return (
     <div className={ui.metric}>
-      <strong>EMI reminders</strong>
+      <strong>Calendar reminders</strong>
       <p className={ui.caption}>
-        Add your EMI dates and month-end review to your phone's calendar. It reminds you the day
-        before and on the day, even with the app closed. Loan names go to your calendar, not your
-        amounts. Add them again after a new loan.
+        Add EMI dates, scheduled payouts, maturity dates and the month-end review to your phone's
+        calendar. It reminds you the day before and on the day, or a week before something matures,
+        even with the app closed. Loan and investment names go to your calendar, not your amounts.
+        Add them again after a new loan or deposit.
       </p>
       <button
         className={ui.quiet}
