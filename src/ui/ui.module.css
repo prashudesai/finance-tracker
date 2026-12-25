@@ -1895,6 +1895,14 @@ a.segmentActive {
       animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
   }
+
+  /*
+   * One that starts with the cursor in a field fades in where it stands. iPhone scrolls to
+   * wherever the field is when it's focused, so sliding in would push the form off the screen.
+   */
+  .dialog[open]:has([data-autofocus]) {
+    animation: fade-in 180ms ease-out;
+  }
 }
 
 @keyframes shimmer {

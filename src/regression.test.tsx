@@ -18,6 +18,7 @@ import {
 import { Shell, type Account, type FamilyAccess } from './Shell';
 import { useTracker } from './store/tracker';
 import { downloadText } from './ui/download';
+import { localDate } from './ui/format';
 
 vi.mock('./ui/download', () => ({ downloadText: vi.fn() }));
 
@@ -163,6 +164,46 @@ test('recurring income stays in its month too', async () => {
   submit('Save income');
   await screen.findByText(/stays in October 2026/);
   expect(state().income[0]?.date).toBe(income.date);
+});
+
+test('income offers the sources used most, with every other one a tap away', async () => {
+  const row = (id: string, source: string, recurringMonth?: string) => ({
+    id,
+    date: localDate(),
+    member: 'Alex',
+    source,
+    amount: 100,
+    ...(recurringMonth ? { recurringMonth } : {}),
+  });
+  // Salary comes from a schedule, so it isn't counted, but the form still starts on it.
+  connect({ income: [row('a', 'Rental Income'), row('b', 'Salary', '2026-10')] });
+  render(<IncomeForm />);
+  expect(screen.getAllByRole('radio').map((option) => option.textContent)).toEqual([
+    'Salary',
+    'Rental Income',
+  ]);
+  expect(screen.getByRole('radio', { name: 'Salary' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(screen.getByRole('radio', { name: 'Rental Income' }));
+  change('Amount (₹)', '18000');
+  submit('Add income');
+  await waitFor(() =>
+    expect(state().income.find((entry) => entry.amount === 18_000)?.source).toBe('Rental Income'),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'All sources' }));
+  expect((screen.getByLabelText('Source') as HTMLSelectElement).value).toBe('Rental Income');
+});
+
+test('income says it is for the household until someone is picked', async () => {
+  connect({ settings: [{ ...defaultSettings(), familyMembers: ['Alex', 'Jamie'] }] });
+  render(<IncomeForm />);
+  expect((screen.getByLabelText('Family Member') as HTMLSelectElement).value).toBe('Household');
+  change('Amount (₹)', '500');
+  submit('Add income');
+  await waitFor(() => expect(state().income[0]?.member).toBe('Household'));
+  change('Family Member', 'Jamie');
+  change('Amount (₹)', '600');
+  submit('Add income');
+  await waitFor(() => expect(state().income[1]?.member).toBe('Jamie'));
 });
 
 test('Post explains itself when recurring history is inconsistent', () => {

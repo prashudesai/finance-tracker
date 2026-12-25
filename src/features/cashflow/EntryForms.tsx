@@ -37,6 +37,9 @@ function leavesSchedule(row: { recurringMonth?: string | undefined } | undefined
     : null;
 }
 
+const dateSummary = (date: string, today: string) =>
+  date === today ? 'Today' : isValidDate(date) ? `${formatDay(date)} ${date.slice(0, 4)}` : '';
+
 /** First and largest in the form, and where a dialog puts the cursor, so typing starts at once. */
 function AmountField<Values extends { amount: number }>({
   control,
@@ -72,21 +75,52 @@ const incomeForm = incomeSchema.pick({
 });
 type IncomeValues = z.infer<typeof incomeForm>;
 
+const DEFAULT_SOURCE = 'Salary';
+const SOURCES_SHOWN = 5;
+/** Who income belongs to until someone is picked. */
+const HOUSEHOLD = 'Household';
+
+/** The sources entered most, always with the one the form starts on. */
+function frequentSources(income: Income[], choices: string[], today: string) {
+  const used = frequentCategories(
+    income.map((row) => ({ ...row, category: row.source })),
+    choices,
+    today,
+    SOURCES_SHOWN,
+  );
+  return used.includes(DEFAULT_SOURCE) || !choices.includes(DEFAULT_SOURCE)
+    ? used
+    : [DEFAULT_SOURCE, ...used].slice(0, SOURCES_SHOWN);
+}
+
 export function IncomeForm({ initial, onDone }: { initial?: Income; onDone?: () => void }) {
   const commit = useTracker((state) => state.commit);
+  const income = useTracker((state) => state.data.income);
   const settings = useSettings();
   const options = optionLists(settings);
   const defaultMember = useDefaultMember();
-  const { control, register, handleSubmit, reset, setError, formState } = useForm<IncomeValues>({
+  const phone = useIsPhone();
+  const today = localDate();
+  const form = useForm<IncomeValues>({
     resolver: zodResolver(incomeForm),
     defaultValues: initial ?? {
-      date: localDate(),
-      member: defaultMember || 'Household',
-      source: 'Salary',
+      date: today,
+      member: defaultMember || HOUSEHOLD,
+      source: DEFAULT_SOURCE,
       notes: '',
     },
   });
+  const { control, register, handleSubmit, reset, setError, setValue, watch, formState } = form;
   const { errors } = formState;
+  const source = watch('source');
+  const date = watch('date');
+  const frequent = initial ? [] : frequentSources(income, options.incomeSources, today);
+  const [allSources, setAllSources] = useState(false);
+  // Income for someone since removed from the family keeps their name.
+  const members = [
+    ...new Set([HOUSEHOLD, ...settings.familyMembers, ...(initial ? [initial.member] : [])]),
+  ];
+  const pickFromFew = frequent.length > 1 && !allSources && frequent.includes(source);
 
   const save = (values: IncomeValues) => {
     const moved = leavesSchedule(initial, values.date);
@@ -97,22 +131,52 @@ export function IncomeForm({ initial, onDone }: { initial?: Income; onDone?: () 
     const id = initial?.id ?? crypto.randomUUID();
     commit([{ type: 'set', collection: 'income', id, value: { ...initial, ...values, id } }]);
     reset({ date: values.date, member: values.member, source: values.source, notes: '' });
+    setAllSources(false);
     onDone?.();
   };
+
+  // What the folded fields are set to, so an old date is never a surprise.
+  const more = [dateSummary(date, today), watch('notes') ? 'Note added' : '']
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <form className={ui.form} onSubmit={(event) => void handleSubmit(save)(event)}>
       <AmountField control={control} error={errors.amount?.message} />
-      <MemberField error={errors.member?.message} {...register('member')} />
-      <Field label="Source" error={errors.source?.message}>
-        <Select addTo="incomeSources" options={options.incomeSources} {...register('source')} />
-      </Field>
-      <Field label="Date" error={errors.date?.message}>
-        <input type="date" {...register('date')} />
-      </Field>
-      <Field label="Notes (Optional)" error={errors.notes?.message}>
-        <input placeholder="e.g., performance bonus" {...register('notes')} />
-      </Field>
+      {pickFromFew ? (
+        <div className={ui.formWide}>
+          <Choices
+            error={errors.source?.message}
+            extra={{ label: 'All sources', onClick: () => setAllSources(true) }}
+            label="Source"
+            onChange={(value) => setValue('source', value, { shouldDirty: true })}
+            options={frequent.map((name) => ({ value: name, label: name }))}
+            value={source}
+          />
+        </div>
+      ) : (
+        <Field label="Source" error={errors.source?.message}>
+          <Select addTo="incomeSources" options={options.incomeSources} {...register('source')} />
+        </Field>
+      )}
+      {settings.familyMembers.length > 1 ? (
+        <Field error={errors.member?.message} label="Family Member">
+          <Select options={members} {...register('member')} />
+        </Field>
+      ) : null}
+      <MoreOptions
+        hasError={Boolean(errors.date ?? errors.notes)}
+        label="Date and details"
+        startOpen={initial !== undefined || !phone}
+        summary={more}
+      >
+        <Field label="Date" error={errors.date?.message}>
+          <input type="date" {...register('date')} />
+        </Field>
+        <Field label="Notes (Optional)" error={errors.notes?.message}>
+          <input placeholder="e.g., performance bonus" {...register('notes')} />
+        </Field>
+      </MoreOptions>
       <div className={ui.formActions}>
         <button className={ui.button} type="submit">
           {initial ? 'Save income' : 'Add income'}
@@ -278,7 +342,7 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
   // What the folded fields are set to, so an old date or an annual tick is never a surprise.
   const annual = watch('annual') && !isEmi;
   const more = [
-    date === today ? 'Today' : isValidDate(date) ? `${formatDay(date)} ${date.slice(0, 4)}` : '',
+    dateSummary(date, today),
     watch('member') || 'Household',
     annual ? 'Annual' : '',
     watch('notes') ? 'Note added' : '',
