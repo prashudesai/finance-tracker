@@ -453,7 +453,6 @@ export function InvestmentsPage() {
             ))}
             {data.gratuityAccounts.length > 0 ? (
               <button
-                aria-label="Gratuity: open to edit or delete"
                 className={ui.categoryCard}
                 onClick={() => setGratuityOpen(true)}
                 type="button"

@@ -420,7 +420,6 @@ export function GoalsSection() {
             return (
               <li key={goal.id}>
                 <button
-                  aria-label={`${goal.name}: ${percent(plan.progress)} saved, ${STATUS_LABELS[plan.status]}`}
                   className={styles.goalCard}
                   onClick={() => setOpenId(goal.id)}
                   type="button"

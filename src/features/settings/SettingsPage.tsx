@@ -1299,16 +1299,12 @@ export function SettingsPage({ account }: { account: Account }) {
     <div className={`${ui.page} ${styles.page}`}>
       <PageHeader eyebrow="Preferences" title="Settings" />
 
-      <button
-        aria-label={`Account: ${account.name}, ${account.email}`}
-        className={styles.profile}
-        onClick={() => setPanel('account')}
-        type="button"
-      >
+      <button className={styles.profile} onClick={() => setPanel('account')} type="button">
         <Avatar account={account} size={56} />
         <span className={styles.text}>
           <strong className={styles.name}>{account.name}</strong>
           <span className={styles.sub}>{account.email}</span>
+          <span className={ui.visuallyHidden}>Account</span>
         </span>
         <ChevronRight aria-hidden="true" className={styles.chevron} size={18} />
       </button>

@@ -410,7 +410,7 @@ export function Commitments({ open = false }: { open?: boolean }) {
                 <span className={styles.amount}>{formatMoney(row.amount)}</span>
                 <div className={styles.actions}>
                   <button
-                    aria-label={`Make ${row.name} recurring`}
+                    aria-label={`Make recurring: ${row.name}`}
                     className={styles.primary}
                     onClick={() => schedule(row)}
                     type="button"

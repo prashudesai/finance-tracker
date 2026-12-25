@@ -83,7 +83,6 @@ export function HoldingList({
         return (
           <li key={category.name}>
             <button
-              aria-label={`${category.name}: ${formatAmount(category.current)}. Open details`}
               className={styles.row}
               onClick={(event) => {
                 const card = event.currentTarget;

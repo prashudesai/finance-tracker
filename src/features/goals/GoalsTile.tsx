@@ -86,12 +86,7 @@ export function GoalsTile() {
       </Link>
       <div className={styles.tileGoals}>
         {goals.slice(0, SHOWN).map(({ goal, plan }) => (
-          <Link
-            aria-label={`${goal.name}, ${Math.round(Math.min(plan.progress, 1) * 100)}% saved, ${STATUS_LABELS[plan.status]}`}
-            className={styles.tileGoal}
-            key={goal.id}
-            to="/analytics/goals"
-          >
+          <Link className={styles.tileGoal} key={goal.id} to="/analytics/goals">
             <GoalRing
               kind={goal.kind}
               progress={plan.progress}
@@ -100,6 +95,7 @@ export function GoalsTile() {
             />
             <span>{goal.name}</span>
             <span className={ui.caption}>{Math.round(Math.min(plan.progress, 1) * 100)}%</span>
+            <span className={ui.visuallyHidden}>saved, {STATUS_LABELS[plan.status]}</span>
           </Link>
         ))}
       </div>

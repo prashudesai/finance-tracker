@@ -1505,7 +1505,7 @@ test('deleting an account needs the exact phrase, then clears records first', as
       />
     </MemoryRouter>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: /^Account/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Account$/ }));
   const button = await screen.findByRole('button', { name: 'Delete account', hidden: true });
   expect(button).toHaveProperty('disabled', true);
   fireEvent.change(screen.getByLabelText('Type DELETE MY ACCOUNT to confirm'), {
@@ -1536,7 +1536,7 @@ test("deleting a member's account removes their photo and leaves the records", a
       <Shell account={memberAccount('editor', deleteAccount)} repository={repository} />
     </MemoryRouter>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: /^Account/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Account$/ }));
   fireEvent.change(await screen.findByLabelText('Type DELETE MY ACCOUNT to confirm'), {
     target: { value: 'DELETE MY ACCOUNT' },
   });
@@ -1554,7 +1554,7 @@ test('viewers are told why they cannot change their photo', async () => {
       <Shell account={memberAccount('viewer')} repository={createMemoryRepository({})} />
     </MemoryRouter>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: /^Account/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Account$/ }));
   expect(await screen.findByText(/Ask the owner for edit access/)).toBeDefined();
   expect(screen.queryByRole('button', { name: 'Change photo', hidden: true })).toBeNull();
 });
@@ -1571,7 +1571,7 @@ test('delete account says what to type, accepts lowercase, and shows a failure',
       />
     </MemoryRouter>,
   );
-  fireEvent.click(await screen.findByRole('button', { name: /^Account/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Account$/ }));
   const box = await screen.findByLabelText('Type DELETE MY ACCOUNT to confirm');
   expect(box.closest('label')?.textContent).toContain('DELETE MY ACCOUNT');
   fireEvent.change(box, { target: { value: ' delete my account ' } });
@@ -1894,7 +1894,7 @@ test('a payment that repeats each month can be made recurring in one tap', async
     })),
   });
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Make Netflix recurring', hidden: true }),
+    await screen.findByRole('button', { name: 'Make recurring: Netflix', hidden: true }),
   );
   await waitFor(() =>
     expect(useTracker.getState().data.recurringRules).toContainEqual(
@@ -1906,7 +1906,7 @@ test('a payment that repeats each month can be made recurring in one tap', async
 test('a gratuity estimate opens to edit its basic salary, or delete it', async () => {
   const account = { id: 'g', member: 'Alex Morgan', date: '2015-04-01', basicSalary: 50_000 };
   renderApp('/investments', { gratuityAccounts: [account] });
-  fireEvent.click(await screen.findByRole('button', { name: 'Gratuity: open to edit or delete' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Gratuity.*Estimated value/ }));
   const dialog = within(await screen.findByRole('dialog', { name: 'Gratuity', hidden: true }));
   expect(dialog.getByText(/Basic ₹50,000 a month/)).toBeDefined();
   fireEvent.click(
@@ -1923,7 +1923,7 @@ test('a gratuity estimate opens to edit its basic salary, or delete it', async (
     ]),
   );
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  fireEvent.click(await screen.findByRole('button', { name: 'Gratuity: open to edit or delete' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Gratuity.*Estimated value/ }));
   fireEvent.click(
     await screen.findByRole('button', { name: 'Delete gratuity for Alex Morgan', hidden: true }),
   );

@@ -95,7 +95,7 @@ describe('Goals', () => {
     );
     fireEvent.change(form.getByLabelText('Share of Index fund (%)'), { target: { value: '25' } });
     fireEvent.click(form.getByRole('button', { name: 'Add goal', hidden: true }));
-    const card = await section.findByRole('button', { name: /^Car: \d+% saved/ });
+    const card = await section.findByRole('button', { name: /^Car.*%/ });
     // A quarter of ₹4,00,000.
     expect(card.textContent).toMatch(/₹1L\s*of/);
   });
@@ -126,7 +126,7 @@ describe('Goals', () => {
 
   test('the detail says what to do, and what-if changes nothing saved', async () => {
     show('/analytics/goals', [college]);
-    fireEvent.click(await screen.findByRole('button', { name: /^College:/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^College.*%/ }));
     const detail = within(await screen.findByRole('dialog', { name: 'College', hidden: true }));
     expect(detail.getByText(/Add ₹[\d.,]+L? more a month to reach it on time/)).toBeDefined();
     expect(detail.getByText('Behind')).toBeDefined();
@@ -139,7 +139,7 @@ describe('Goals', () => {
   test('deleting a goal leaves the investments alone', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     show('/analytics/goals', [college]);
-    fireEvent.click(await screen.findByRole('button', { name: /^College:/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^College.*%/ }));
     const detail = within(await screen.findByRole('dialog', { name: 'College', hidden: true }));
     fireEvent.click(detail.getByRole('button', { name: 'Delete', hidden: true }));
     await waitFor(() => expect(saved().goals).toEqual([]));
@@ -158,7 +158,7 @@ describe('Goals', () => {
         funding: [],
       },
     ]);
-    fireEvent.click(await screen.findByRole('button', { name: /^Net worth ₹50 lakh:/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Net worth ₹50 lakh.*%/ }));
     const detail = within(
       await screen.findByRole('dialog', { name: 'Net worth ₹50 lakh', hidden: true }),
     );
@@ -324,7 +324,7 @@ describe('Goals', () => {
     show('/', [college]);
     const tile = within(await screen.findByRole('region', { name: 'Goals' }));
     expect(tile.getByText('Goals · 1')).toBeDefined();
-    expect(tile.getByRole('link', { name: /College, \d+% saved, Behind/ })).toBeDefined();
+    expect(tile.getByRole('link', { name: /College.*\d+%.*saved, Behind/ })).toBeDefined();
     cleanup();
     show('/');
     const offer = await screen.findByRole('region', { name: 'Set a goal' });
