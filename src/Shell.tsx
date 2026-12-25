@@ -57,6 +57,7 @@ const InvestmentsPage = named(
   'InvestmentsPage',
 );
 const DebtsPage = named(() => import('./features/debts/DebtsPage'), 'DebtsPage');
+const InsurancePage = named(() => import('./features/insurance/InsurancePage'), 'InsurancePage');
 const AnalyticsLayout = named(
   () => import('./features/analytics/AnalyticsLayout'),
   'AnalyticsLayout',
@@ -100,7 +101,8 @@ const LINKS: {
     label: 'Wealth',
     short: 'Wealth',
     icon: Wallet,
-    lit: (pathname) => pathname.startsWith('/investments') || pathname.startsWith('/debts'),
+    lit: (pathname) =>
+      ['/investments', '/debts', '/insurance'].some((path) => pathname.startsWith(path)),
   },
   {
     to: '/analytics/overview',
@@ -424,6 +426,7 @@ export function Shell({
               <Route element={<CashFlowPage />} path="/cash-flow" />
               <Route element={<InvestmentsPage />} path="/investments" />
               <Route element={<DebtsPage />} path="/debts" />
+              <Route element={<InsurancePage />} path="/insurance" />
               <Route element={<AnalyticsLayout />} path="/analytics">
                 <Route element={<AnalyticsPage />} index />
                 <Route element={<IncomePage />} path="income" />

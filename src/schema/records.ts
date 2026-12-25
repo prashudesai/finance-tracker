@@ -324,6 +324,40 @@ export const goalSchema = z
 export type Goal = z.infer<typeof goalSchema>;
 export type GoalKind = Goal['kind'];
 
+export const POLICY_KINDS = ['life', 'health', 'car', 'bike', 'home', 'other'] as const;
+
+/**
+ * An insurance policy. Only its terms and next premium date are stored; whether it's due,
+ * total cover and yearly cost are worked out. Cover isn't money owned, so net worth ignores it.
+ */
+export const policySchema = z
+  .object({
+    id,
+    kind: z.enum(POLICY_KINDS),
+    name,
+    insurer: z.string().trim().max(100, 'Use 100 characters or fewer.').optional(),
+    number: z.string().trim().max(60, 'Use 60 characters or fewer.').optional(),
+    /** Who it covers. Empty means the household. */
+    people: z.array(z.string().min(1).max(100)).max(30).default([]),
+    nominee: z.string().trim().max(100, 'Use 100 characters or fewer.').optional(),
+    /** Left out when it has no single amount. */
+    cover: positiveMoney.optional(),
+    /** One payment, however often it's paid. */
+    premium: positiveMoney,
+    every: z.enum(['month', 'quarter', 'half', 'year', 'once']),
+    /** The next premium or renewal date, moved on each time it's marked as renewed. */
+    renewsOn: date.optional(),
+    /** When the cover itself ends, such as a term plan's last year. */
+    endsOn: date.optional(),
+    helpline: z.string().trim().max(60, 'Use 60 characters or fewer.').optional(),
+    notes: notes.optional(),
+  })
+  .refine((policy) => policy.every === 'once' || policy.renewsOn !== undefined, {
+    message: 'Pick the next renewal date.',
+    path: ['renewsOn'],
+  });
+export type Policy = z.infer<typeof policySchema>;
+
 export const BUDGET_GROUPS = [
   'home',
   'insurance',

@@ -15,6 +15,7 @@ const ROUTES = [
   '/cash-flow',
   '/investments',
   '/debts',
+  '/insurance',
   '/analytics',
   '/analytics/income',
   '/analytics/mix',

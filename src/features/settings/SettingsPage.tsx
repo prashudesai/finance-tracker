@@ -1027,10 +1027,11 @@ function Reminders() {
     <div className={ui.metric}>
       <strong>Calendar reminders</strong>
       <p className={ui.caption}>
-        Add EMI dates, scheduled payouts, maturity dates and the month-end review to your phone's
-        calendar. It reminds you the day before and on the day, or a week before something matures,
-        even with the app closed. Loan and investment names go to your calendar, not your amounts.
-        Add them again after a new loan or deposit.
+        Add EMI dates, scheduled payouts, maturity dates, insurance renewals and the month-end
+        review to your phone's calendar. It reminds you the day before and on the day, or a week
+        before something matures or renews, even with the app closed. Loan, investment and policy
+        names go to your calendar, not your amounts. Add them again after a new loan, deposit or
+        policy.
       </p>
       <button
         className={ui.quiet}
@@ -1321,7 +1322,7 @@ export function SettingsPage({ account }: { account: Account }) {
           hue="amber"
           icon={BellRing}
           onClick={() => setPanel('reminders')}
-          text="EMIs, payouts, maturities and month end"
+          text="EMIs, payouts, renewals and month end"
           title="Reminders"
         />
       </SettingGroup>

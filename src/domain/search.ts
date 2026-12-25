@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
 import { categoryOf, isEmi } from './analytics';
+import { POLICY_KIND_LABELS } from './insurance';
 import { summarizeLoans } from './summary';
 
 export const SEARCH_KINDS = [
@@ -8,6 +9,7 @@ export const SEARCH_KINDS = [
   { value: 'expense', label: 'Expense' },
   { value: 'investment', label: 'Investment' },
   { value: 'debt', label: 'Debt' },
+  { value: 'insurance', label: 'Insurance' },
 ] as const;
 
 export type SearchKind = (typeof SEARCH_KINDS)[number]['value'];
@@ -27,7 +29,8 @@ export interface SearchResult {
 export type SearchTarget =
   | { found: { kind: 'income' | 'expense'; id: string; month: string } }
   | { open: string }
-  | { loan: string };
+  | { loan: string }
+  | { policy: string };
 
 const MIN_QUERY_LENGTH = 2;
 export const SEARCH_LIMIT = 40;
@@ -97,6 +100,30 @@ export function searchRecords(data: TrackerData, query: string, kind: SearchKind
       path: '/debts',
       state: { loan: row.id },
       fields: [row.type, row.member, row.ledger?.remaining, row.ledger?.emi, 'debt', 'loan'],
+    })),
+    ...data.policies.map((row) => ({
+      id: row.id,
+      kind: 'insurance' as const,
+      title: row.name,
+      detail: row.insurer || `${POLICY_KIND_LABELS[row.kind]} insurance`,
+      amount: row.cover ?? row.premium,
+      date: row.renewsOn ?? row.endsOn ?? '',
+      path: '/insurance',
+      state: { policy: row.id },
+      fields: [
+        row.name,
+        row.insurer,
+        row.number,
+        POLICY_KIND_LABELS[row.kind],
+        ...row.people,
+        row.nominee,
+        row.notes,
+        row.renewsOn,
+        row.cover,
+        row.premium,
+        'insurance',
+        'policy',
+      ],
     })),
   ];
 

@@ -32,6 +32,7 @@ households/{ownerUid}/
   epsUpdates/{id}
   goals/{id}
   budgets/{id}
+  policies/{id}
 ```
 
 Email addresses in `memberships` are lowercase.
@@ -59,6 +60,7 @@ Every record below is stored encrypted, as `{ k, iv, c }`, under a scrambled doc
 | `interestCredits`       | Annual PF and PPF interest                                        | One per account per financial year                       |
 | `epsUpdates`            | EPS balance corrections                                           | Signed amounts                                           |
 | `budgets`               | A financial year's spending plan and planned income, one per year | `fy-<start year>`; what was spent is worked out          |
+| `policies`              | An insurance policy's terms and next premium date                 | Status, total cover and yearly cost are worked out       |
 | `changes`               | The change log                                                    | Newest 200, with earlier values for undo                 |
 
 ## Loans

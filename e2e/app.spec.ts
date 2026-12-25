@@ -19,6 +19,7 @@ test.describe('every page', () => {
     '/cash-flow',
     '/investments',
     '/debts',
+    '/insurance',
     '/analytics',
     '/analytics/income',
     '/analytics/mix',

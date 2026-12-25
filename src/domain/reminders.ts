@@ -9,6 +9,7 @@ import {
   previousMonth,
 } from './calendar';
 import { holdingValue, PAYOUT_MONTHS } from './holdings';
+import { PREMIUM_MONTHS, premiumDue } from './insurance';
 import { isLoanFailure, rebuildLoan } from './loan';
 import { loanPayments } from './recurring';
 
@@ -171,6 +172,41 @@ export function reminderCalendar(data: TrackerData, today: string) {
           next,
           { day, months, until: maturity },
           stamp,
+        ),
+      );
+    }
+  }
+  for (const policy of data.policies) {
+    const due = premiumDue(policy);
+    const months = PREMIUM_MONTHS[policy.every];
+    const { endsOn } = policy;
+    const early = { trigger: '-P6DT15H', label: 'In a week' };
+    if (due && months !== null) {
+      const day = Number(due.slice(-2));
+      let next = due;
+      for (let index = 1; next < today; index++) next = addMonths(due, index * months, day);
+      if (!endsOn || next < endsOn) {
+        events.push(
+          ...calendarEvent(
+            `policy-${policy.id}`,
+            `${policy.name} renewal due`,
+            next,
+            { day, months, until: endsOn && addDays(endsOn, -1) },
+            stamp,
+            early,
+          ),
+        );
+      }
+    }
+    if (endsOn && endsOn >= today) {
+      events.push(
+        ...calendarEvent(
+          `policy-end-${policy.id}`,
+          `${policy.name} cover ends`,
+          endsOn,
+          null,
+          stamp,
+          early,
         ),
       );
     }

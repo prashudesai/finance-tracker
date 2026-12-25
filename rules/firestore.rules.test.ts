@@ -97,6 +97,7 @@ describe('household records', () => {
       'withdrawals',
       'goals',
       'budgets',
+      'policies',
     ]) {
       await assertSucceeds(setDoc(doc(db, `households/owner/${name}/a`), sealed));
     }

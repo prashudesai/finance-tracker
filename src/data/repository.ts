@@ -17,6 +17,7 @@ import {
   projectionAdjustmentSchema,
   recurringOccurrenceSchema,
   recurringRuleSchema,
+  policySchema,
   trackerSettingsSchema,
   valuationSchema,
   withdrawalSchema,
@@ -34,6 +35,7 @@ import {
   type Loan,
   type MonthReview,
   type MonthlyBalance,
+  type Policy,
   type ProjectionAdjustment,
   type RecurringOccurrence,
   type RecurringRule,
@@ -63,6 +65,7 @@ export interface TrackerData {
   payouts: Payout[];
   goals: Goal[];
   budgets: Budget[];
+  policies: Policy[];
 }
 
 export type CollectionName = keyof TrackerData;
@@ -88,6 +91,7 @@ export const COLLECTIONS: { [Name in CollectionName]: z.ZodType<TrackerData[Name
   payouts: payoutSchema,
   goals: goalSchema,
   budgets: budgetSchema,
+  policies: policySchema,
 };
 
 export const COLLECTION_NAMES = Object.keys(COLLECTIONS) as CollectionName[];
@@ -113,6 +117,7 @@ export const emptyTrackerData = (): TrackerData => ({
   payouts: [],
   goals: [],
   budgets: [],
+  policies: [],
 });
 
 export type RecordWrite =

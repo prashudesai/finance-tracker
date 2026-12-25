@@ -36,6 +36,7 @@ import { isLoanFailure } from './loan';
 import { remembered } from './memo';
 import { summarizeLoans, totalOutstanding } from './summary';
 import { rebuildLoan } from './loan';
+import { policiesDue } from './insurance';
 import { emiReminders, missedEmis } from './reminders';
 import { loanPayments } from './recurring';
 
@@ -864,7 +865,8 @@ export type AttentionTarget =
   | { panel: 'data' | 'family' }
   | { confirm: true }
   | { commitments: true }
-  | { open: string };
+  | { open: string }
+  | { policy: string };
 
 export interface AttentionItem {
   label: string;
@@ -997,6 +999,18 @@ export function attentionItems(
       path: '/investments',
       state: { open: categoryOf(holding) },
       maturity: { holdingId: holding.id, date, value },
+    });
+  }
+  for (const { policy, status } of policiesDue(view.policies, today)) {
+    const date = status.date ?? today;
+    const day = `${Number(date.slice(8))} ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]?.slice(0, 3) ?? ''}`;
+    items.push({
+      label:
+        status.kind === 'ending'
+          ? `${policy.name} cover ends ${day}`
+          : `${policy.name} ${status.kind === 'overdue' ? 'was due for renewal' : 'renews'} ${day}`,
+      path: '/insurance',
+      state: { policy: policy.id },
     });
   }
   const backup = backupStatus(household, today, syncedOn);

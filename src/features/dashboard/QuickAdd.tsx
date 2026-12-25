@@ -1,4 +1,13 @@
-import { Banknote, FileUp, Landmark, PiggyBank, Plus, Receipt, TrendingUp } from 'lucide-react';
+import {
+  Banknote,
+  FileUp,
+  Landmark,
+  PiggyBank,
+  Plus,
+  Receipt,
+  ShieldCheck,
+  TrendingUp,
+} from 'lucide-react';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useTracker } from '../../store/tracker';
@@ -13,6 +22,7 @@ const CHOICES = [
   { label: 'Import a statement', path: '/cash-flow', add: 'import', Icon: FileUp },
   { label: 'New investment', path: '/investments', add: 'investment', Icon: TrendingUp },
   { label: 'New loan or debt', path: '/debts', add: true, Icon: Landmark },
+  { label: 'Insurance policy', path: '/insurance', add: true, Icon: ShieldCheck },
 ];
 
 /** The dashboard's + button. Each choice opens that entry on its own page. */

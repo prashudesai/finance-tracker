@@ -256,6 +256,10 @@ export function selectView(data: TrackerData, profile: string | null): TrackerDa
     withdrawals: data.withdrawals.filter((row) => ids.has(row.holdingId)),
     payouts: data.payouts.filter((row) => ids.has(row.holdingId)),
     goals: data.goals.filter((row) => row.member === '' || row.member === profile),
+    // One that names nobody covers the household.
+    policies: data.policies.filter(
+      (row) => row.people.length === 0 || row.people.includes(profile),
+    ),
   };
 }
 

@@ -52,7 +52,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <div className={ui.rowMain}>
               <div className={ui.rowTitle}>{row.title}</div>
               <div className={ui.rowDetail}>
-                {row.detail} · {formatDay(row.date)} {row.date.slice(0, 4)}
+                {row.detail}
+                {row.date ? ` · ${formatDay(row.date)} ${row.date.slice(0, 4)}` : ''}
               </div>
             </div>
             <span className={ui.amount}>{formatMoney(row.amount)}</span>

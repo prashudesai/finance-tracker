@@ -1,4 +1,4 @@
-import { addMonths, financialYearStart, previousMonth } from '../domain/calendar';
+import { addDays, addMonths, financialYearStart, previousMonth } from '../domain/calendar';
 import {
   EMI_CATEGORY,
   defaultSettings,
@@ -264,6 +264,47 @@ export function previewData(): Partial<TrackerData> {
       { id: 'grat', member: MEMBERS[0] ?? '', date: '2018-06-15', basicSalary: 68_000 },
     ],
     projectionAdjustments: [],
+    policies: [
+      {
+        id: 'policy-health',
+        kind: 'health',
+        name: 'Family health',
+        insurer: 'Sample Health',
+        number: 'SH-2210-4821',
+        people: MEMBERS,
+        nominee: MEMBERS[1] ?? '',
+        cover: 10_00_000,
+        premium: 24_000,
+        every: 'year',
+        renewsOn: addDays(today, 12),
+        helpline: '1800 000 0000',
+      },
+      {
+        id: 'policy-term',
+        kind: 'life',
+        name: 'Term life',
+        insurer: 'Sample Life',
+        number: 'SL-778120',
+        people: [MEMBERS[0] ?? ''],
+        cover: 1_50_00_000,
+        premium: 22_000,
+        every: 'year',
+        renewsOn: addMonths(today, 8),
+        endsOn: addMonths(today, 12 * 24 + 8),
+      },
+      {
+        id: 'policy-car',
+        kind: 'car',
+        name: 'Car',
+        insurer: 'Sample General',
+        number: 'MOT-90412',
+        people: [],
+        cover: 6_00_000,
+        premium: 12_400,
+        every: 'year',
+        renewsOn: addMonths(today, 10),
+      },
+    ],
     goals: [
       {
         id: 'goal-50l',

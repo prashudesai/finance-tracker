@@ -115,3 +115,16 @@
   background: var(--accent);
   border-color: var(--accent);
 }
+
+/* All four parts fit side by side on a phone, so none is hidden past the edge. */
+@media (max-width: 480px) {
+  .chips {
+    gap: 6px;
+  }
+
+  .chip {
+    flex: 1 0 auto;
+    padding: 0 8px;
+    font-size: 0.82rem;
+  }
+}

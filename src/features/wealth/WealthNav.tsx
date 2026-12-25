@@ -13,12 +13,13 @@ import ui from '../../ui/ui.module.css';
 import styles from './WealthNav.module.css';
 import { CountUp } from '../../ui/CountUp';
 
-export type WealthSection = 'investments' | 'retirement' | 'loans';
+export type WealthSection = 'investments' | 'retirement' | 'loans' | 'insurance';
 
 const NAMES: Record<WealthSection, string> = {
   investments: 'Investments',
   retirement: 'Retirement',
   loans: 'Loans',
+  insurance: 'Insurance',
 };
 const KEY = 'investmentSection';
 
@@ -81,7 +82,7 @@ export function WealthNav({
   );
 }
 
-/** Chips for Wealth's parts: investments and retirement accounts on one page, loans on another. */
+/** Chips for Wealth's parts: investments and retirement accounts on one page, loans and insurance on their own. */
 export function WealthChips({
   section,
   onSection,
@@ -123,6 +124,13 @@ export function WealthChips({
         to="/debts"
       >
         {NAMES.loans}
+      </Link>
+      <Link
+        aria-current={pathname.startsWith('/insurance') ? 'page' : undefined}
+        className={styles.chip}
+        to="/insurance"
+      >
+        {NAMES.insurance}
       </Link>
     </nav>
   );
