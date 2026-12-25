@@ -13,8 +13,8 @@ const fixture = (name: string) => path.join(import.meta.dirname, 'fixtures', nam
 
 async function choose(page: Page, file: string) {
   await page.goto('/cash-flow');
-  await page.getByRole('button', { name: /Import a bank statement/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import bank statement' });
+  await page.getByRole('button', { name: /Import a statement/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import statement' });
   await dialog.locator('input[type=file]').setInputFiles(fixture(file));
   return dialog;
 }
@@ -36,16 +36,18 @@ test('a CSV statement is checked, sorted and added', async ({ page }) => {
   await expect(categories.nth(1)).toHaveValue('Entertainment');
 
   await dialog.getByRole('tab', { name: /Left out/ }).click();
-  await expect(dialog.getByText(/Credit card bill: record the purchases instead/)).toBeVisible();
+  await expect(dialog.getByText(/Credit card bill: import the card’s statement/)).toBeVisible();
 
   await dialog.getByRole('button', { name: 'Add 5' }).click();
+  await expect(dialog.getByRole('group', { name: 'Confirm' })).toContainText('Add 5 entries?');
+  await dialog.getByRole('button', { name: 'Yes, add 5' }).click();
   await expect(dialog.getByText('Added 5 entries')).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
 
   // Importing the same file again finds them all recorded.
-  await page.getByRole('button', { name: /Import a bank statement/ }).click();
+  await page.getByRole('button', { name: /Import a statement/ }).click();
   await page
-    .getByRole('dialog', { name: 'Import bank statement' })
+    .getByRole('dialog', { name: 'Import statement' })
     .locator('input[type=file]')
     .setInputFiles(fixture('statement.csv'));
   await expect(page.getByRole('tab', { name: 'To add · 0' })).toBeVisible();
@@ -60,6 +62,26 @@ test('a PDF statement is read into the same columns', async ({ page }) => {
   ).toBeVisible();
   await expect(dialog.getByText('APOLLO PHARMACY KORAMANGALA in Koramangala branch')).toBeVisible();
   await expect(dialog.getByRole('tab', { name: 'To add · 4' })).toBeVisible();
+});
+
+test('a credit card statement picks every purchase and asks before adding', async ({ page }) => {
+  await page.goto('/cash-flow');
+  await page.getByRole('button', { name: /Import a statement/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import statement' });
+  await dialog.getByRole('radio', { name: 'Credit card' }).click();
+  await dialog.locator('input[type=file]').setInputFiles(fixture('card-statement.pdf'));
+  await expect(dialog.getByText(/6 transactions/)).toBeVisible();
+  // Four purchases to add; the payment to the card and the refund are left out.
+  await expect(dialog.getByRole('tab', { name: 'To add · 4' })).toBeVisible();
+  await expect(dialog.getByText(/Purchases total ₹6,490/)).toBeVisible();
+  await dialog.getByRole('tab', { name: /Left out/ }).click();
+  await expect(dialog.getByText(/Payment to the card/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Add 4' }).click();
+  const confirm = dialog.getByRole('group', { name: 'Confirm' });
+  await expect(confirm).toContainText('Add 4 entries?');
+  await expect(confirm).toContainText('4 to spending, ₹6,490');
+  await confirm.getByRole('button', { name: 'Yes, add 4' }).click();
+  await expect(dialog.getByText('Added 4 entries')).toBeVisible();
 });
 
 test('a locked PDF asks for its password', async ({ page }) => {

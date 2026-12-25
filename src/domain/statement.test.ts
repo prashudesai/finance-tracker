@@ -270,3 +270,81 @@ describe('already recorded', () => {
     expect(found.size).toBe(0);
   });
 });
+
+describe('credit card statements', () => {
+  const options = {
+    incomeSources: ['Salary', 'Other'],
+    expenseCategories: ['Groceries', 'Food', 'Shopping', 'Other'],
+  };
+  const readCard = (text: string) => {
+    const result = readStatement(parseCsv(text), { card: true });
+    if ('error' in result) throw new Error(result.error);
+    return result;
+  };
+
+  test('purchases are plain amounts, and payments and refunds are marked Cr', () => {
+    const card = readCard(
+      [
+        'Date,Transaction Description,Amount (in Rs.)',
+        '02/11/2026,SWIGGY BANGALORE,450.00',
+        '05/11/2026,AMAZON PAY INDIA,"2,199.00"',
+        '10/11/2026,PAYMENT RECEIVED - THANK YOU,"12,000.00 Cr"',
+        '12/11/2026,AMAZON REFUND,299.00 Cr',
+      ].join('\n'),
+    );
+    expect(card.lines.map((row) => [row.amount, row.direction])).toEqual([
+      [450, 'out'],
+      [2199, 'out'],
+      [12000, 'in'],
+      [299, 'in'],
+    ]);
+    // A bank statement reads the same unmarked amount as money in.
+    const bank = read('Date,Description,Amount\n02/11/2026,SWIGGY,450.00');
+    expect(bank.lines[0]?.direction).toBe('in');
+  });
+
+  test('a lone C or D after the amount, and a Debit/Credit column, are read', () => {
+    const card = readCard(
+      [
+        'Date,Transaction Details,Amount',
+        '02 Nov 2026,BIGBASKET,"1,250.00 D"',
+        '09 Nov 2026,PAYMENT RECEIVED,"5,000.00 C"',
+      ].join('\n'),
+    );
+    expect(card.lines.map((row) => row.direction)).toEqual(['out', 'in']);
+    const columns = readCard(
+      'Date,Transaction Details,Amount,Debit/Credit\n02/11/2026,ZOMATO,300,Debit\n03/11/2026,CASHBACK,30,Credit',
+    );
+    expect(columns.lines.map((row) => row.direction)).toEqual(['out', 'in']);
+  });
+
+  test('purchases are spending, and payments and refunds are never income', () => {
+    const line = (description: string, direction: 'in' | 'out') => ({ description, direction });
+    const card = { ...options, card: true };
+    expect(suggest(line('SWIGGY BANGALORE', 'out'), card)).toMatchObject({
+      action: 'expense',
+      category: 'Food',
+    });
+    expect(
+      suggest(line('ZOMATO ORDER', 'out'), { ...card, expenseCategories: ['Dining out', 'Other'] })
+        .category,
+    ).toBe('Dining out');
+    // A merchant whose name looks like a card bill is still a purchase on the card.
+    expect(suggest(line('AMEX TRAVEL DESK', 'out'), card).action).toBe('expense');
+    expect(suggest(line('PAYMENT RECEIVED - THANK YOU', 'in'), card)).toMatchObject({
+      action: 'skip',
+      skip: 'cardPayment',
+    });
+    expect(suggest(line('AMAZON REFUND', 'in'), card)).toMatchObject({
+      action: 'skip',
+      skip: 'refund',
+    });
+    // Card EMIs stay out to begin with, as on a bank statement.
+    expect(suggest(line('EMI PRINCIPAL 3/12', 'out'), card).skip).toBe('loan');
+  });
+
+  test('a file without the columns says it is not a card statement', () => {
+    const result = readStatement(parseCsv('Name,Value\na,1'), { card: true });
+    expect('error' in result && result.error).toMatch(/credit card statement/);
+  });
+});

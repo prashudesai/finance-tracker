@@ -28,7 +28,9 @@ const MAX_BYTES = 15 * 1024 * 1024;
 const PAGE = 100;
 
 const SKIP_TEXT: Record<SkipReason, string> = {
-  cardBill: 'Credit card bill: record the purchases instead, so nothing counts twice',
+  cardBill:
+    'Credit card bill: import the card’s statement for the purchases instead, so nothing counts twice',
+  cardPayment: 'Payment to the card: the purchases are the spending, so the bill isn’t added',
   refund: "Refund: it lowers spending, so it isn't income",
   ownTransfer: 'Between your own accounts or deposits',
   investment: 'Investment: add it on Wealth as a contribution',
@@ -51,6 +53,9 @@ interface Row {
 
 type Filter = 'add' | 'recorded' | 'skipped' | 'all';
 
+/** Where the statement is from: a bank account, or a credit card. */
+type Source = 'bank' | 'card';
+
 type Stage =
   | { kind: 'pick'; error?: string }
   | { kind: 'password'; file: File; wrong: boolean }
@@ -66,6 +71,8 @@ type Stage =
 export function ImportStatement({ onDone }: { onDone: () => void }) {
   const [stage, setStage] = useState<Stage>({ kind: 'pick' });
   const [password, setPassword] = useState('');
+  const [source, setSource] = useState<Source>('bank');
+  const card = source === 'card';
 
   const open = async (file: File, pass?: string) => {
     if (file.size > MAX_BYTES) {
@@ -88,7 +95,7 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
       const rows = isPdf
         ? await pdfRows(await file.arrayBuffer(), pass)
         : parseCsv(await file.text());
-      const parsed = readStatement(rows);
+      const parsed = readStatement(rows, { card });
       if ('error' in parsed) {
         setStage({
           kind: 'pick',
@@ -125,8 +132,10 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
           {stage.income + stage.expenses === 1 ? 'y' : 'ies'}
         </strong>
         <span className={ui.caption}>
-          {stage.income} to income and {stage.expenses} to spending. Undo from the message at the
-          bottom, or from Settings › Change log.
+          {card
+            ? `${stage.expenses} to spending.`
+            : `${stage.income} to income and ${stage.expenses} to spending.`}{' '}
+          Undo from the message at the bottom, or from Settings › Change log.
         </span>
         <button className={ui.button} onClick={onDone} type="button">
           Done
@@ -138,6 +147,7 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
   if (stage.kind === 'review') {
     return (
       <Review
+        card={card}
         name={stage.name}
         onAdded={(counts) => setStage({ kind: 'done', ...counts })}
         onBack={() => setStage({ kind: 'pick' })}
@@ -196,10 +206,36 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
 
   return (
     <div className={styles.pick}>
+      <div aria-label="Statement from" className={ui.segmented} role="radiogroup">
+        {(
+          [
+            ['bank', 'Bank account'],
+            ['card', 'Credit card'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            aria-checked={source === key}
+            className={source === key ? ui.segmentActive : ui.segment}
+            key={key}
+            onClick={() => {
+              setSource(key);
+              setStage({ kind: 'pick' });
+            }}
+            role="radio"
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <label className={styles.drop}>
         <Upload aria-hidden="true" size={26} />
-        <strong>Choose a statement</strong>
-        <span>CSV or PDF, downloaded from net banking</span>
+        <strong>{card ? 'Choose a credit card statement' : 'Choose a statement'}</strong>
+        <span>
+          {card
+            ? 'PDF or CSV, from the card’s website, app or email'
+            : 'CSV or PDF, downloaded from net banking'}
+        </span>
         <input
           accept=".csv,.txt,.pdf,text/csv,application/pdf"
           className={ui.visuallyHidden}
@@ -229,9 +265,17 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
           <li>
             Every row is read or listed as a problem with its line number, never dropped quietly.
           </li>
-          <li>Each amount is checked against the statement’s running balance.</li>
+          {card ? (
+            <li>
+              Every purchase is picked to add as spending, and you check them before anything is
+              saved. Payments to the card and refunds are left out.
+            </li>
+          ) : (
+            <li>Each amount is checked against the statement’s running balance.</li>
+          )}
           <li>Anything already recorded, the same amount within three days, is left out.</li>
           <li>
+            {card ? 'Card EMIs and cash withdrawals are left out to begin with. ' : ''}
             Card bills, loan EMIs, investments, transfers between your own accounts, cash
             withdrawals and refunds are left out to begin with, as each is recorded elsewhere or
             would count twice. You can still add any of them.
@@ -242,9 +286,9 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
       <details className={ui.fold}>
         <summary>Where to download a statement</summary>
         <p className={ui.caption}>
-          In net banking or your bank’s app, open Accounts › Statement, pick the period, and
-          download as CSV, or as PDF if CSV isn’t offered. Some banks call CSV “delimited” or
-          “text”. Excel downloads can be opened and saved as CSV.
+          {card
+            ? 'Use the monthly statement PDF the card emails you, or download it from the card’s website or app under Statements. If it’s locked, the email says which password opens it. After importing, don’t add the card bill paid from your bank as spending: the purchases already count.'
+            : 'In net banking or your bank’s app, open Accounts › Statement, pick the period, and download as CSV, or as PDF if CSV isn’t offered. Some banks call CSV “delimited” or “text”. Excel downloads can be opened and saved as CSV.'}
         </p>
       </details>
     </div>
@@ -252,11 +296,14 @@ export function ImportStatement({ onDone }: { onDone: () => void }) {
 }
 
 function Review({
+  card,
   name,
   parsed,
   onBack,
   onAdded,
 }: {
+  /** A credit card statement: purchases become spending, and credits can't be added. */
+  card: boolean;
   name: string;
   parsed: ParsedStatement;
   onBack: () => void;
@@ -272,6 +319,8 @@ function Review({
   const [filter, setFilter] = useState<Filter>('add');
   const [shown, setShown] = useState(PAGE);
   const [note, setNote] = useState('');
+  // Add asks once more, with the count and total, before anything is saved.
+  const [confirming, setConfirming] = useState(false);
 
   const [rows, setRows] = useState<Row[]>(() => {
     const learned = learnPayees({ income: data.income, expenses: data.expenses });
@@ -285,6 +334,7 @@ function Review({
         incomeSources: options.incomeSources,
         expenseCategories: options.expenseCategories,
         learned,
+        card,
       });
       const match = recorded.get(line.line);
       return {
@@ -313,6 +363,7 @@ function Review({
   const totalIn = chosen
     .filter((row) => row.kind === 'income')
     .reduce((sum, row) => sum + row.line.amount, 0);
+  const incomeCount = chosen.filter((row) => row.kind === 'income').length;
   const totalOut = chosen
     .filter((row) => row.kind === 'expense')
     .reduce((sum, row) => sum + row.line.amount, 0);
@@ -423,7 +474,9 @@ function Review({
             }
           >
             {balance === null
-              ? 'This statement has no running balance to check amounts against.'
+              ? card
+                ? `Purchases total ${formatMoney(parsed.lines.filter((line) => line.direction === 'out').reduce((sum, line) => sum + line.amount, 0))}: compare it with the statement’s total spends.`
+                : 'This statement has no running balance to check amounts against.'
               : balance.mismatches.length === 0
                 ? `Every amount agrees with the statement’s running balance.`
                 : `${balance.mismatches.length} line${balance.mismatches.length === 1 ? '' : 's'} (${balance.mismatches.slice(0, 5).join(', ')}${balance.mismatches.length > 5 ? '…' : ''}) don’t follow from the balance before. A row may be missing or misread: compare with the statement before adding.`}
@@ -459,7 +512,9 @@ function Review({
       {settings.familyMembers.length > 1 ? (
         <div className={styles.owner}>
           <label className={ui.field}>
-            <span className={ui.label}>Whose account is this?</span>
+            <span className={ui.label}>
+              {card ? 'Whose card is this?' : 'Whose account is this?'}
+            </span>
             <select
               className={ui.fieldSelect}
               onChange={(event) => setMember(event.target.value)}
@@ -531,6 +586,8 @@ function Review({
                 <input
                   aria-label={`Add ${row.line.description}, ${formatMoney(row.line.amount)}`}
                   checked={row.include}
+                  // A payment or refund on a card is never income, so it can't be added.
+                  disabled={card && row.kind === 'income'}
                   className={styles.tick}
                   onChange={(event) => update(index, { include: event.target.checked })}
                   type="checkbox"
@@ -552,18 +609,20 @@ function Review({
                   ) : row.skip && !row.include ? (
                     <span className={styles.reason}>{SKIP_TEXT[row.skip]}</span>
                   ) : null}
-                  <select
-                    aria-label={row.kind === 'income' ? 'Income source' : 'Expense category'}
-                    className={`${ui.fieldSelect} ${styles.category}`}
-                    onChange={(event) => choose(index, event.target.value)}
-                    value={row.category}
-                  >
-                    {choices.map((choice) => (
-                      <option key={choice} value={choice}>
-                        {choice}
-                      </option>
-                    ))}
-                  </select>
+                  {card && row.kind === 'income' ? null : (
+                    <select
+                      aria-label={row.kind === 'income' ? 'Income source' : 'Expense category'}
+                      className={`${ui.fieldSelect} ${styles.category}`}
+                      onChange={(event) => choose(index, event.target.value)}
+                      value={row.category}
+                    >
+                      {choices.map((choice) => (
+                        <option key={choice} value={choice}>
+                          {choice}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <strong
                   className={row.kind === 'income' ? `${styles.amount} ${ui.gain}` : styles.amount}
@@ -586,20 +645,53 @@ function Review({
         </button>
       ) : null}
 
-      <div className={styles.footer}>
-        <span>
+      {confirming ? (
+        <div aria-label="Confirm" className={styles.confirm} role="group">
+          <strong>
+            Add {chosen.length} entr{chosen.length === 1 ? 'y' : 'ies'}?
+          </strong>
           <span>
-            <strong>{chosen.length}</strong> to add
+            {[
+              ...(chosen.length - incomeCount > 0
+                ? [`${chosen.length - incomeCount} to spending, ${formatMoney(totalOut)}`]
+                : []),
+              ...(incomeCount > 0 ? [`${incomeCount} to income, ${formatMoney(totalIn)}`] : []),
+            ].join(' · ')}
           </span>
-          <span className={styles.footerTotals}>
-            <span className={ui.gain}>+{formatMoney(totalIn)}</span> ·{' '}
-            <span>−{formatMoney(totalOut)}</span>
+          <div className={ui.formActions}>
+            <button className={ui.quiet} onClick={() => setConfirming(false)} type="button">
+              Back
+            </button>
+            <button className={ui.button} onClick={add} type="button">
+              Yes, add {chosen.length}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.footer}>
+          <span>
+            <span>
+              <strong>{chosen.length}</strong> to add
+            </span>
+            <span className={styles.footerTotals}>
+              {card ? null : (
+                <>
+                  <span className={ui.gain}>+{formatMoney(totalIn)}</span> ·{' '}
+                </>
+              )}
+              <span>−{formatMoney(totalOut)}</span>
+            </span>
           </span>
-        </span>
-        <button className={ui.button} disabled={chosen.length === 0} onClick={add} type="button">
-          Add {chosen.length}
-        </button>
-      </div>
+          <button
+            className={ui.button}
+            disabled={chosen.length === 0}
+            onClick={() => setConfirming(true)}
+            type="button"
+          >
+            Add {chosen.length}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

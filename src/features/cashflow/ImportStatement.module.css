@@ -291,3 +291,16 @@
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
+
+.confirm {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 6px;
+  z-index: 1;
+  margin: 0 -4px;
+  padding: 14px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}

@@ -1,7 +1,8 @@
 {
-  "version": "1.53.0",
-  "released": "2026-12-18",
+  "version": "1.54.0",
+  "released": "2026-12-25",
   "notes": [
+    "Import a credit card statement: every purchase is picked to add as spending, payments and refunds are left out, and nothing is saved until you confirm",
     "Net worth goals count money in the bank like Home does, Wealth's figure is labelled Investments, and an unknown address opens Home instead of an empty page",
     "The year summary and balance history show money taken out of investments and loans paid into the bank, investing is labelled as from the bank, and the bank balance can be left out of net worth",
     "Net worth counts money in the bank, and a new investment paid from the bank or a loan paid into it is counted in the month's bank check instead of showing as unrecorded spending",
@@ -12,7 +13,6 @@
     "Retirement shows what went into PF, PPF and NPS each month: by type and person, the employer's PF share, anything still due, and the financial year so far",
     "Record freshness puts values not checked for 30 days first; Confirm keeps a value, Change records the statement's figure, and checked ones fold away",
     "PF, PPF and NPS accounts named by number show whose they are, such as PF · Prashanth",
-    "Recent activity leaves out value updates that changed nothing",
-    "Interest rate cards show one rate instead of Multiple rates: the average weighted by how much is in each, or the payout yield when no rate is entered"
+    "Recent activity leaves out value updates that changed nothing"
   ]
 }

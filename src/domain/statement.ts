@@ -345,9 +345,10 @@ export function parseAmount(input: string): ParsedAmount | null {
   let value = input.trim();
   if (!value || /^[-–—]+$/.test(value)) return null;
   let hint: Direction | null = null;
-  const suffix = /\s*\(?(cr|dr)\)?\.?$/i.exec(value);
+  // Cr or Dr, or a lone C or D after a space as some card statements write it.
+  const suffix = /\s*\(?(cr|dr)\)?\.?$/i.exec(value) ?? /\s+(c|d)$/i.exec(value);
   if (suffix) {
-    hint = suffix[1]?.toLowerCase() === 'cr' ? 'in' : 'out';
+    hint = suffix[1]?.toLowerCase().startsWith('c') ? 'in' : 'out';
     value = value.slice(0, suffix.index);
   }
   const prefix = /^(cr|dr)\.?\s*/i.exec(value);
@@ -392,17 +393,22 @@ const cellAt = (row: string[], index: number | undefined) =>
   index === undefined ? '' : (row[index] ?? '').trim();
 
 /**
- * Reads statement rows into lines. Rows above the header are the bank's preamble and are
+ * Reads statement rows into lines. A credit card statement, `card`, is read the same way, with
+ * an unmarked amount taken as a purchase rather than money in. Rows above the header are the bank's preamble and are
  * passed over; a row with only text continues the line above's description, as long
  * narrations wrap; summary rows such as the opening balance are passed over; anything else
  * that can't be read becomes a problem with its line number.
  */
-export function readStatement(rows: string[][]): ParsedStatement | { error: string } {
+export function readStatement(
+  rows: string[][],
+  { card = false }: { card?: boolean } = {},
+): ParsedStatement | { error: string } {
   const header = findHeader(rows);
   if (!header) {
     return {
-      error:
-        "This doesn't look like a bank statement: no row names a date, a description and the amounts. Download the statement again as CSV or PDF from net banking, not a summary or a passbook image.",
+      error: card
+        ? "This doesn't look like a credit card statement: no row names a date, a description and the amount. Download the statement again as PDF or CSV from the card's website or app, not the summary page."
+        : "This doesn't look like a bank statement: no row names a date, a description and the amounts. Download the statement again as CSV or PDF from net banking, not a summary or a passbook image.",
     };
   }
   const { columns, index: headerIndex } = header;
@@ -482,7 +488,8 @@ export function readStatement(rows: string[][]): ParsedStatement | { error: stri
         direction =
           directionWord(cellAt(row, columns.direction)) ??
           parsed.hint ??
-          (columns.direction === undefined ? 'in' : null);
+          // A card statement lists purchases plainly and marks payments and refunds Cr.
+          (columns.direction === undefined ? (card ? 'out' : 'in') : null);
         if (!direction) {
           problems.push({
             line,
@@ -572,7 +579,12 @@ export function payeeOf(description: string): string {
   return words.slice(0, 2).join(' ');
 }
 
-export type SkipReason = 'cardBill' | 'refund' | 'ownTransfer' | 'investment' | 'loan' | 'cash';
+export type SkipReason =
+  'cardBill' | 'cardPayment' | 'refund' | 'ownTransfer' | 'investment' | 'loan' | 'cash';
+
+/** On a card statement: the bill paid to the card, as opposed to a refund. */
+const CARD_PAYMENT =
+  /payment|thank ?you|received|autopay|auto ?debit|\bneft\b|\bimps\b|\bupi\b|\bbbps\b|net ?banking/i;
 
 export interface Suggestion {
   action: 'income' | 'expense' | 'skip';
@@ -634,7 +646,7 @@ const EXPENSE_RULES: { pattern: RegExp; names: string[] }[] = [
   {
     pattern:
       /swiggy|zomato|restaurant|\bcafe\b|domino|pizza|\beats\b|kfc|mcdonald|starbucks|burger/i,
-    names: ['Food', 'Dining', 'Eating out', 'Food & Dining', 'Restaurants'],
+    names: ['Food', 'Dining', 'Dining out', 'Eating out', 'Food & Dining', 'Restaurants'],
   },
   {
     pattern:
@@ -739,16 +751,35 @@ export function learnPayees(records: {
 }
 
 /**
- * What a line most likely is. Card bills, refunds, transfers between your own accounts,
+ * What a line most likely is. On a card statement, purchases are spending and payments and
+ * refunds are left out. Card bills, refunds, transfers between your own accounts,
  * investments, loan EMIs and cash withdrawals are left out to begin with, as each is recorded
  * elsewhere or would count something twice. The rest follows what this payee was recorded as
  * before, then keywords, then Other.
  */
 export function suggest(
   line: Pick<StatementLine, 'description' | 'direction'>,
-  options: { incomeSources: string[]; expenseCategories: string[]; learned?: Learned },
+  options: {
+    incomeSources: string[];
+    expenseCategories: string[];
+    learned?: Learned;
+    /** A credit card statement: purchases are spending, and credits are never income. */
+    card?: boolean;
+  },
 ): Suggestion {
   const text = line.description;
+  if (options.card && line.direction === 'in') {
+    // The bill paid, or a refund: neither is income, and the purchase was already counted.
+    return {
+      action: 'skip',
+      category: fallback(options.expenseCategories),
+      skip:
+        CARD_PAYMENT.test(text) && !/refund|reversal|cashback/i.test(text)
+          ? 'cardPayment'
+          : 'refund',
+      basis: 'keyword',
+    };
+  }
   const action = line.direction === 'in' ? 'income' : 'expense';
   const names = action === 'income' ? options.incomeSources : options.expenseCategories;
   const learned = (action === 'income' ? options.learned?.income : options.learned?.expense)?.get(
@@ -756,7 +787,10 @@ export function suggest(
   );
   const skip = SKIPS.find(
     (rule) =>
-      (rule.direction === 'both' || rule.direction === line.direction) && rule.pattern.test(text),
+      // A purchase on the card is never the card's bill, whatever the merchant is called.
+      !(options.card && rule.reason === 'cardBill') &&
+      (rule.direction === 'both' || rule.direction === line.direction) &&
+      rule.pattern.test(text),
   );
   if (skip) {
     return {

@@ -18,7 +18,7 @@ const GROUPS: { title: string; icon: LucideIcon; items: string[] }[] = [
     icon: LayoutList,
     items: [
       'Income and expenses, with recurring payments',
-      'Import a bank statement, CSV or PDF, read privately on your phone: checked against its running balance, already-recorded entries left out, and categories learned from your choices',
+      'Import a bank or credit card statement, CSV or PDF, read privately on your phone: checked against its running balance, already-recorded entries left out, and categories learned from your choices',
       'Monthly balances and a month-end review',
       'Investments, PMS, PF, PPF, NPS and gratuity',
       'Automatic monthly contributions to your investments',

@@ -294,8 +294,8 @@ export function CashFlowPage() {
               <FileUp size={18} />
             </span>
             <span className={styles.importText}>
-              <strong>Import a bank statement</strong>
-              <span>CSV or PDF, sorted into income and spending for you to check</span>
+              <strong>Import a statement</strong>
+              <span>Bank or credit card, CSV or PDF, sorted for you to check</span>
             </span>
             <ChevronRight aria-hidden="true" size={18} />
           </button>
@@ -442,7 +442,7 @@ export function CashFlowPage() {
         </Modal>
       ) : null}
       {adding === 'import' ? (
-        <Modal fullScreenOnPhone onClose={() => setAdding(null)} title="Import bank statement" wide>
+        <Modal fullScreenOnPhone onClose={() => setAdding(null)} title="Import statement" wide>
           <ImportStatement onDone={() => setAdding(null)} />
         </Modal>
       ) : null}
