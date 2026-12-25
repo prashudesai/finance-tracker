@@ -1,7 +1,8 @@
 {
-  "version": "1.59.1",
+  "version": "1.59.2",
   "released": "2026-12-25",
   "notes": [
+    "A form you've closed stays closed after a reload, on going back, or when you hide amounts",
     "Add income and other forms open with the first box in view on iPhone, not scrolled off the top",
     "Add income works like Add expense: your usual sources are one tap, with the date and notes folded away",
     "Insurance policies on Wealth: cover, nominee, claims helpline and renewal dates in one place",
@@ -12,7 +13,6 @@
     "Pages with nothing recorded say what to add, in place of rows of zeros",
     "Adding an expense starts on the amount, with the categories you use most as buttons",
     "Amounts show commas as you type them, like 20,80,000",
-    "Search is in the header on every page, and the + menu can add money to any investment or import a statement",
-    "Review several ordinary months together, and Undo takes the whole review back"
+    "Search is in the header on every page, and the + menu can add money to any investment or import a statement"
   ]
 }

@@ -13,7 +13,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
+import {
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  type Location,
+} from 'react-router';
 import { QuickAdd } from './features/dashboard/QuickAdd';
 import { planningSection } from './features/analytics/sections';
 import { Dashboard } from './features/dashboard/Dashboard';
@@ -278,7 +286,7 @@ export function Shell({
   }, [loaded, runSchedules]);
 
   // A new title is how screen readers know the page changed.
-  const { pathname, search } = useLocation();
+  const { pathname, search, state: target } = useLocation() as Location<unknown>;
   const navigate = useNavigate();
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -297,6 +305,30 @@ export function Shell({
       void navigate(pathname, { replace: true, state: { add } });
     }
   }, [loaded, navigate, pathname, search]);
+
+  // What a link asked a page to open is for that visit only. Left in the browser's history, it
+  // would open again on a reload or on coming back. The page itself still has it from the router.
+  useEffect(() => {
+    const entry = window.history.state as { usr?: unknown } | null;
+    if (entry?.usr) window.history.replaceState({ ...entry, usr: null }, '');
+  }, [target]);
+
+  // Hiding amounts draws the page afresh, which would open it again too, so that waits until the
+  // router has let go of it.
+  const amountsWaiting = useRef(false);
+  const switchAmounts = () => {
+    if (!target) {
+      toggleAmounts();
+      return;
+    }
+    amountsWaiting.current = true;
+    void navigate(`${pathname}${search}`, { replace: true });
+  };
+  useEffect(() => {
+    if (target || !amountsWaiting.current) return;
+    amountsWaiting.current = false;
+    toggleAmounts();
+  }, [target, toggleAmounts]);
 
   const family = account?.family;
   useEffect(() => {
@@ -365,7 +397,7 @@ export function Shell({
             aria-label={amountsHidden ? 'Show amounts' : 'Hide amounts'}
             aria-pressed={amountsHidden}
             className={ui.iconButton}
-            onClick={toggleAmounts}
+            onClick={switchAmounts}
             type="button"
             data-tip={amountsHidden ? 'Show amounts' : 'Hide amounts'}
           >
