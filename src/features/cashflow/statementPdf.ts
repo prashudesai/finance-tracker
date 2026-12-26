@@ -1,4 +1,4 @@
-import { columnsOf } from '../../domain/statement';
+import { columnsOf } from '../../domain/statement/columns';
 
 /** A statement PDF locked with a password, as many banks send them. */
 export class PdfPasswordError extends Error {

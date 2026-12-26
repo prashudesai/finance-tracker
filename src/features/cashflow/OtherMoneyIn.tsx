@@ -1,7 +1,7 @@
 import { ArrowDownToLine, Landmark } from 'lucide-react';
 import type { TrackerData } from '../../data/repository';
 import { holdingDisplayName } from '../../domain/activity';
-import { trackingStart } from '../../domain/analytics';
+import { trackingStart } from '../../domain/analytics/flows';
 import { formatDay, formatMoney } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
 import styles from './OtherMoneyIn.module.css';

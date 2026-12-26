@@ -1,6 +1,6 @@
 import { emptyTrackerData, type TrackerData } from '../data/repository';
 import type { Holding, Loan } from '../schema/records';
-import { closeMonth } from './analytics';
+import { closeMonth } from './analytics/houseExpense';
 import { bankGap } from './bankGap';
 
 const income = (month: string, amount = 1_00_000) => ({

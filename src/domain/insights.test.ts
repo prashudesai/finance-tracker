@@ -10,7 +10,8 @@ import {
   type Loan,
   type RecurringRule,
 } from '../schema/records';
-import { dailyInsights, insights, type Insight } from './insights';
+import { dailyInsights, insights } from './insights';
+import type { Insight } from './insights/types';
 import { monthRecap, recapMonths } from './recap';
 
 const TODAY = '2026-11-10';

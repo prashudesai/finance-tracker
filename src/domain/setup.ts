@@ -1,5 +1,5 @@
 import type { TrackerData } from '../data/repository';
-import { monthCloser } from './analytics';
+import { monthCloser } from './analytics/houseExpense';
 import { roundMoney } from './calendar';
 
 /** What a new tracker needs before its figures mean much, in the order setup asks. */

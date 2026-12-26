@@ -10,7 +10,8 @@ import { Shell, type Account } from './Shell';
 import { useTracker } from './store/tracker';
 import { formatAmount, formatMoney, formatMonth, localDate } from './ui/format';
 import type { TrackerData } from './data/repository';
-import { isMonthEnd, netWorth } from './domain/analytics';
+import { isMonthEnd } from './domain/analytics/reviews';
+import { netWorth } from './domain/analytics/netWorth';
 import { searchRecords } from './domain/search';
 import { previousMonth } from './domain/calendar';
 

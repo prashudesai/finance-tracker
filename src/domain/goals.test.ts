@@ -20,13 +20,9 @@ import {
   retirementTarget,
   unassignedValue,
 } from './goals';
-import {
-  averageContributions,
-  holdingGroups,
-  holdingLabel,
-  monthlyOverview,
-  trackingStart,
-} from './analytics';
+import { averageContributions, trackingStart } from './analytics/flows';
+import { holdingGroups, holdingLabel } from './analytics/positions';
+import { monthlyOverview } from './analytics';
 import { insights } from './insights';
 
 const holding = (id: string, value: number, extra: Partial<Holding> = {}): Holding => ({

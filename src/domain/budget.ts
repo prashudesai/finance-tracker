@@ -1,6 +1,7 @@
 import type { TrackerData } from '../data/repository';
 import type { Budget, BudgetLine } from '../schema/records';
-import { isAnyHouseExpense, isEmi } from './analytics';
+import { isAnyHouseExpense } from './analytics/houseExpense';
+import { isEmi } from './analytics/repayments';
 import {
   daysInMonth,
   financialYearRange,

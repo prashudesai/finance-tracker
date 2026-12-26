@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { isAnyHouseExpense, isRepayment } from '../../domain/analytics';
+import { isAnyHouseExpense } from '../../domain/analytics/houseExpense';
+import { isRepayment } from '../../domain/analytics/repayments';
 import { budgetReminders } from '../../domain/budget';
 import { addDays } from '../../domain/calendar';
 import { upcomingCommitments } from '../../domain/recurring';

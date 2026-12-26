@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
-import type { CategoryRow } from '../../domain/analytics';
+import type { CategoryRow } from '../../domain/analytics/positions';
 import { lastDayOfMonth, previousMonth } from '../../domain/calendar';
 import { holdingValue } from '../../domain/holdings';
 import type { TrackerData } from '../../data/repository';

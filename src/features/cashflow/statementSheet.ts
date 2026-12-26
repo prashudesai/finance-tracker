@@ -1,4 +1,4 @@
-import { findHeader } from '../../domain/statement';
+import { findHeader } from '../../domain/statement/columns';
 
 /**
  * Reads an Excel statement on the device, without a spreadsheet library: an .xlsx file is a zip

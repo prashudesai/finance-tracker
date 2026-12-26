@@ -1,5 +1,5 @@
 import { emptyTrackerData, type RecordWrite, type TrackerData } from '../data/repository';
-import { monthsToReview } from './analytics';
+import { monthsToReview } from './analytics/reviews';
 import { buildChange, undoWrites } from './changes';
 import { reviewList, reviewWrites } from './monthReviews';
 

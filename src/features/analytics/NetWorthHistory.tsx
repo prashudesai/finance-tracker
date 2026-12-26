@@ -1,6 +1,6 @@
 import { TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { netWorthHistory } from '../../domain/analytics';
+import { netWorthHistory } from '../../domain/analytics/netWorth';
 import { useIsPhone } from '../../ui/useIsPhone';
 import { useBankInNetWorth, useView } from '../../store/tracker';
 import { LineChart } from '../../ui/charts';

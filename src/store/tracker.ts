@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { withHouseExpenses } from '../domain/analytics';
+import { withHouseExpenses } from '../domain/analytics/houseExpense';
 import { buildChange, pruneWrites, undoWrites } from '../domain/changes';
 import { dueContributions } from '../domain/holdings';
 import { plainError } from '../data/errors';

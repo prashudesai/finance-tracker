@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
-import { holdingRows, netWorth } from '../../domain/analytics';
+import { holdingRows } from '../../domain/analytics/positions';
+import { netWorth } from '../../domain/analytics/netWorth';
 import { debtFreeMonth, summarizeLoans } from '../../domain/summary';
 import { useView } from '../../store/tracker';
 import {

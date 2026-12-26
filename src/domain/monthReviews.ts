@@ -1,11 +1,6 @@
 import type { RecordWrite, TrackerData } from '../data/repository';
-import {
-  houseExpenseToSave,
-  monthCloser,
-  monthSignature,
-  monthsToReview,
-  savedHouseExpenseId,
-} from './analytics';
+import { houseExpenseToSave, monthCloser, savedHouseExpenseId } from './analytics/houseExpense';
+import { monthSignature, monthsToReview } from './analytics/reviews';
 import { bankGap } from './bankGap';
 
 /**

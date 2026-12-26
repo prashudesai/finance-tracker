@@ -1,6 +1,7 @@
 import type { TrackerData } from '../data/repository';
 import type { Income } from '../schema/records';
-import { isRepayment, trackingStart } from './analytics';
+import { isRepayment } from './analytics/repayments';
+import { trackingStart } from './analytics/flows';
 import { financialYearRange, nextMonth, previousMonth, roundMoney } from './calendar';
 
 /**

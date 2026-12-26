@@ -1,17 +1,16 @@
 import {
-  Banknote,
   CalendarClock,
   Landmark,
-  Layers,
-  Pencil,
   PiggyBank,
   SlidersHorizontal,
   Sunset,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import { Fragment, useMemo, useRef, useState } from 'react';
-import { averageContributions, holdingGroups, netWorth } from '../../domain/analytics';
+import { useMemo, useRef, useState } from 'react';
+import { averageContributions } from '../../domain/analytics/flows';
+import { holdingGroups } from '../../domain/analytics/positions';
+import { netWorth } from '../../domain/analytics/netWorth';
 import {
   addMonths,
   ageOn,
@@ -30,73 +29,26 @@ import {
   type RetirementPart,
 } from '../../domain/retirement';
 import { useSaveSettings, useSettings, useSpendingHousehold } from '../../store/tracker';
-import { LineChart } from '../../ui/charts';
 import { Field } from '../../ui/Field';
 import { formatAmount, formatShortMonthYear, localDate } from '../../ui/format';
-import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import { useIsPhone } from '../../ui/useIsPhone';
-import { useMedia } from '../../ui/useMedia';
+import { AfterRetiring } from './AfterRetiring';
 import styles from './Goals.module.css';
+import { RetirementCharts } from './RetirementCharts';
+import { MoneyField, NumberField } from './RetirementFields';
+import { RetirementNeed } from './RetirementNeed';
+import { RetirementYears } from './RetirementYears';
 import {
   afterOf,
-  BEHAVIOURS,
   DEFAULTS,
   draftOf,
-  EVERY,
   monthlyOf,
-  MOVED,
   RETIRE_AT,
   type AfterDraft,
   type Assumptions,
 } from './retirementInputs';
 
-/** A number field that keeps what's typed, even mid-edit, and reports a number. */
-function NumberField({
-  label,
-  value,
-  onChange,
-  step = 1,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  step?: number;
-}) {
-  return (
-    <Field label={label}>
-      <input
-        inputMode="decimal"
-        onChange={(event) => onChange(event.target.value)}
-        step={step}
-        type="number"
-        value={value}
-      />
-    </Field>
-  );
-}
-
-/** The same for an amount in rupees, with commas as it's typed. */
-function MoneyField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field label={label}>
-      <MoneyInput onValue={onChange} value={value} />
-    </Field>
-  );
-}
-
-/**
- * Follows the fund year by year: growing with savings contributions until retirement, then
- * paying expenses that rise with inflation, while what's left keeps growing.
- */
 /** Life in three stretches: working, retired on the fund, and any years it doesn't cover. */
 function Timeline({
   age,
@@ -138,19 +90,15 @@ function Timeline({
   );
 }
 
-const BEHAVIOUR_HINTS = {
-  growth: 'Keeps growing after you retire, and is sold bit by bit when spending needs it.',
-  income: 'Pays you regularly, like an FD or SCSS, and its value stays the same.',
-  both: 'Keeps growing and pays you as well, like a dividend fund or a rented flat.',
-} as const;
-
+/**
+ * Follows the fund year by year: growing with savings contributions until retirement, then
+ * paying expenses that rise with inflation, while what's left keeps growing.
+ */
 export function RetirementPlanner() {
   const data = useSpendingHousehold();
   const settings = useSettings();
   const save = useSaveSettings();
   const phone = useIsPhone();
-  // Wide enough for the two charts side by side, each drawn in its narrower form.
-  const paired = useMedia('(min-width: 1000px)');
   const today = localDate();
   const saved = settings.retirement ?? DEFAULTS;
 
@@ -183,11 +131,8 @@ export function RetirementPlanner() {
   }));
   const [contributions, setContributions] = useState(saved.contributions);
   const [fundKind, setFundKind] = useState(saved.fund);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [chart, setChart] = useState<'fund' | 'spending'>('fund');
   // The investment open for editing after retiring; the rest show what they do.
   const [editingAfter, setEditingAfter] = useState<string | null>(null);
-  const [spendPicked, setSpendPicked] = useState(0);
   // Opened by hand or by an error, the assumptions stay open until closed by hand.
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
@@ -388,48 +333,6 @@ export function RetirementPlanner() {
   };
   // Nothing saved yet means the dates are new, so the button shows once they're entered.
   const changed = JSON.stringify(next) !== JSON.stringify(settings.retirement ?? null);
-  /**
-   * The plan by year of age: the fund at the end of each, and, once retired, that year's
-   * spending against what the fund makes, both at a yearly rate so a part year doesn't dip.
-   */
-  const ages: {
-    age: number;
-    fund: number;
-    retired: boolean;
-    spending: number;
-    earned: number;
-  }[] = [];
-  if (plan) {
-    let retiredMonths = 0;
-    plan.monthly.forEach((month, index) => {
-      const at = ageAt(index);
-      let row = ages.at(-1);
-      if (!row || row.age !== at) {
-        retiredMonths = 0;
-        row = { age: at, fund: 0, retired: false, spending: 0, earned: 0 };
-        ages.push(row);
-      }
-      row.fund = month.fund;
-      if (index >= plan.monthsToRetire) {
-        retiredMonths += 1;
-        row.retired = true;
-        // Kept as a running yearly rate over the retired months so far.
-        row.spending =
-          (row.spending * (retiredMonths - 1)) / retiredMonths +
-          (month.expense * 12) / retiredMonths;
-        row.earned =
-          (row.earned * (retiredMonths - 1)) / retiredMonths + (month.earned * 12) / retiredMonths;
-      }
-    });
-  }
-  const retireAgeIndex = ages.findIndex((row) => row.retired);
-  const retiredAges = ages.filter((row) => row.retired);
-  // The age picked on the spending chart, from the first year retired.
-  const spendIndex = Math.min(spendPicked, retiredAges.length - 1);
-  const spendRow = retiredAges[spendIndex];
-  // The first year spending passes what the fund makes, when it starts to shrink.
-  const shrinksFrom = retiredAges.find((row) => row.spending > row.earned);
-  const shown = ages[picked ?? retireAgeIndex];
 
   return (
     <section aria-label="Retirement planner" className={ui.card} ref={sectionRef}>
@@ -528,262 +431,39 @@ export function RetirementPlanner() {
       ) : null}
 
       {need ? (
-        <section aria-label="What you'll need" className={styles.need}>
-          <div className={ui.split}>
-            <strong>What you'll need, realistically</strong>
-            <span className={ui.chip}>
-              {need.rates.inflation}% inflation ·{' '}
-              {each
-                ? `${need.rates.growthBefore}% growth before retiring, then your rates`
-                : need.rates.growthBefore === need.rates.growthAfter
-                  ? `${need.rates.growthBefore}% growth`
-                  : `${need.rates.growthBefore}% growth before retiring, ${need.rates.growthAfter}% after`}
-            </span>
-          </div>
-          <div
-            aria-hidden="true"
-            className={styles.needMeter}
-            data-tone={need.gap > 0 ? 'watch' : 'good'}
-          >
-            <i
-              style={{
-                width: `${Math.min(100, need.needed > 0 ? (need.onCourse / need.needed) * 100 : 100)}%`,
-              }}
-            />
-          </div>
-          <div className={styles.needFigures}>
-            <div>
-              <span className={ui.caption}>Needed at {retireAge}</span>
-              <strong>{formatAmount(need.needed)}</strong>
-              <small>
-                About {Math.round(need.yearsOfSpending)} years of spending then, to last until{' '}
-                {untilAge}
-              </small>
-            </div>
-            <div>
-              <span className={ui.caption}>On course for</span>
-              <strong>{formatAmount(need.onCourse)}</strong>
-              <small>
-                {need.gap > 0
-                  ? `${formatAmount(need.gap)} short`
-                  : `${formatAmount(need.onCourse - need.needed)} to spare`}
-                {plan && need.onCourse !== plan.fundAtRetirement
-                  ? `. Your plan's ${inputs.growthBefore}% growth gives ${formatAmount(plan.fundAtRetirement)}`
-                  : ''}
-              </small>
-            </div>
-          </div>
-          <p className={ui.caption} style={{ margin: 0 }}>
-            {need.monthlyInvesting === null
-              ? `To keep spending ${formatAmount(inputs.monthlyExpense)} a month in today's rupees, the fund has to last ${untilAge - retireAge} years.`
-              : need.gap > 0
-                ? `Invest about ${formatAmount(need.monthlyInvesting)} a month from now, rising ${inputs.stepUp}% a year, to retire at ${retireAge} on today's ${formatAmount(inputs.monthlyExpense)} a month. You invest ${formatAmount(monthlyContribution)} a month now.`
-                : need.monthlyInvesting === 0
-                  ? `Your fund today gets there on its own, even without investing more. You invest ${formatAmount(monthlyContribution)} a month now.`
-                  : `Your current ${formatAmount(monthlyContribution)} a month, rising ${inputs.stepUp}% a year, gets there. About ${formatAmount(need.monthlyInvesting)} a month would be enough.`}
-          </p>
-          {usesRosierRates ? (
-            <p className={ui.caption} style={{ margin: 0 }}>
-              Your assumptions above are more hopeful than {REALISTIC.inflation}% inflation and{' '}
-              {REALISTIC.growthBefore}% growth.{' '}
-              <button
-                className={styles.reset}
-                onClick={() => {
-                  setValues((current) => ({
-                    ...current,
-                    inflation: String(REALISTIC.inflation),
-                    growthBefore: String(REALISTIC.growthBefore),
-                    growthAfter: String(REALISTIC.growthAfter),
-                  }));
-                }}
-                type="button"
-              >
-                Use these rates
-              </button>
-            </p>
-          ) : null}
-        </section>
+        <RetirementNeed
+          each={each}
+          fundAtRetirement={plan?.fundAtRetirement ?? null}
+          inputs={inputs}
+          need={need}
+          onUseRates={() =>
+            setValues((current) => ({
+              ...current,
+              inflation: String(REALISTIC.inflation),
+              growthBefore: String(REALISTIC.growthBefore),
+              growthAfter: String(REALISTIC.growthAfter),
+            }))
+          }
+          rosier={usesRosierRates}
+        />
       ) : null}
 
-      {plan && retiredAges.length > 1 ? (
-        <div aria-label="Chart" className={styles.chartTabs} role="group">
-          {(
-            [
-              ['fund', 'Fund by age'],
-              ['spending', 'Spending after retiring'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              aria-pressed={chart === key}
-              className={styles.chartTab}
-              key={key}
-              onClick={() => setChart(key)}
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <div className={styles.retireCharts}>
-        {plan && ages.length > 1 && (chart === 'fund' || retiredAges.length <= 1) ? (
-          <div className={styles.retireChart}>
-            <LineChart
-              fromZero
-              narrow={phone || paired}
-              onPick={setPicked}
-              picked={picked ?? retireAgeIndex}
-              plain
-              series={[
-                {
-                  name: 'Fund value',
-                  points: ages.map((row) => ({ label: String(row.age), value: row.fund })),
-                },
-              ]}
-              title="Your fund at the end of each year of age"
-            />
-            <p className={styles.milestoneNote}>
-              <span aria-hidden="true">┃</span> The line marks retirement in{' '}
-              {monthLabel(plan.monthsToRetire)}, at {ageAt(plan.monthsToRetire)}, with{' '}
-              {formatAmount(plan.fundAtRetirement)}.
-            </p>
-            {shown ? (
-              <p aria-live="polite" className={ui.caption} style={{ margin: 0 }}>
-                <strong>
-                  Age {shown.age}
-                  {shown.retired ? ', retired' : ''}
-                </strong>
-                : {formatAmount(shown.fund)} at the end of the year
-                {shown.retired
-                  ? `, spending ${formatAmount(shown.spending)} a year while the fund makes ${formatAmount(shown.earned)}`
-                  : ''}
-                . Tap the chart to see another age.
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {plan && retiredAges.length > 1 && chart === 'spending' ? (
-          <div className={styles.retireChart}>
-            <LineChart
-              fromZero
-              narrow={phone || paired}
-              onPick={setSpendPicked}
-              picked={spendIndex}
-              plain
-              series={[
-                {
-                  name: 'Spending a year',
-                  color: 'var(--series-expense)',
-                  points: retiredAges.map((row) => ({
-                    label: String(row.age),
-                    value: row.spending,
-                  })),
-                },
-              ]}
-              title="Yearly spending after you retire, by age"
-            />
-            <p className={ui.caption} style={{ margin: 0 }}>
-              Rising {inputs.inflation}% a year with prices:{' '}
-              {formatAmount(retiredAges[0]?.spending ?? 0)} a year at {retiredAges[0]?.age}, and{' '}
-              {formatAmount(retiredAges.at(-1)?.spending ?? 0)} by {retiredAges.at(-1)?.age}.
-              {shrinksFrom
-                ? ` From ${shrinksFrom.age}, that's more than the fund makes, so it starts to shrink.`
-                : ' The fund makes more than this every year, so it keeps growing.'}
-            </p>
-            {spendRow ? (
-              <p aria-live="polite" className={ui.caption} style={{ margin: 0 }}>
-                <strong>Age {spendRow.age}</strong>: spending {formatAmount(spendRow.spending)} a
-                year, about {formatAmount(spendRow.spending / 12)} a month. Tap the chart to see
-                another age.
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      <RetirementCharts
+        ageAt={ageAt}
+        inflation={inputs.inflation}
+        monthLabel={monthLabel}
+        plan={plan}
+      />
 
       {plan ? (
-        <details className={ui.fold}>
-          <summary>Year by year</summary>
-          <p className={ui.caption}>
-            From this month on. Your fund today already includes everything put in so far.
-          </p>
-          {phone ? (
-            <ul className={ui.list}>
-              {plan.years.map((row) => (
-                <Fragment key={row.start}>
-                  {row.start === plan.monthsToRetire && row.retired ? (
-                    <li className={styles.milestone}>
-                      Retire in {monthLabel(row.start)} at {ageAt(row.start)}, with{' '}
-                      {formatAmount(plan.fundAtRetirement)}
-                    </li>
-                  ) : null}
-                  <li className={ui.row}>
-                    <div className={ui.rowMain}>
-                      <div className={ui.rowTitle}>
-                        {fySpan(row)}
-                        <span className={ui.caption}> · age {ageAt(row.start)}</span>
-                      </div>
-                      <div className={ui.rowDetail}>
-                        {row.retired
-                          ? `${row.payouts > 0 ? `Pays ${formatAmount(row.payouts)} · ` : ''}Takes ${formatAmount(row.withdrawn)} · grows ${formatAmount(row.growth)}`
-                          : `Adds ${formatAmount(row.added)} · grows ${formatAmount(row.growth)}`}
-                        {row.unpaid > 0 ? ` · ${formatAmount(row.unpaid)} not covered` : ''}
-                      </div>
-                    </div>
-                    <span className={ui.amount}>{formatAmount(row.fundEnd)}</span>
-                  </li>
-                </Fragment>
-              ))}
-            </ul>
-          ) : (
-            <div aria-label="Scrollable table" className={ui.tableWrap} role="group" tabIndex={0}>
-              <table className={ui.table}>
-                <thead>
-                  <tr>
-                    <th>Financial year · age</th>
-                    <th className={ui.numeric}>Fund at start</th>
-                    <th className={ui.numeric}>Added</th>
-                    <th className={ui.numeric}>Growth</th>
-                    {each ? <th className={ui.numeric}>Payouts</th> : null}
-                    <th className={ui.numeric}>{each ? 'Sold' : 'Taken out'}</th>
-                    <th className={ui.numeric}>Fund at end</th>
-                    <th className={ui.numeric}>Expenses</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {plan.years.map((row) => (
-                    <Fragment key={row.start}>
-                      {row.start === plan.monthsToRetire && row.retired ? (
-                        <tr className={styles.milestoneRow}>
-                          <td colSpan={each ? 8 : 7}>
-                            Retire in {monthLabel(row.start)} at {ageAt(row.start)}, with{' '}
-                            {formatAmount(plan.fundAtRetirement)}
-                          </td>
-                        </tr>
-                      ) : null}
-                      <tr>
-                        <td>
-                          {fySpan(row)} · age {ageAt(row.start)}
-                        </td>
-                        <td className={ui.numeric}>{formatAmount(row.fundStart)}</td>
-                        <td className={ui.numeric}>{formatAmount(row.added)}</td>
-                        <td className={ui.numeric}>{formatAmount(row.growth)}</td>
-                        {each ? <td className={ui.numeric}>{formatAmount(row.payouts)}</td> : null}
-                        <td className={ui.numeric}>{formatAmount(row.withdrawn)}</td>
-                        <td className={ui.numeric}>{formatAmount(row.fundEnd)}</td>
-                        <td className={ui.numeric}>
-                          {formatAmount(row.expenses)}
-                          {row.unpaid > 0 ? ` (${formatAmount(row.unpaid)} not covered)` : ''}
-                        </td>
-                      </tr>
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </details>
+        <RetirementYears
+          ageAt={ageAt}
+          each={each}
+          fySpan={fySpan}
+          monthLabel={monthLabel}
+          phone={phone}
+          plan={plan}
+        />
       ) : null}
 
       <details
@@ -961,231 +641,14 @@ export function RetirementPlanner() {
             </div>
           </div>
           {each ? (
-            <ul aria-label="Each investment after retiring" className={styles.afterList}>
-              {groups.map((group) => {
-                const draft = draftFor(group.key);
-                const after = afterOf(draft);
-                const atRetirement = plan?.partsAtRetirement.find(
-                  (part) => part.name === group.key,
-                );
-                const moved = plan?.partsAtRetirement.find(
-                  (part) => part.name === `${group.key}${MOVED}`,
-                );
-                const monthly = (part: RetirementPart | undefined, payout: number) =>
-                  formatAmount(Math.round(((part?.value ?? 0) * payout) / 1200));
-                const pays =
-                  draft.payoutIn === 'amount'
-                    ? Number(draft.payoutAmount) > 0
-                      ? `pays ${formatAmount(Number(draft.payoutAmount))} a ${draft.payoutEvery}`
-                      : 'pays an amount not set yet'
-                    : `pays ${draft.payout || 0}% of its value a year`;
-                const does =
-                  draft.behaviour === 'growth'
-                    ? `Grows ${draft.growth || 0}% a year`
-                    : draft.behaviour === 'income'
-                      ? `Income: ${pays}`
-                      : `Grows ${draft.growth || 0}% and ${pays}`;
-                const extra = [
-                  draft.behaviour !== 'income' && draft.moving
-                    ? `moves ${draft.moveShare || 0}% into income`
-                    : '',
-                  draft.behaviour !== 'growth' && draft.sellable ? 'can be sold' : '',
-                ].filter(Boolean);
-                const open = editingAfter === group.key;
-                const Icon =
-                  draft.behaviour === 'growth'
-                    ? TrendingUp
-                    : draft.behaviour === 'income'
-                      ? Banknote
-                      : Layers;
-                return (
-                  <li className={styles.afterRow} data-open={open || undefined} key={group.key}>
-                    <button
-                      aria-expanded={open}
-                      aria-label={`${group.label}: ${does}. ${open ? 'Close' : 'Edit'}`}
-                      className={styles.afterTile}
-                      onClick={() => setEditingAfter(open ? null : group.key)}
-                      type="button"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={styles.afterIcon}
-                        data-kind={draft.behaviour}
-                      >
-                        <Icon size={18} />
-                      </span>
-                      <span className={styles.afterText}>
-                        <strong>{group.label}</strong>
-                        <small>
-                          {formatAmount(Math.round(group.value))} today
-                          {group.holdings.length > 1 ? ` · ${group.holdings.length} accounts` : ''}
-                        </small>
-                        <span className={styles.afterDoes}>
-                          {does}
-                          {extra.length > 0 ? ` · ${extra.join(' · ')}` : ''}
-                        </span>
-                      </span>
-                      <span className={styles.afterEdit}>
-                        {open ? 'Done' : <Pencil aria-hidden="true" size={15} />}
-                      </span>
-                    </button>
-                    {open ? (
-                      <div className={styles.afterEditor}>
-                        <div
-                          aria-label={`${group.label} after retiring`}
-                          className={styles.behaviours}
-                          role="radiogroup"
-                        >
-                          {BEHAVIOURS.map(([key, label]) => (
-                            <button
-                              aria-checked={draft.behaviour === key}
-                              className={styles.behaviour}
-                              key={key}
-                              onClick={() => setDraft(group.key, { behaviour: key })}
-                              role="radio"
-                              type="button"
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                        <p className={styles.afterHint}>{BEHAVIOUR_HINTS[draft.behaviour]}</p>
-                        {draft.behaviour !== 'income' ? (
-                          <div className={styles.afterFields}>
-                            <NumberField
-                              label="Grows a year (%)"
-                              onChange={(value) => setDraft(group.key, { growth: value })}
-                              step={0.5}
-                              value={draft.growth}
-                            />
-                          </div>
-                        ) : null}
-                        {draft.behaviour !== 'growth' ? (
-                          <div className={styles.afterStep}>
-                            <span className={styles.afterStepLabel}>How does it pay you?</span>
-                            <div
-                              aria-label={`How ${group.label} pays`}
-                              className={styles.payIn}
-                              role="radiogroup"
-                            >
-                              {(
-                                [
-                                  ['amount', '₹ amount'],
-                                  ['percent', '% a year'],
-                                ] as const
-                              ).map(([key, label]) => (
-                                <button
-                                  aria-checked={draft.payoutIn === key}
-                                  className={styles.behaviour}
-                                  key={key}
-                                  onClick={() => setDraft(group.key, { payoutIn: key })}
-                                  role="radio"
-                                  type="button"
-                                >
-                                  {label}
-                                </button>
-                              ))}
-                            </div>
-                            {draft.payoutIn === 'amount' ? (
-                              <div
-                                aria-label={`How often ${group.label} pays`}
-                                className={styles.every}
-                                role="radiogroup"
-                              >
-                                {EVERY.map(([key, label]) => (
-                                  <button
-                                    aria-checked={draft.payoutEvery === key}
-                                    className={styles.behaviour}
-                                    key={key}
-                                    onClick={() => setDraft(group.key, { payoutEvery: key })}
-                                    role="radio"
-                                    type="button"
-                                  >
-                                    {label}
-                                  </button>
-                                ))}
-                              </div>
-                            ) : null}
-                            <div className={styles.afterFields}>
-                              {draft.payoutIn === 'amount' ? (
-                                <MoneyField
-                                  label={`Amount each ${draft.payoutEvery} (₹)`}
-                                  onChange={(value) => setDraft(group.key, { payoutAmount: value })}
-                                  value={draft.payoutAmount}
-                                />
-                              ) : (
-                                <NumberField
-                                  label="Share of its value paid a year (%)"
-                                  onChange={(value) => setDraft(group.key, { payout: value })}
-                                  step={0.1}
-                                  value={draft.payout}
-                                />
-                              )}
-                            </div>
-                          </div>
-                        ) : null}
-                        {draft.behaviour !== 'growth' && atRetirement ? (
-                          <span className={ui.caption}>
-                            {after.payoutFixed
-                              ? `${formatAmount(after.payoutFixed.amount)} a ${after.payoutFixed.every} from when you retire${after.payoutFixed.every === 'month' ? '' : `, about ${formatAmount(Math.round(monthlyOf(after.payoutFixed)))} a month`}${atRetirement.value > 0 ? `, or ${((monthlyOf(after.payoutFixed) * 1200) / atRetirement.value).toFixed(1)}% a year of ${formatAmount(atRetirement.value)}` : ''}`
-                              : `About ${monthly(atRetirement, after.payout)} a month when you retire, on ${formatAmount(atRetirement.value)}`}
-                            {draft.behaviour === 'income' ? ', which stays the same' : ''}.
-                          </span>
-                        ) : null}
-                        {draft.behaviour !== 'growth' ? (
-                          <label className={ui.check}>
-                            <input
-                              checked={draft.sellable}
-                              onChange={(event) =>
-                                setDraft(group.key, { sellable: event.target.checked })
-                              }
-                              type="checkbox"
-                            />
-                            If other money runs out, this can be sold too
-                          </label>
-                        ) : null}
-                        {draft.behaviour !== 'income' ? (
-                          <label className={ui.check}>
-                            <input
-                              checked={draft.moving}
-                              onChange={(event) =>
-                                setDraft(group.key, { moving: event.target.checked })
-                              }
-                              type="checkbox"
-                            />
-                            At retirement, move part of it into something that pays income
-                          </label>
-                        ) : null}
-                        {draft.behaviour !== 'income' && draft.moving ? (
-                          <>
-                            <div className={styles.afterFields}>
-                              <NumberField
-                                label="Share to move (%)"
-                                onChange={(value) => setDraft(group.key, { moveShare: value })}
-                                step={5}
-                                value={draft.moveShare}
-                              />
-                              <NumberField
-                                label="It pays a year (%)"
-                                onChange={(value) => setDraft(group.key, { movePayout: value })}
-                                step={0.1}
-                                value={draft.movePayout}
-                              />
-                            </div>
-                            {moved && after.move ? (
-                              <span className={ui.caption}>
-                                {formatAmount(moved.value)} moved, such as into SCSS or an annuity,
-                                paying about {monthly(moved, after.move.payout)} a month.
-                              </span>
-                            ) : null}
-                          </>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+            <AfterRetiring
+              atRetirement={plan?.partsAtRetirement ?? []}
+              draftFor={draftFor}
+              editing={editingAfter}
+              groups={groups}
+              onChange={setDraft}
+              onEdit={setEditingAfter}
+            />
           ) : null}
           {each ? (
             <span className={ui.caption}>

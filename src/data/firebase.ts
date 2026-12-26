@@ -1,13 +1,7 @@
-import { initializeApp } from 'firebase/app';
 import {
-  browserLocalPersistence,
-  browserPopupRedirectResolver,
   deleteUser,
   GoogleAuthProvider,
-  initializeAuth,
-  onAuthStateChanged,
   reauthenticateWithPopup,
-  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -29,7 +23,9 @@ import {
 import type { ErrorReport } from '../domain/errorReport';
 import type { FamilyAccess, FeedbackKind } from '../Shell';
 import type { RecordCodec } from './crypto';
+import { app, auth } from './firebaseAuth';
 import { firestoreRepository } from './firestoreRepository';
+import { invitationOrOffline } from './membershipMemory';
 import {
   deleteHousehold,
   deleteKeyring,
@@ -41,28 +37,10 @@ import {
   type VaultMembership,
 } from './vault';
 
-// Firebase web configuration identifies the project; it is not a secret.
-const app = initializeApp({
-  apiKey: 'AIzaSyAecTwMoXpLt53cgbOQcdUA4-dtQiRF2iQ',
-  authDomain: 'finance-trackerp.firebaseapp.com',
-  projectId: 'finance-trackerp',
-  appId: '1:223707453815:web:2d35079b430a7ee15ae972',
-});
-
-const auth = initializeAuth(app, {
-  persistence: browserLocalPersistence,
-  popupRedirectResolver: browserPopupRedirectResolver,
-});
-
 // The local cache gives offline reads, queued writes and multi-tab sync.
 const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
-
-export const watchUser = (onChange: (user: User | null) => void) =>
-  onAuthStateChanged(auth, onChange);
-
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider());
 
 export const signOutUser = async () => {
   if (auth.currentUser) await forgetOnDevice(auth.currentUser.uid);
@@ -97,7 +75,7 @@ export async function resolveMembership(user: User): Promise<Membership> {
   const email = user.email?.toLowerCase();
   if (email) {
     const invite = doc(db, 'memberships', email);
-    const data = (await getDoc(invite)).data();
+    const data = (await invitationOrOffline(user.uid, () => getDoc(invite)))?.data();
     if (data?.accepted === true) return { householdId: data.householdId, role: data.role };
     if (data && window.confirm(`Join a shared family tracker as ${data.role}?`)) {
       await updateDoc(invite, { accepted: true });

@@ -1,6 +1,6 @@
 import { ArrowDownToLine, History, Landmark, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { holdingLabel, type CategoryRow, type PositionRow } from '../../domain/analytics';
+import { holdingLabel, type CategoryRow, type PositionRow } from '../../domain/analytics/positions';
 import type { RecordWrite } from '../../data/repository';
 import {
   averageMonthlyPayout,

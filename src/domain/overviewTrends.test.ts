@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
 import { EMI_CATEGORY, type Contribution, type Expense, type Income } from '../schema/records';
-import { isRepayment, monthlyOverview, overviewTrends, repaymentsByMonth } from './analytics';
+import { isRepayment, repaymentsByMonth } from './analytics/repayments';
+import { monthlyOverview, overviewTrends } from './analytics';
 
 let next = 0;
 const income = (date: string, amount: number): Income => ({

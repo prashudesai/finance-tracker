@@ -1,5 +1,5 @@
 import type { TrackerData } from '../data/repository';
-import { isAnyHouseExpense } from './analytics';
+import { isAnyHouseExpense } from './analytics/houseExpense';
 import { nextMonth, previousMonth, roundMoney } from './calendar';
 import { amountAt } from './recurring';
 

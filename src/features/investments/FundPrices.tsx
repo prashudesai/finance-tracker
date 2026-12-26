@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fundPrices } from '../../data/fundPrices';
 import type { RecordWrite } from '../../data/repository';
-import { holdingLabel } from '../../domain/analytics';
+import { holdingLabel } from '../../domain/analytics/positions';
 import { priceUpdate } from '../../domain/fundPrices';
 import type { Holding } from '../../schema/records';
 import { useTracker } from '../../store/tracker';

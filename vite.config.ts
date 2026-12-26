@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
@@ -19,9 +20,36 @@ const PREVIEWS = [
   },
 ];
 
+/**
+ * Large libraries an install doesn't carry: the PDF reader, wanted only when a statement PDF is
+ * chosen, and three helpers jsPDF offers that this app never uses. They get their own folder, so
+ * leaving them out by name can't also leave out one of the app's own files.
+ */
+const ON_DEMAND = /node_modules\/(pdfjs-dist|html2canvas|dompurify|canvg)\//;
+
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Firestore's pattern matching for queries this app never makes. See the stub.
+  ...(command === 'build'
+    ? {
+        resolve: {
+          alias: { re2js: fileURLToPath(new URL('./src/data/re2jsStub.ts', import.meta.url)) },
+        },
+      }
+    : {}),
+  build: {
+    // The site's security policy refuses fonts written into the stylesheet.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+    rolldownOptions: {
+      output: {
+        chunkFileNames: ({ facadeModuleId }) =>
+          ON_DEMAND.test(facadeModuleId ?? '')
+            ? 'assets/on-demand/[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
+  },
   plugins: [
     react(),
     {
@@ -36,21 +64,22 @@ export default defineConfig({
       },
     },
     {
-      // Sign-in waits on Firebase, which loads after the app starts. Asking for it up front
-      // lets it download alongside the app instead of after it.
-      name: 'preload-firebase',
+      // The sign-in screen waits on Firebase sign-in, which loads after the app starts. Asking
+      // for it up front lets it download alongside the app instead of after it.
+      name: 'preload-sign-in',
       apply: 'build',
       transformIndexHtml: {
         order: 'post',
         handler(html, context) {
-          const chunk = Object.values(context.bundle ?? {}).find(
-            (file) => file.type === 'chunk' && file.name === 'firebase',
+          const chunks = Object.values(context.bundle ?? {}).filter(
+            (file) => file.type === 'chunk',
           );
-          if (!chunk) return html;
-          return html.replace(
-            '</head>',
-            `  <link rel="modulepreload" crossorigin href="/${chunk.fileName}">\n  </head>`,
-          );
+          const signIn = chunks.find((chunk) => chunk.name === 'firebaseAuth');
+          if (!signIn) throw new Error('The sign-in chunk to preload is missing.');
+          const links = [signIn.fileName, ...signIn.imports]
+            .filter((file) => !html.includes(file))
+            .map((file) => `  <link rel="modulepreload" crossorigin href="/${file}">\n`);
+          return html.replace('</head>', `${links.join('')}  </head>`);
         },
       },
     },
@@ -78,6 +107,8 @@ export default defineConfig({
       // Updates wait for the person to accept them, so unsaved work is never lost.
       registerType: 'prompt',
       injectRegister: false,
+      // The phone fetches these itself when it installs the app.
+      includeManifestIcons: false,
       manifest: {
         name: 'Finance Tracker',
         short_name: 'Finance Tracker',
@@ -146,13 +177,17 @@ export default defineConfig({
       workbox: {
         // App files only. Financial records stay in Firestore's own cache.
         globPatterns: ['**/*.{js,css,html,png,webp,woff2}'],
-        // Only needed by link previews, install pop-ups and iPhone launch, never offline. The
-        // PDF reader loads only when a statement PDF is chosen, so installs don't carry it.
+        // Only needed by link previews, installing and iPhone launch, never offline. Other
+        // alphabets download when a name uses them. For `on-demand`, see above.
         globIgnores: [
           'og-image.png',
           'screenshots/**',
           'splash/**',
-          'assets/pdf-*.js',
+          'icons/icon-512.png',
+          'icons/icon-maskable-512.png',
+          'icons/icon-monochrome-512.png',
+          'assets/inter-{cyrillic,greek,vietnamese,latin-ext}*.woff2',
+          'assets/on-demand/**',
           'assets/pdf.worker*',
         ],
         runtimeCaching: [],
@@ -167,4 +202,4 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     globals: true,
   },
-});
+}));

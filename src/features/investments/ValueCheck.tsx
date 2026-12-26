@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PositionRow } from '../../domain/analytics';
+import type { PositionRow } from '../../domain/analytics/positions';
 import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney } from '../../ui/format';
 import { groupAmount } from '../../ui/amountText';

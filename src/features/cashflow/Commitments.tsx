@@ -23,7 +23,7 @@ import { Field } from '../../ui/Field';
 import { MemberField, useDefaultMember } from '../../ui/MemberField';
 import { formatDay, formatMoney, localDate, ordinal } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
-import { MoneyFormInput } from '../../ui/MoneyInput';
+import { MoneyFormInput } from '../../ui/MoneyFormInput';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';
 import styles from './Commitments.module.css';

@@ -2,12 +2,12 @@ import type { TrackerData } from '../data/repository';
 import {
   borrowedToBank,
   investedFromIncome,
-  isAnyHouseExpense,
-  isRepayment,
-  netWorthHistory,
   trackingStart,
   withdrawnToBank,
-} from './analytics';
+} from './analytics/flows';
+import { isAnyHouseExpense } from './analytics/houseExpense';
+import { isRepayment } from './analytics/repayments';
+import { netWorthHistory } from './analytics/netWorth';
 import { financialYearRange, nextMonth, previousMonth, roundMoney } from './calendar';
 import { monthTotals } from './cashflow';
 

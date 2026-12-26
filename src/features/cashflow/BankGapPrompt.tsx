@@ -1,6 +1,6 @@
 import { HelpCircle } from 'lucide-react';
 import { Link } from 'react-router';
-import { holdingLabel } from '../../domain/analytics';
+import { holdingLabel } from '../../domain/analytics/positions';
 import type { BankGap } from '../../domain/bankGap';
 import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth } from '../../ui/format';

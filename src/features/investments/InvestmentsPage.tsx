@@ -4,11 +4,10 @@ import { useLocation, useNavigate } from 'react-router';
 import {
   holdingLabel,
   holdingRows,
-  lastChecked,
   portfolioCategories,
-  VALUE_FRESH_DAYS,
   type CategoryRow,
-} from '../../domain/analytics';
+} from '../../domain/analytics/positions';
+import { lastChecked, VALUE_FRESH_DAYS } from '../../domain/analytics/attention';
 import { estimateGratuity, totalGratuity } from '../../domain/gratuity';
 import { financialYearLabel } from '../../domain/calendar';
 import {

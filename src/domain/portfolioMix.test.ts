@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Holding } from '../schema/records';
-import type { PositionRow } from './analytics';
+import type { PositionRow } from './analytics/positions';
 import { holdingPosition } from './holdings';
 import { ageOn, assetSplit, guideMix, memberMixes, portfolioMix, reviewMix } from './portfolioMix';
 

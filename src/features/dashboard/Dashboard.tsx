@@ -1,21 +1,24 @@
 import { ChevronRight, CreditCard, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { attentionItems } from '../../domain/analytics/attention';
 import {
-  attentionItems,
   trackingStart,
   investedFromIncome,
   withdrawnToBank,
   borrowedToBank,
+} from '../../domain/analytics/flows';
+import {
   holdingRows,
-  isRepayment,
-  monthlyOverview,
-  overviewTrends,
-  repaymentsByMonth,
-  withoutRepayments,
   portfolioCategories,
   type CategoryRow,
-} from '../../domain/analytics';
+} from '../../domain/analytics/positions';
+import {
+  isRepayment,
+  repaymentsByMonth,
+  withoutRepayments,
+} from '../../domain/analytics/repayments';
+import { monthlyOverview, overviewTrends } from '../../domain/analytics';
 import { budgetReminders } from '../../domain/budget';
 import { monthlyTrend } from '../../domain/cashflow';
 import { pendingOccurrences } from '../../domain/recurring';

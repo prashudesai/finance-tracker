@@ -1,0 +1,13 @@
+/*
+ * Inter keeps ₹ in a file of 85 KB with hundreds of accented letters, which every screen would
+ * download for one sign. This is the same glyph on its own (Inter, SIL Open Font License 1.1).
+ * It's declared after the full font, so it's the one used for ₹.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/inter-rupee.woff2') format('woff2-variations');
+  unicode-range: U+20B9;
+}

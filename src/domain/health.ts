@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import { isMarket, monthCloser } from './analytics';
+import { isMarket } from './analytics/positions';
+import { monthCloser } from './analytics/houseExpense';
 import { addDays, nextMonth, roundMoney } from './calendar';
 import { latestValuation } from './holdings';
 import { summarizeLoans } from './summary';

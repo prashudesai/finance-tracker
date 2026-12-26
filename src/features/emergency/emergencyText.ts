@@ -1,4 +1,4 @@
-import { holdingLabel } from '../../domain/analytics';
+import { holdingLabel } from '../../domain/analytics/positions';
 import type { EmergencyGap } from '../../domain/emergency';
 import type { Holding } from '../../schema/records';
 

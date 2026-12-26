@@ -1,6 +1,6 @@
 import { ArrowRight, Lock, ShieldCheck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo.webp';
 import styles from './SignIn.module.css';
 
 function GoogleMark() {

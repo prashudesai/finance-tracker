@@ -25,7 +25,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import type { Insight } from '../../domain/insights';
+import type { Insight } from '../../domain/insights/types';
 import { tipText } from '../mix/tipText';
 import {
   formatAmount,

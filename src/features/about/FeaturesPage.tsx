@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link } from 'react-router';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo.webp';
 import styles from './FeaturesPage.module.css';
 
 const GROUPS: { title: string; icon: LucideIcon; items: string[] }[] = [

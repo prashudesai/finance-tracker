@@ -1,6 +1,7 @@
 import type { TrackerData } from '../data/repository';
 import type { Holding, Loan } from '../schema/records';
-import { closeMonth, monthCloser, trackingStart } from './analytics';
+import { closeMonth, monthCloser } from './analytics/houseExpense';
+import { trackingStart } from './analytics/flows';
 import { previousMonth, roundMoney } from './calendar';
 
 /** Gaps below this are everyday spending nobody records, whatever the household's size. */

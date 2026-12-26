@@ -1,36 +1,36 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { addMonths, isValidDate } from '../../domain/calendar';
 import {
   averageMonthlyPayout,
+  type GrowthType,
   growthType,
   hasBuiltInGrowth,
   suggestedPayout,
-  type GrowthType,
 } from '../../domain/holdings';
 import { NPS_SCHEMES, optionLists } from '../../domain/options';
 import {
+  type Holding,
   IRREGULAR,
   PAYOUT_EVERY,
   PMS_TYPE,
   TRACKER_SETTINGS_ID,
-  type Holding,
 } from '../../schema/records';
 import { useSettings, useTracker } from '../../store/tracker';
+import { groupAmount } from '../../ui/amountText';
+import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
 import { localDate } from '../../ui/format';
-import { useState } from 'react';
-import { Choices } from '../../ui/Choices';
 import { useDefaultMember } from '../../ui/MemberField';
+import { MoneyFormInput } from '../../ui/MoneyFormInput';
 import { AddValueDialog } from '../../ui/Select';
-import { FundField, type FundDraft } from './FundField';
-import { iconFor } from '../wealth/HoldingList';
-import { singular } from './payouts';
-import styles from './HoldingForm.module.css';
-import { groupAmount } from '../../ui/amountText';
-import { MoneyFormInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
+import { iconFor } from '../wealth/HoldingList';
+import { type FundDraft, FundField } from './FundField';
+import styles from './HoldingForm.module.css';
+import { type FormInput, formSchema, type FormValues } from './holdingFormSchema';
+import { singular } from './payouts';
 
 const SAVE_LABELS: Record<Holding['kind'], string> = {
   investment: 'investment',
@@ -38,68 +38,6 @@ const SAVE_LABELS: Record<Holding['kind'], string> = {
   ppf: 'PPF account',
   nps: 'NPS account',
 };
-
-const amount = z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or more.');
-const optionalAmount = z.preprocess(
-  (value) => (value === '' || Number.isNaN(value) ? undefined : value),
-  amount.optional(),
-);
-
-const formSchema = z.object({
-  type: z.string().trim().min(1, 'This field is required.'),
-  name: z.string().trim().max(100),
-  member: z.string().trim().min(1, 'This field is required.').max(100),
-  date: z.string().refine(isValidDate, 'Enter a valid date.'),
-  openingInvested: optionalAmount,
-  openingValue: amount,
-  rate: optionalAmount,
-  monthly: optionalAmount,
-  employee: optionalAmount,
-  employer: optionalAmount,
-  epsMonthly: optionalAmount,
-  epsOpening: optionalAmount,
-  autoContribute: z.boolean(),
-  fromBank: z.boolean(),
-  autoStart: z.string(),
-  uan: z.string().max(40),
-  scheme: z.string().max(60),
-  nominee: z.string().trim().max(100, 'Use 100 characters or fewer.'),
-  notes: z.string().max(500, 'Use 500 characters or fewer.'),
-  payoutEvery: z.enum(['none', ...PAYOUT_EVERY, IRREGULAR]),
-  payoutAmount: optionalAmount,
-  payoutVaries: z.boolean(),
-  payoutStart: z.string(),
-  payoutRise: z.preprocess(
-    (value) => (value === '' || Number.isNaN(value) ? undefined : value),
-    z
-      .number({ error: 'Enter a number.' })
-      .gt(0, 'Enter more than zero, or leave it blank.')
-      .max(50, 'Enter 50 or less.')
-      .optional(),
-  ),
-  maturity: z.string().refine((value) => value === '' || isValidDate(value), 'Enter a valid date.'),
-  unitCount: z.preprocess(
-    (value) => (value === '' || Number.isNaN(value) ? undefined : value),
-    z
-      .number({ error: 'Enter a number.' })
-      .int('Enter a whole number.')
-      .min(1, 'Enter at least one, or leave it blank.')
-      .max(100_000)
-      .optional(),
-  ),
-  unitName: z.string().trim().max(30),
-  payoutCycle: z.preprocess(
-    (value) => (value === '' || Number.isNaN(value) ? undefined : value),
-    z
-      .number({ error: 'Enter a number.' })
-      .int('Enter whole months.')
-      .min(1, 'Enter at least one month.')
-      .max(120, 'Enter 120 months or fewer.')
-      .optional(),
-  ),
-});
-type FormInput = z.input<typeof formSchema>;
-type FormValues = z.output<typeof formSchema>;
 
 const PAYOUT_LABELS = {
   none: 'No, it stays invested',

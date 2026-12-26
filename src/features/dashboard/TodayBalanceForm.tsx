@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { recordId, type RecordWrite } from '../../data/repository';
-import { bankBalances } from '../../domain/analytics';
+import { bankBalances } from '../../domain/analytics/netWorth';
 import { openingFromToday } from '../../domain/setup';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';

@@ -21,7 +21,7 @@ import { useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatShortMonthYear, localDate } from '../../ui/format';
 import { MemberField } from '../../ui/MemberField';
-import { MoneyFormInput } from '../../ui/MoneyInput';
+import { MoneyFormInput } from '../../ui/MoneyFormInput';
 import { MoreOptions } from '../../ui/MoreOptions';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';

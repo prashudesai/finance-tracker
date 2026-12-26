@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import { bankBalances } from './analytics';
+import { bankBalances } from './analytics/netWorth';
 import { isEmptyTracker, openingFromToday, setupProgress } from './setup';
 
 const MONTH = '2026-12';

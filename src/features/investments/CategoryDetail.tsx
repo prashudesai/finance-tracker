@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { CategoryRow, PositionRow } from '../../domain/analytics';
+import type { CategoryRow, PositionRow } from '../../domain/analytics/positions';
 import { holdingActivity, holdingDisplayName, type ActivityKind } from '../../domain/activity';
 import { financialYearStart } from '../../domain/calendar';
 import {

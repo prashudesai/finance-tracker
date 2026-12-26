@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData } from '../data/repository';
-import { holdingRows, trackingStart } from './analytics';
+import { holdingRows } from './analytics/positions';
+import { trackingStart } from './analytics/flows';
 import { remembered } from './memo';
 
 describe('remembered results', () => {

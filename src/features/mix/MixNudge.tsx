@@ -1,6 +1,6 @@
 import { ChevronRight, Scale } from 'lucide-react';
 import { Link } from 'react-router';
-import { holdingRows } from '../../domain/analytics';
+import { holdingRows } from '../../domain/analytics/positions';
 import { reviewMix } from '../../domain/portfolioMix';
 import { useSettings, useView } from '../../store/tracker';
 import { localDate } from '../../ui/format';

@@ -1,20 +1,21 @@
 import { ChartNoAxesCombined } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { debtProgress, netWorth } from '../../domain/analytics/netWorth';
 import {
-  debtProgress,
   financialSummary,
-  holdingGroups,
   financialYearsWithData,
-  holdingRows,
-  isPms,
   memberContributions,
-  memberPositions,
-  netWorth,
   pmsGainTrend,
-  portfolioCategories,
   surplusTrend,
 } from '../../domain/analytics';
+import {
+  holdingGroups,
+  holdingRows,
+  isPms,
+  memberPositions,
+  portfolioCategories,
+} from '../../domain/analytics/positions';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { groupXirr, returnMeasure } from '../../domain/holdings';
 import { isEmptyTracker } from '../../domain/setup';

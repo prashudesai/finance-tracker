@@ -1,16 +1,10 @@
 import { ChevronRight, FileUp, Plus, ListChecks } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import {
-  investedFromIncome,
-  withdrawnToBank,
-  borrowedToBank,
-  isAnyHouseExpense,
-  isMonthEnd,
-  monthsToReview,
-  isRepayment,
-  repaymentsByMonth,
-} from '../../domain/analytics';
+import { investedFromIncome, withdrawnToBank, borrowedToBank } from '../../domain/analytics/flows';
+import { isAnyHouseExpense } from '../../domain/analytics/houseExpense';
+import { isMonthEnd, monthsToReview } from '../../domain/analytics/reviews';
+import { isRepayment, repaymentsByMonth } from '../../domain/analytics/repayments';
 import { previousMonth } from '../../domain/calendar';
 import { monthTotals } from '../../domain/cashflow';
 import type { Expense, Income } from '../../schema/records';

@@ -9,7 +9,7 @@ import release from './release.json';
 import { installErrorReporting } from './ui/errorSink';
 import { localDate } from './ui/format';
 import { LoadingScreen } from './ui/Skeleton';
-import { Shell, type Account, type FeedbackKind } from './Shell';
+import type { Account, FeedbackKind, Shell as ShellPage } from './Shell';
 
 // Shown to few visits, so each loads when it's needed and stays out of the first download.
 const FeaturesPage = lazy(() =>
@@ -27,6 +27,35 @@ const WaitingForApproval = lazy(() =>
   })),
 );
 
+/** The signed-in app and the database: both large, and neither needed to sign in. */
+const loadShell = () => import('./Shell');
+const loadDatabase = () => import('./data/firebase');
+
+async function loadTracker() {
+  try {
+    const [firebase, { Shell }] = await Promise.all([loadDatabase(), loadShell()]);
+    return { firebase, Shell };
+  } catch {
+    throw new Error('Your tracker could not be downloaded. Check your connection and try again.');
+  }
+}
+
+/** Firebase keeps the signed-in person here, and takes a moment to say who it is. */
+function signedInBefore() {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith('firebase:authUser:'));
+  } catch {
+    return false;
+  }
+}
+
+/** Fetches them while someone reads the sign-in screen, so signing in doesn't wait on them. */
+function loadAhead() {
+  const load = () => void loadTracker().catch(() => undefined);
+  if ('requestIdleCallback' in window) window.requestIdleCallback(load);
+  else setTimeout(load, 500);
+}
+
 type Session =
   | { status: 'loading' }
   | { status: 'signed-out'; signIn: () => void; error?: string }
@@ -43,7 +72,13 @@ type Session =
       onAccess: (access: VaultAccess) => void;
       onSignOut: () => void;
     }
-  | { status: 'ready'; repository: TrackerRepository; account: Account };
+  | {
+      status: 'ready';
+      // Passed along already loaded: a lazy one would show the loading screen a second time.
+      Shell: typeof ShellPage;
+      repository: TrackerRepository;
+      account: Account;
+    };
 
 const REMOVED_MESSAGE =
   'Your access to this family tracker was removed. Sign in again to start your own tracker.';
@@ -58,16 +93,25 @@ function useFirebaseSession(): Session {
     let stopMembership: (() => void) | undefined;
     let farewell = '';
     let active = true;
-    void import('./data/firebase').then((firebase) => {
+    let visit = 0;
+    // Opening the tracker needs them, so they download while Firebase finds who is signed in.
+    if (signedInBefore()) void loadTracker().catch(() => undefined);
+    void import('./data/firebaseAuth').then((auth) => {
       if (!active) return;
       const signIn = () => {
-        firebase.signIn().catch((error: unknown) => {
+        auth.signIn().catch((error: unknown) => {
           const message = plainError(error, 'Sign-in did not finish. Please try again.');
           setSession({ status: 'signed-out', signIn, error: message });
         });
       };
-      stopReports = installErrorReporting(firebase.sendErrorReport);
-      stop = firebase.watchUser((user) => {
+      stopReports = installErrorReporting(async (report) =>
+        (await loadDatabase()).sendErrorReport(report),
+      );
+      stop = auth.watchUser((user) => {
+        visit += 1;
+        const thisVisit = visit;
+        // Signing out, or as someone else, while the tracker is still opening leaves it behind.
+        const current = () => active && thisVisit === visit;
         if (!user) {
           stopMembership?.();
           stopMembership = undefined;
@@ -77,16 +121,20 @@ function useFirebaseSession(): Session {
             ...(farewell ? { error: farewell } : {}),
           });
           farewell = '';
+          loadAhead();
           return;
         }
         setSession({ status: 'loading' });
-        const onSignOut = () => void firebase.signOutUser();
-        const removed = () => {
-          farewell = REMOVED_MESSAGE;
-          onSignOut();
-        };
         const start = async () => {
+          const { firebase, Shell } = await loadTracker();
+          if (!current()) return;
+          const onSignOut = () => void firebase.signOutUser();
+          const removed = () => {
+            farewell = REMOVED_MESSAGE;
+            onSignOut();
+          };
           const membership = await firebase.resolveMembership(user);
+          if (!current()) return;
           const { householdId, role } = membership;
           const wasMember = rememberMembership(user.uid, role !== 'owner');
           // Removed while the app was closed. Signing in again starts their own tracker.
@@ -98,13 +146,14 @@ function useFirebaseSession(): Session {
           stopMembership =
             role === 'owner' ? undefined : firebase.onMembershipRemoved(user, removed);
           const onAccess = (access: VaultAccess) => {
-            if (!active) return;
+            if (!current()) return;
             if (access.status === 'waiting') {
               setSession({ status: 'waiting', access, onAccess, onSignOut });
               return;
             }
             setSession({
               status: 'ready',
+              Shell,
               repository: firebase.createFirestoreRepository(householdId, access.codec),
               account: {
                 name: user.displayName ?? user.email ?? 'You',
@@ -122,7 +171,7 @@ function useFirebaseSession(): Session {
             });
           };
           const opened = await firebase.openVault(user, membership);
-          if (!active) return;
+          if (!current()) return;
           if ('access' in opened) onAccess(opened.access);
           else {
             const onStartOver = () => void start();
@@ -130,6 +179,7 @@ function useFirebaseSession(): Session {
           }
         };
         start().catch((error: unknown) => {
+          if (!current()) return;
           const message = plainError(error, 'Your tracker could not be opened. Please try again.');
           setSession({ status: 'signed-out', signIn, error: message });
         });
@@ -194,7 +244,7 @@ function SignedInApp() {
       </Suspense>
     );
   }
-  return <Shell account={session.account} repository={session.repository} />;
+  return <session.Shell account={session.account} repository={session.repository} />;
 }
 
 // The sample-data app is left out of real builds entirely.

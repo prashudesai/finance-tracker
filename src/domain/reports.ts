@@ -1,5 +1,5 @@
 import type { TrackerData } from '../data/repository';
-import { isRepayment } from './analytics';
+import { isRepayment } from './analytics/repayments';
 import { holdingContributions } from './holdings';
 
 const OPENING_BALANCE = 'Opening balance';

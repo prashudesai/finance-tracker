@@ -2,37 +2,32 @@ import { previewData } from '../data/previewData';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
 import { holdingPosition } from './holdings';
 import { defaultSettings, type Holding } from '../schema/records';
+import { withdrawnToBank, investedFromIncome, borrowedToBank } from './analytics/flows';
 import {
-  withdrawnToBank,
   lastChecked,
   attentionItems,
   backupStatus,
-  balanceHistory,
-  balanceYears,
-  closeMonth,
-  fullHouseExpense,
-  memberPositions,
-  financialSummary,
-  holdingRows,
-  houseExpenses,
-  houseExpenseToSave,
-  investedFromIncome,
-  monthCloser,
-  monthlyOverview,
-  monthReviewStatus,
-  monthSignature,
-  withHouseExpenses,
-  monthsToReview,
-  netWorthHistory,
-  bankBalances,
-  borrowedToBank,
-  pmsGainChange,
-  netWorth,
-  portfolioCategories,
-  surplusTrend,
   uncheckedContributions,
   unverifiedHoldings,
-} from './analytics';
+} from './analytics/attention';
+import {
+  balanceHistory,
+  balanceYears,
+  netWorthHistory,
+  bankBalances,
+  netWorth,
+} from './analytics/netWorth';
+import {
+  closeMonth,
+  fullHouseExpense,
+  houseExpenses,
+  houseExpenseToSave,
+  monthCloser,
+  withHouseExpenses,
+} from './analytics/houseExpense';
+import { memberPositions, holdingRows, portfolioCategories } from './analytics/positions';
+import { financialSummary, monthlyOverview, pmsGainChange, surplusTrend } from './analytics';
+import { monthReviewStatus, monthSignature, monthsToReview } from './analytics/reviews';
 import { clearWrites, createBackup, parseBackup, restoreWrites } from './backup';
 import { realValue } from './projection';
 import { groupTotals, repaymentsInRange, reportCsv, reportRows } from './reports';

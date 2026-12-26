@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import '@fontsource-variable/inter';
+import './ui/rupee.css';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import './ui/tokens.css';
 

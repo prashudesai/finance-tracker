@@ -7,7 +7,7 @@ import type {
   Loan,
   Policy,
 } from '../schema/records';
-import { holdingRows } from './analytics';
+import { holdingRows } from './analytics/positions';
 import { roundMoney } from './calendar';
 import { policyStatus, type PolicyStatus } from './insurance';
 import { firstEmiDue } from './paidBeforeTracking';

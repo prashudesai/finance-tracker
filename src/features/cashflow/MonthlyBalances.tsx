@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import {
   balanceHistory,
   balanceYears,
-  closeMonth,
   type BalanceHistoryRow,
-} from '../../domain/analytics';
+} from '../../domain/analytics/netWorth';
+import { closeMonth } from '../../domain/analytics/houseExpense';
 import { financialYearLabel, financialYearStart, nextMonth } from '../../domain/calendar';
 import { recordId } from '../../data/repository';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';

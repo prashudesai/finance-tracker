@@ -1,11 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import {
-  isEmi,
-  isRepayment,
-  netWorthHistory,
-  repaymentsByMonth,
-  withoutRepayments,
-} from './analytics';
+import { isEmi, isRepayment, repaymentsByMonth, withoutRepayments } from './analytics/repayments';
+import { netWorthHistory } from './analytics/netWorth';
 import { lastDayOfMonth, previousMonth, roundMoney } from './calendar';
 import { monthTotals } from './cashflow';
 

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
 import { policySchema, type Policy } from '../schema/records';
 import { selectView } from '../store/tracker';
-import { attentionItems, netWorth } from './analytics';
+import { attentionItems } from './analytics/attention';
+import { netWorth } from './analytics/netWorth';
 import { createBackup, parseBackup } from './backup';
 import {
   insuranceSummary,

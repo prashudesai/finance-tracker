@@ -1,4 +1,4 @@
-import logo from '../assets/logo.png';
+import logo from '../assets/logo.webp';
 import ui from './ui.module.css';
 
 /** Shown before the session is known, so the app never opens on a blank screen. */

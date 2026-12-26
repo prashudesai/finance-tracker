@@ -1,6 +1,6 @@
 import { CircleCheck } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import type { AttentionTarget } from '../../domain/analytics';
+import type { AttentionTarget } from '../../domain/analytics/attention';
 import { dataHealth, STALE_DAYS, type HealthIssue } from '../../domain/health';
 import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney, formatShortMonthYear, localDate } from '../../ui/format';

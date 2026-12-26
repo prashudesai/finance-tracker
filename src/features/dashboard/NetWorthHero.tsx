@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useBankInNetWorth } from '../../store/tracker';
 import { Link } from 'react-router';
-import { netWorth, netWorthHistory } from '../../domain/analytics';
+import { netWorth, netWorthHistory } from '../../domain/analytics/netWorth';
 import type { TrackerData } from '../../data/repository';
 import { formatAmount, formatMoney, formatMonth, formatPercent } from '../../ui/format';
 import { useCountUp } from '../../ui/useCountUp';

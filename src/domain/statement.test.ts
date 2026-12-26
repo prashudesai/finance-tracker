@@ -1,20 +1,15 @@
 import { describe, expect, test } from 'vitest';
+import { alreadyRecorded, matchRefunds, refundsRecorded } from './statement/match';
 import {
-  alreadyRecorded,
   checkBalances,
-  detectDateOrder,
-  learnPayees,
-  matchRefunds,
   monthOpenings,
-  parseAmount,
   parseCsv,
-  parseDate,
-  payeeOf,
   readStatement,
-  refundsRecorded,
-  suggest,
   type ParsedStatement,
 } from './statement';
+import { detectDateOrder, parseDate } from './statement/dates';
+import { learnPayees, payeeOf, suggest } from './statement/suggest';
+import { parseAmount } from './statement/amounts';
 
 const read = (text: string) => {
   const result = readStatement(parseCsv(text));

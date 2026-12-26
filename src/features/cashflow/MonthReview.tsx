@@ -4,13 +4,10 @@ import {
   closeMonth,
   houseExpenseToSave,
   savedHouseExpenseId,
-  investedFromIncome,
-  withdrawnToBank,
-  borrowedToBank,
-  holdingLabel,
-  isMonthEnd,
-  monthReviewStatus,
-} from '../../domain/analytics';
+} from '../../domain/analytics/houseExpense';
+import { investedFromIncome, withdrawnToBank, borrowedToBank } from '../../domain/analytics/flows';
+import { holdingLabel } from '../../domain/analytics/positions';
+import { isMonthEnd, monthReviewStatus } from '../../domain/analytics/reviews';
 import { bankGap } from '../../domain/bankGap';
 import { reviewWrites } from '../../domain/monthReviews';
 import { holdingContributions } from '../../domain/holdings';

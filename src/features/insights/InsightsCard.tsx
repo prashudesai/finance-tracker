@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { dailyInsights, insights, type Insight } from '../../domain/insights';
+import { dailyInsights, insights } from '../../domain/insights';
+import type { Insight } from '../../domain/insights/types';
 import { useSpendingView } from '../../store/tracker';
 import { formatDay, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';

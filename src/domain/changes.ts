@@ -6,7 +6,7 @@ import {
   type TrackerData,
 } from '../data/repository';
 import type { ChangeRecord } from '../schema/records';
-import { isAnyHouseExpense } from './analytics';
+import { isAnyHouseExpense } from './analytics/houseExpense';
 
 const MAX_ENTRIES = 50;
 export const MAX_CHANGES = 200;

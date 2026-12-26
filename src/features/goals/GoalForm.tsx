@@ -10,7 +10,8 @@ import {
   retirementFunding,
   retirementTarget,
 } from '../../domain/goals';
-import { categoryOf, holdingGroups, netWorth } from '../../domain/analytics';
+import { categoryOf, holdingGroups } from '../../domain/analytics/positions';
+import { netWorth } from '../../domain/analytics/netWorth';
 import { holdingValue } from '../../domain/holdings';
 import { addMonths } from '../../domain/calendar';
 import { GOAL_KINDS, goalSchema, type Goal, type GoalKind } from '../../schema/records';

@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import { isAnyHouseExpense, isRepayment } from './analytics';
+import { isAnyHouseExpense } from './analytics/houseExpense';
+import { isRepayment } from './analytics/repayments';
 import { roundMoney } from './calendar';
 
 export interface FlowNode {

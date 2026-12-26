@@ -1,4 +1,6 @@
-import { averageContributions, holdingGroups, netWorth } from '../../domain/analytics';
+import { averageContributions } from '../../domain/analytics/flows';
+import { holdingGroups } from '../../domain/analytics/positions';
+import { netWorth } from '../../domain/analytics/netWorth';
 import { addMonths, ageOn } from '../../domain/calendar';
 import { monthlyAverages, monthsUntil } from '../../domain/goals';
 import { holdingValue } from '../../domain/holdings';

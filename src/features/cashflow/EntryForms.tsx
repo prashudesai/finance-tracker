@@ -23,7 +23,7 @@ import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
 import { MemberField, useDefaultMember } from '../../ui/MemberField';
-import { MoneyFormInput } from '../../ui/MoneyInput';
+import { MoneyFormInput } from '../../ui/MoneyFormInput';
 import { MoreOptions } from '../../ui/MoreOptions';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';

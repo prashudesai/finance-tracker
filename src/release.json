@@ -1,7 +1,10 @@
 {
-  "version": "1.60.0",
-  "released": "2026-12-25",
+  "version": "1.60.1",
+  "released": "2026-12-26",
   "notes": [
+    "The app opens without a connection for a tracker's owner, and what you save offline syncs once you're back online",
+    "Loans, Settings, Reports and the emergency summary open offline too",
+    "The first visit downloads far less, so the sign-in screen shows sooner",
     "Emergency summary: who to call, policies, nominees, loans and where papers are kept, on one page you can print",
     "Record a nominee on any investment",
     "Pages no longer scroll sideways on narrow phones",
@@ -10,9 +13,6 @@
     "Add income works like Add expense: your usual sources are one tap, with the date and notes folded away",
     "Insurance policies on Wealth: cover, nominee, claims helpline and renewal dates in one place",
     "Renewal reminders 30 days ahead, and Mark as renewed adds the premium to expenses, unless it's already there",
-    "Security updates to the packages the app is built on, and clearer button names for screen readers and voice control",
-    "Setup asks what's in the bank today and whether you already have an investment, so a new tracker starts with the right net worth",
-    "Setup offers a statement import first, and what you skip stays on Home as a short list",
-    "Pages with nothing recorded say what to add, in place of rows of zeros"
+    "Security updates to the packages the app is built on, and clearer button names for screen readers and voice control"
   ]
 }

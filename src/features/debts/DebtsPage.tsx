@@ -1,7 +1,7 @@
 import { ChevronRight, CreditCard, History, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation } from 'react-router';
-import { debtProgress } from '../../domain/analytics';
+import { debtProgress } from '../../domain/analytics/netWorth';
 import { loanPayments, stopSchedules } from '../../domain/recurring';
 import {
   debtFreeMonth,

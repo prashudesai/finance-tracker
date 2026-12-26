@@ -20,7 +20,7 @@ import {
   unassignedValue,
   type GoalPlan,
 } from '../../domain/goals';
-import { holdingGroups } from '../../domain/analytics';
+import { holdingGroups } from '../../domain/analytics/positions';
 import { holdingValue } from '../../domain/holdings';
 import { addMonths } from '../../domain/calendar';
 import type { Goal } from '../../schema/records';

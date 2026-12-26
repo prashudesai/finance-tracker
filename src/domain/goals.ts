@@ -1,7 +1,8 @@
 import type { TrackerData } from '../data/repository';
 import type { Goal, GoalKind, Holding } from '../schema/records';
 import { addMonths, previousMonth, roundMoney } from './calendar';
-import { averageContributions, netWorth, trackingStart } from './analytics';
+import { averageContributions, trackingStart } from './analytics/flows';
+import { netWorth } from './analytics/netWorth';
 import { holdingValue } from './holdings';
 import { summarizeLoans } from './summary';
 

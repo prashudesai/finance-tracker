@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import { categoryOf, isEmi } from './analytics';
+import { categoryOf } from './analytics/positions';
+import { isEmi } from './analytics/repayments';
 import { POLICY_KIND_LABELS } from './insurance';
 import { summarizeLoans } from './summary';
 
