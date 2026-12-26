@@ -107,3 +107,76 @@ test('no page scrolls sideways on a narrow phone', async ({ page }) => {
     ).toBeLessThanOrEqual(0);
   }
 });
+
+test('the flow chart fills a wide card, with no label over a bar or another', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'A wide screen layout');
+  await page.goto('/cash-flow');
+  await page.getByRole('button', { name: 'See where it went' }).click();
+  const chart = page.getByRole('group', { name: 'Money flow' });
+  await expect(chart).toBeVisible();
+  const { gap, crossed } = await chart.evaluate((svg) => {
+    const card = (svg.parentElement as HTMLElement).getBoundingClientRect();
+    const boxes = (selector: string) =>
+      [...svg.querySelectorAll(selector)].map((node) => ({
+        name: node.textContent || 'a bar',
+        box: node.getBoundingClientRect(),
+      }));
+    const labels = boxes('text');
+    // The bars at each end of a band, without the wider areas that take a tap.
+    const others = [...labels, ...boxes('rect:not([class])')];
+    return {
+      gap: Math.abs(Math.round(card.right - svg.getBoundingClientRect().right)),
+      // A line's box is a little taller than its letters, so neighbouring lines may just touch.
+      crossed: labels.flatMap((a, index) =>
+        others
+          .slice(index + 1)
+          .filter(
+            (b) =>
+              a.box.left < b.box.right &&
+              b.box.left < a.box.right &&
+              a.box.top + 5 < b.box.bottom &&
+              b.box.top + 5 < a.box.bottom,
+          )
+          .map((b) => `${a.name} / ${b.name}`),
+      ),
+    };
+  });
+  expect(gap).toBe(0);
+  expect(crossed).toEqual([]);
+});
+
+for (const width of [320, 340, 356, 375, 390, 401, 430]) {
+  test(`at ${width}px the header name and the flow chart both fit`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'Phone widths');
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/cash-flow');
+    await page.getByRole('button', { name: 'See where it went' }).click();
+    const chart = page.getByRole('group', { name: 'Money flow' });
+    await expect(chart).toBeVisible();
+
+    // Every label ends inside the chart, and the chart fills its card.
+    const past = await chart.evaluate((svg) => {
+      const { right } = (svg.parentElement as HTMLElement).getBoundingClientRect();
+      return {
+        labels: [...svg.querySelectorAll('text')]
+          .filter((text) => text.getBoundingClientRect().right > right + 0.5)
+          .map((text) => text.textContent),
+        gap: Math.abs(Math.round(right - svg.getBoundingClientRect().right)),
+      };
+    });
+    expect(past).toEqual({ labels: [], gap: 0 });
+
+    // "My finances" ends before its arrow, which sits in the padding after it.
+    const spare = await page.getByRole('combobox', { name: 'Family profile' }).evaluate((node) => {
+      const style = getComputedStyle(node);
+      const pen = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room =
+        node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return room - pen.measureText('My finances').width;
+    });
+    expect(spare).toBeGreaterThanOrEqual(-0.5);
+  });
+}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import type { FlowNode, MoneyFlow } from '../../domain/moneyFlow';
 import { formatMoney, formatMonth } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
@@ -30,6 +30,9 @@ const GAP = 8;
 /** Room a two-line label needs, so short bands don't stack their labels on each other. */
 const LABEL = 30;
 const WIDE = 620;
+/** Below this there's no room for a share beside each amount; tapping a band still gives it. */
+const ROOMY = 300;
+const NARROWEST = 240;
 
 interface Placed extends FlowNode {
   y: number;
@@ -79,7 +82,7 @@ const TABLE_LABELS: Partial<Record<string, string>> = {
   unrecorded: 'Unrecorded spending',
   emis: 'Loan EMIs',
   invested: 'Invested from the bank',
-  left: 'Balance',
+  left: 'Left over',
 };
 
 export function MoneyFlowChart({
@@ -98,15 +101,14 @@ export function MoneyFlowChart({
   /** Closed: only the table screen readers get, with every figure. */
   collapsed?: boolean;
 }) {
-  const box = useRef<HTMLDivElement>(null);
   const ids = useId().replace(/:/g, '');
   const [width, setWidth] = useState(340);
   const [chosen, setChosen] = useState<string | null>(null);
 
-  useEffect(() => {
-    const element = box.current;
+  // Measured each time the chart is drawn, since it can start closed or with nothing to show.
+  const box = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
-    const measure = () => setWidth(Math.max(300, Math.round(element.clientWidth)));
+    const measure = () => setWidth(Math.max(NARROWEST, Math.round(element.clientWidth)));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -116,6 +118,7 @@ export function MoneyFlowChart({
   if (flow.total <= 0 || flow.outcomes.length === 0) return null;
 
   const wide = width >= WIDE;
+  const roomy = width >= ROOMY;
   // Exact amounts everywhere, so the chart matches the figures beside it to the rupee.
   const compact = formatMoney;
   const showCategories = wide && flow.categories.length > 1;
@@ -128,7 +131,7 @@ export function MoneyFlowChart({
       ? [190, width * 0.38, width * 0.6, width - 190]
       : [190, width * 0.47, width - 230]
     : // Phones name each source inside its band, so the flow gets the full width.
-      [0, width * 0.47, width - 126];
+      [0, width * 0.47, width - (roomy ? 126 : 96)];
   const [xSource = 0, xIncome = 0, xOut = 0, xCat = 0] = xs;
 
   const sources = stack(flow.sources, flow.total, height, top);
@@ -195,13 +198,21 @@ export function MoneyFlowChart({
   const node = (
     placed: Placed,
     x: number,
-    side: 'left' | 'right' | 'inside',
+    side: 'left' | 'right' | 'inside' | 'before',
     interactive: boolean,
   ) => {
     const color = colorOf(placed);
-    const label = side === 'left' ? 'end' : 'start';
-    const tx = side === 'left' ? x - 8 : x + NODE + 8;
-    const room = side === 'left' ? x - 12 : side === 'inside' ? xIncome - tx - 8 : width - tx - 4;
+    // Before its node, a label sits on the band that leads there.
+    const ends = side === 'left' || side === 'before';
+    const label = ends ? 'end' : 'start';
+    const tx = ends ? x - 8 : x + NODE + 8;
+    const room = {
+      left: x - 12,
+      before: x - xIncome - NODE - 14,
+      inside: xIncome - tx - 8,
+      right: width - tx - 4,
+    }[side];
+    const shares = side === 'before' || (side === 'right' && roomy);
     const percent = share(placed.amount, flow.total);
     return (
       <g
@@ -229,8 +240,8 @@ export function MoneyFlowChart({
           <rect
             className={styles.hit}
             height={Math.max(placed.h, 28)}
-            width={side === 'left' ? 90 : side === 'inside' ? xIncome - x : 130}
-            x={side === 'left' ? x - 80 : x - 4}
+            width={ends ? 90 : side === 'inside' ? xIncome - x : 130}
+            x={ends ? x - 80 : x - 4}
             y={placed.y + placed.h / 2 - Math.max(placed.h, 28) / 2}
           />
         ) : null}
@@ -239,7 +250,7 @@ export function MoneyFlowChart({
         </text>
         <text className={styles.amount} textAnchor={label} x={tx} y={placed.labelY + 13}>
           {compact(placed.amount)}
-          {side === 'right' ? ` · ${percent}` : ''}
+          {shares ? ` · ${percent}` : ''}
         </text>
       </g>
     );
@@ -335,7 +346,8 @@ export function MoneyFlowChart({
                 </text>
               </g>
             ) : (
-              node(placed, xOut, 'right', true)
+              // Spending's categories fan out on the right, so these names go on the left.
+              node(placed, xOut, showCategories ? 'before' : 'right', true)
             ),
           )}
           {categories.map((placed) => node(placed, xCat, 'right', true))}

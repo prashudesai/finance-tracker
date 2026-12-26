@@ -53,18 +53,29 @@ export function emergencySections(summary: EmergencySummary): PdfSection[] {
     {
       title: 'Investments and accounts',
       empty: 'None recorded.',
-      rows: holdings.map(({ holding, value, pension }) => ({
-        title: holdingTitle(holding),
-        detail: join([
-          holding.kind === 'investment' && holding.type,
-          holding.uan && holding.uan !== holding.name && `UAN ${holding.uan}`,
-          `In the name of ${holding.member}`,
-          nominee(holding.id, holding.nominee),
-          pension > 0 && `Pension balance ${rupees(pension)}`,
-          holding.maturity && `Matures ${dayAndYear(holding.maturity)}`,
-        ]),
-        value: rupees(value),
-      })),
+      rows: [
+        ...(summary.bank === null
+          ? []
+          : [
+              {
+                title: 'Bank balance',
+                detail: "All the household's accounts together",
+                value: rupees(summary.bank),
+              },
+            ]),
+        ...holdings.map(({ holding, value, pension }) => ({
+          title: holdingTitle(holding),
+          detail: join([
+            holding.kind === 'investment' && holding.type,
+            holding.uan && holding.uan !== holding.name && `UAN ${holding.uan}`,
+            `In the name of ${holding.member}`,
+            nominee(holding.id, holding.nominee),
+            pension > 0 && `Pension balance ${rupees(pension)}`,
+            holding.maturity && `Matures ${dayAndYear(holding.maturity)}`,
+          ]),
+          value: rupees(value),
+        })),
+      ],
     },
     {
       title: 'Loans to keep paying',

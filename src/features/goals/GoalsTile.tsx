@@ -1,14 +1,13 @@
 import { ChevronRight, Target } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { goalDate, goalPlan } from '../../domain/goals';
 import { useSpendingHousehold, useView } from '../../store/tracker';
-import { localDate } from '../../ui/format';
 import { Nudge } from '../../ui/Nudge';
 import ui from '../../ui/ui.module.css';
 import { GoalRing } from './GoalRing';
 import { STATUS_LABELS, STATUS_TONES } from './goalText';
 import styles from './Goals.module.css';
+import { isOnTrack, useGoalPlans } from './useGoalPlans';
 
 const SHOWN = 4;
 const NUDGE_KEY = 'goalsNudgeDismissed';
@@ -27,7 +26,7 @@ export function GoalsTile() {
   const household = useSpendingHousehold();
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(nudgeDismissed);
-  const today = localDate();
+  const goals = useGoalPlans();
 
   if (data.goals.length === 0) {
     if (dismissed || household.holdings.length === 0) return null;
@@ -60,14 +59,7 @@ export function GoalsTile() {
     );
   }
 
-  const goals = data.goals
-    .map((goal) => ({ goal, plan: goalPlan(goal, household, today) }))
-    .sort((a, b) =>
-      (goalDate(a.goal, a.plan) ?? '9999').localeCompare(goalDate(b.goal, b.plan) ?? '9999'),
-    );
-  const onTrack = goals.filter(
-    ({ plan }) => plan.status === 'onTrack' || plan.status === 'reached',
-  );
+  const onTrack = goals.filter(isOnTrack);
 
   return (
     <section aria-label="Goals" className={ui.card}>
@@ -85,7 +77,7 @@ export function GoalsTile() {
         <ChevronRight aria-hidden="true" size={18} />
       </Link>
       <div className={styles.tileGoals}>
-        {goals.slice(0, SHOWN).map(({ goal, plan }) => (
+        {goals.slice(0, SHOWN).map(({ goal, plan, planner }) => (
           <Link className={styles.tileGoal} key={goal.id} to="/analytics/goals">
             <GoalRing
               kind={goal.kind}
@@ -95,7 +87,9 @@ export function GoalsTile() {
             />
             <span>{goal.name}</span>
             <span className={ui.caption}>{Math.round(Math.min(plan.progress, 1) * 100)}%</span>
-            <span className={ui.visuallyHidden}>saved, {STATUS_LABELS[plan.status]}</span>
+            <span className={ui.visuallyHidden}>
+              {planner ? 'on course' : 'saved'}, {STATUS_LABELS[plan.status]}
+            </span>
           </Link>
         ))}
       </div>

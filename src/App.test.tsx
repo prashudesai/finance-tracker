@@ -180,7 +180,7 @@ test('posting a recurring item adds the record', async () => {
       },
     ],
   });
-  fireEvent.click(await screen.findByRole('button', { name: 'Post' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Record' }));
   // Once posted, nothing is due, so the Due now list goes.
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Due now' })).toBeNull());
   const region = screen.getByRole('region', { name: 'Selected month' });
@@ -202,7 +202,7 @@ test('a recurring item that cannot post explains why', async () => {
     ],
     loans: [loan],
   });
-  const posts = await screen.findAllByRole('button', { name: 'Post' });
+  const posts = await screen.findAllByRole('button', { name: 'Record' });
   fireEvent.click(posts[1] as HTMLElement);
   expect((await screen.findByRole('alert')).textContent).toBe(
     'Car EMI: review earlier missed payments first.',
@@ -300,7 +300,7 @@ test('search finds a record and opens its page', async () => {
   renderApp('/', {
     income: [{ id: 'i', date: `${month}-01`, member: 'A', source: 'Salary', amount: 25_000 }],
   });
-  fireEvent.click(await screen.findByRole('button', { name: 'Search records' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Search' }));
   fireEvent.change(await screen.findByLabelText(/Search by name/), { target: { value: '25,000' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Money' })).toBeDefined();
@@ -1469,15 +1469,66 @@ test('net worth counts the bank balance unless that is turned off', async () => 
   expect(toggle.checked).toBe(true);
   fireEvent.click(toggle);
   await waitFor(() => expect(useTracker.getState().data.settings[0]?.bankInNetWorth).toBe(false));
-  const ownText = async () =>
-    (await screen.findByRole('link', { name: /^You own/, hidden: true })).textContent;
+  const part = async (name: RegExp) =>
+    (await screen.findByRole('link', { name, hidden: true })).textContent;
   cleanup();
   renderApp('/', seed);
-  // The fund's ₹1.5L and ₹2L in the bank.
-  expect(await ownText()).toContain(formatAmount(3_50_000));
+  // The parts of net worth are named, so ₹1.5L invested isn't mixed up with ₹2L in the bank.
+  expect(await part(/^Investments/)).toContain(formatAmount(1_50_000));
+  expect(await part(/^In the bank/)).toContain(formatAmount(2_00_000));
   cleanup();
   renderApp('/', { ...seed, settings: [{ ...defaultSettings(), bankInNetWorth: false }] });
-  expect(await ownText()).toContain(formatAmount(1_50_000));
+  expect(await part(/^Investments/)).toContain(formatAmount(1_50_000));
+  expect(screen.queryByRole('link', { name: /^In the bank/, hidden: true })).toBeNull();
+});
+
+test('Money says what is in the bank as well as what is left of the month', async () => {
+  const month = localDate().slice(0, 7);
+  renderApp('/cash-flow', {
+    income: [{ id: 'i', date: `${month}-01`, member: 'A', source: 'Salary', amount: 50_000 }],
+    monthlyBalances: [{ month, startBalance: 2_00_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true }],
+  });
+  const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
+  expect(summary.getByText('Left so far this month').parentElement?.textContent).toContain(
+    '₹50,000',
+  );
+  expect(summary.getByRole('button', { name: /^In the bank now/ }).textContent).toContain(
+    '₹2,50,000',
+  );
+});
+
+test('Home and Wealth give the same return, with what was paid out in it', async () => {
+  const seed = {
+    // ₹50,000 up on ₹1,00,000, with ₹10,000 paid out: 60%, not 50%.
+    holdings: [fund],
+    payouts: [{ id: 'p', holdingId: 'h', date: '2025-01-01', amount: 10_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true }],
+  };
+  renderApp('/investments', seed);
+  const wealth = await screen.findByRole('region', { name: 'Wealth' });
+  expect(wealth.textContent).toContain('60.0% return');
+  expect(wealth.textContent).toContain('With ₹10,000 paid out');
+  cleanup();
+  renderApp('/', seed);
+  expect(await screen.findByText(/The gain counts ₹10,000 already paid out/)).toBeDefined();
+  expect(screen.getAllByText(/60\.0%/).length).toBeGreaterThan(0);
+});
+
+test('search opens a page, and a settings panel even from Settings', async () => {
+  renderApp('/', { settings: [{ ...defaultSettings(), onboardingDone: true }] });
+  const goTo = async (query: string, page: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Search' }));
+    fireEvent.change(await screen.findByLabelText(/Search by name/), { target: { value: query } });
+    fireEvent.click(await screen.findByRole('button', { name: `Go to ${page}` }));
+  };
+  await goTo('budget', 'Yearly budget');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Yearly budget' })).toBeDefined();
+  await goTo('backup', 'Data & backup');
+  expect(await screen.findByRole('dialog', { name: 'Data & backup', hidden: true })).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
+  await goTo('dark', 'Appearance');
+  expect(await screen.findByRole('dialog', { name: 'Appearance', hidden: true })).toBeDefined();
 });
 
 test('a withdrawal shows under income history, apart from income', async () => {
@@ -1878,7 +1929,7 @@ test('Cash flow shows what was invested from income and the balance after it', a
   const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
   expect(summary.getByRole('row', { name: 'Invested from the bank ₹20,000' })).toBeDefined();
   // ₹1,00,000 less ₹30,000 spent and ₹20,000 invested: the headline, and the chart's Balance.
-  expect(summary.getByRole('row', { name: 'Balance ₹50,000' })).toBeDefined();
+  expect(summary.getByRole('row', { name: 'Left over ₹50,000' })).toBeDefined();
   expect(summary.getAllByText('₹50,000').length).toBeGreaterThan(0);
 });
 

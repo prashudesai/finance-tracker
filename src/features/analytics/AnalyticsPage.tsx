@@ -200,6 +200,9 @@ export function AnalyticsPage() {
   );
   const members = memberContributions(data, year);
   const trendRows = trend === 'surplus' ? surplusTrend(data, year) : pmsGainTrend(data);
+  // A month that isn't over would end the line in a jump, so it's only in the details.
+  const unfinished =
+    trend === 'surplus' && trendRows.length > 1 && trendRows.at(-1)?.month === today.slice(0, 7);
   const points = trendRows.map((row) => ({
     label: new Date(`${row.month}-01T00:00:00`).toLocaleDateString('en-IN', {
       month: 'short',
@@ -379,17 +382,25 @@ export function AnalyticsPage() {
             fromZero={trend === 'surplus'}
             half={!phone}
             narrow={phone}
-            series={[{ name: trend === 'surplus' ? 'Surplus' : 'Profit', points }]}
+            series={[
+              {
+                name: trend === 'surplus' ? 'Surplus' : 'Profit',
+                points: unfinished ? points.slice(0, -1) : points,
+              },
+            ]}
             title="Trend by month"
           />
-          {trend === 'surplus' && trendRows.at(-1)?.month === today.slice(0, 7) ? (
+          {unfinished ? (
             <p className={ui.caption} style={{ margin: 0 }}>
-              {formatMonth(today.slice(0, 7))} isn't over, so its surplus will still change.
+              {formatMonth(today.slice(0, 7))} isn't over, so it joins the line once it is.
             </p>
           ) : null}
           <ViewDetails
             headers={['Month', trend === 'surplus' ? 'Surplus' : 'Profit']}
-            rows={points.map((row) => [row.label, formatMoney(row.value)])}
+            rows={points.map((row, index) => [
+              unfinished && index === points.length - 1 ? `${row.label}, so far` : row.label,
+              formatMoney(row.value),
+            ])}
           />
         </ChartCard>
       </div>

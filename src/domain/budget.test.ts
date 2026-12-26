@@ -6,6 +6,8 @@ import {
   type Budget,
   type BudgetLine,
   type Expense,
+  type Policy,
+  type RecurringRule,
 } from '../schema/records';
 import {
   budgetActuals,
@@ -15,9 +17,8 @@ import {
   fyMonths,
   monthPlan,
   nextYearBudget,
-  starterBudget,
-  withKids,
 } from './budget';
+import { starterBudget, withKids, withMissing } from './budgetStarter';
 
 const TODAY = '2026-11-15';
 const line = (overrides: Partial<BudgetLine>): BudgetLine => ({
@@ -146,6 +147,143 @@ describe('a first plan, and next year', () => {
       categories: ['Insurance'],
       amount: 0,
     });
+  });
+
+  const policy = (overrides: Partial<Policy>): Policy => ({
+    id: 'p',
+    kind: 'life',
+    name: 'Term life',
+    people: [],
+    premium: 22_000,
+    every: 'year',
+    renewsOn: '2027-08-26',
+    ...overrides,
+  });
+  const rule = (overrides: Partial<Extract<RecurringRule, { kind: 'expense' }>>) => ({
+    id: 'r',
+    kind: 'expense' as const,
+    name: 'Rent',
+    category: 'House Rent',
+    subcategory: '',
+    isAnnual: false,
+    amount: 32_000,
+    amountChanges: [],
+    day: 1,
+    startMonth: '2026-04',
+    paused: false,
+    ...overrides,
+  });
+  const named = (plan: Budget, name: string) => plan.lines.find((row) => row.name === name);
+  const KNOWN = ['House Rent', 'Insurance', 'Maintenance', 'Education'];
+
+  test('policies fill in their own insurance lines, in the months they fall due', () => {
+    const plan = starterBudget(
+      2026,
+      data([], {
+        policies: [
+          policy({}),
+          policy({ id: 'c', kind: 'car', name: 'Car', premium: 6_000, every: 'half' }),
+          policy({ id: 'h', kind: 'health', name: 'Family cover', premium: 900, every: 'month' }),
+          // Ended, so there's nothing more to pay.
+          policy({ id: 'b', kind: 'bike', name: 'Scooter', endsOn: '2026-05-01' }),
+        ],
+      }),
+      TODAY,
+      KNOWN,
+    );
+    expect(named(plan, 'Term life insurance')).toMatchObject({
+      amount: 22_000,
+      every: 'months',
+      months: [8],
+      categories: ['Insurance'],
+    });
+    expect(named(plan, 'Car insurance')).toMatchObject({ amount: 6_000, months: [8, 2] });
+    expect(named(plan, 'Family cover')).toMatchObject({ amount: 900, every: 'month' });
+    expect(plan.lines.filter((row) => row.group === 'insurance')).toHaveLength(3);
+    expect(budgetTotal(plan)).toBe(22_000 + 12_000 + 10_800);
+  });
+
+  test('a regular payment counts before it has been spent, and a paused one does not', () => {
+    const rent = (extra: Partial<TrackerData>) =>
+      named(starterBudget(2026, data([], extra), TODAY, KNOWN), 'Rent')?.amount;
+    expect(rent({ recurringRules: [rule({})] })).toBe(32_000);
+    expect(rent({ recurringRules: [rule({ paused: true })] })).toBe(0);
+    expect(rent({ recurringRules: [rule({ endMonth: '2026-10' })] })).toBe(0);
+  });
+
+  test('every category with spending gets a line, so none is left out', () => {
+    const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10'];
+    const rows = [
+      ...months.flatMap((month) => [
+        spend(`${month}-02`, 8_000, 'Dining out'),
+        spend(`${month}-03`, 5_000, 'Transport'),
+      ]),
+      // Paid twice in five months, so it's planned for those months.
+      spend('2026-06-05', 30_000, 'Education'),
+      spend('2026-10-05', 40_000, 'Education'),
+      { ...spend('2026-07-07', 4_500, 'Maintenance'), subcategory: 'Car' },
+      ...months.map((month) => spend(`${month}-09`, 2_000, 'Maintenance')),
+    ];
+    const plan = starterBudget(2026, data(rows), TODAY, KNOWN);
+    expect(named(plan, 'Dining out')).toMatchObject({
+      amount: 8_000,
+      every: 'month',
+      group: 'lifestyle',
+    });
+    expect(named(plan, 'Transport')).toMatchObject({ amount: 5_000, group: 'vehicles' });
+    expect(named(plan, 'Education')).toMatchObject({ amount: 35_000, months: [6, 10] });
+    expect(named(plan, 'Car service')).toMatchObject({ amount: 4_500, months: [7] });
+    // The rest of the category, without the car's service in it.
+    expect(named(plan, 'Maintenance')).toMatchObject({ amount: 2_000, every: 'month' });
+    expect(budgetProgress(plan, data(rows), TODAY).outside).toBe(0);
+    // Two kids share what's planned for school, rather than adding to it.
+    const kids = withKids(plan, 2, KNOWN);
+    expect(kids.lines.filter((row) => row.group === 'kids').map((row) => row.amount)).toEqual([
+      17_500, 17_500,
+    ]);
+    expect(budgetTotal(kids)).toBe(budgetTotal(plan));
+  });
+
+  test('many small categories share one line', () => {
+    const rows = Array.from({ length: 14 }, (_, index) =>
+      spend('2026-10-02', 1_000 * (index + 1), `Category ${index}`),
+    );
+    const plan = starterBudget(2026, data(rows), TODAY, []);
+    expect(named(plan, 'Everything else')).toMatchObject({ amount: 1_000 + 2_000 + 3_000 + 4_000 });
+    expect(budgetProgress(plan, data(rows), TODAY).outside).toBe(0);
+  });
+
+  test('a saved plan is offered what it leaves out, and nothing set is changed', () => {
+    const saved = budget([
+      line({ id: 'rent', name: 'Rent', amount: 30_000, categories: ['House Rent'] }),
+      line({ id: 'term', name: 'Term insurance', group: 'insurance', categories: ['Insurance'] }),
+      line({ id: 'car', name: 'Car cover', group: 'insurance', amount: 9_000, every: 'once' }),
+    ]);
+    const records = data(
+      ['2026-09', '2026-10'].map((month) => spend(`${month}-02`, 8_000, 'Dining out')),
+      {
+        recurringRules: [rule({})],
+        policies: [
+          policy({}),
+          policy({ id: 'two', name: 'Second life', premium: 10_000 }),
+          policy({ id: 'c', kind: 'car', name: 'Car', premium: 12_400 }),
+        ],
+      },
+    );
+    const { budget: plan, names } = withMissing(saved, records, TODAY, KNOWN);
+    expect(names).toEqual(['Term insurance', 'Second life insurance', 'Dining out']);
+    expect(named(plan, 'Rent')?.amount).toBe(30_000);
+    expect(named(plan, 'Car cover')?.amount).toBe(9_000);
+    expect(named(plan, 'Term insurance')).toMatchObject({ id: 'term', amount: 22_000 });
+    expect(new Set(plan.lines.map((row) => row.id)).size).toBe(plan.lines.length);
+    // The car line planned already speaks for one car, so a second car's policy is still offered.
+    const cars = {
+      ...records,
+      policies: [...records.policies, policy({ id: 'c2', kind: 'car', name: 'Hatchback' })],
+    };
+    expect(withMissing(saved, cars, TODAY, KNOWN).names).toContain('Hatchback insurance');
+    // Once added, there's nothing more to offer.
+    expect(withMissing(plan, records, TODAY, KNOWN).names).toEqual([]);
   });
 
   test('kids add and remove their school fees lines', () => {

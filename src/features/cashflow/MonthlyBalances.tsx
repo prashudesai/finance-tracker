@@ -6,6 +6,7 @@ import {
   type BalanceHistoryRow,
 } from '../../domain/analytics/netWorth';
 import { closeMonth } from '../../domain/analytics/houseExpense';
+import { bankBalances } from '../../domain/analytics/netWorth';
 import { financialYearLabel, financialYearStart, nextMonth } from '../../domain/calendar';
 import { recordId } from '../../data/repository';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
@@ -291,8 +292,14 @@ export function MonthlyBalances({ month }: { month: string }) {
   const settings = useSettings();
   const save = useSaveSettings();
 
+  // Until the month closes, what the records say is in the bank so far.
+  const soFar =
+    close.closing === null && close.opening !== null && month === localDate().slice(0, 7)
+      ? bankBalances(data)(month)
+      : null;
+
   return (
-    <section className={ui.card}>
+    <section className={ui.card} id="balances">
       <div className={ui.cardHeader} style={{ flexWrap: 'wrap' }}>
         <h2 style={{ fontSize: '1.3rem' }}>Monthly balances</h2>
         <div className={ui.actions}>
@@ -312,11 +319,19 @@ export function MonthlyBalances({ month }: { month: string }) {
           </div>
         </div>
         <div className={ui.metric}>
-          <div className={ui.label}>Closing balance</div>
+          <div className={ui.label}>{soFar === null ? 'Closing balance' : 'In the bank now'}</div>
           <div className={ui.metricValue}>
-            {close.closing === null ? 'At month end' : formatMoney(close.closing)}
+            {soFar !== null
+              ? formatMoney(soFar)
+              : close.closing === null
+                ? 'At month end'
+                : formatMoney(close.closing)}
           </div>
-          <div className={ui.caption}>Also {formatMonth(nextMonth(month))}'s opening</div>
+          <div className={ui.caption}>
+            {soFar === null
+              ? `Also ${formatMonth(nextMonth(month))}'s opening`
+              : "Opening balance with this month's entries"}
+          </div>
         </div>
       </div>
       <label className={ui.check}>

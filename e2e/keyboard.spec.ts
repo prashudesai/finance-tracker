@@ -48,6 +48,6 @@ for (const name of ['Income', 'Expense or loan payment', 'Money into an investme
 
 test('search opens with its field already in place', async ({ page }) => {
   await page.goto('/cash-flow');
-  await page.getByRole('button', { name: 'Search records' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expectFocusedInPlace(page);
 });

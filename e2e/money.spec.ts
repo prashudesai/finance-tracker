@@ -35,7 +35,7 @@ async function figures(page: Page) {
   return {
     recorded: after(/(?:Expenses recorded|Spent)[^₹]*(₹[\d,]+)/),
     unrecorded: after(/Unrecorded spending[^₹]*(₹[\d,]+)/),
-    balance: after(/Balance[^₹]*(₹-?[\d,]+)/),
+    balance: after(/Left over[^₹]*(₹-?[\d,]+)/),
   };
 }
 

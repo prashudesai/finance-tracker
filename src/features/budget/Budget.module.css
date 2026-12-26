@@ -35,6 +35,20 @@
   border-radius: 2px;
 }
 
+.upcoming strong {
+  white-space: nowrap;
+}
+
+.missing {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.missing p {
+  margin: 0;
+}
+
 .paceText {
   margin: 0;
   font-size: 0.9rem;

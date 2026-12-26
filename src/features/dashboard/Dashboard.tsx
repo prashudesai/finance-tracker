@@ -153,6 +153,7 @@ export function Dashboard({ name = '' }: { name?: string }) {
   const portfolioCurrent = rows.reduce((sum, row) => sum + row.position.current, 0);
   const portfolioInvested = rows.reduce((sum, row) => sum + row.position.invested, 0);
   const portfolioGain = rows.reduce((sum, row) => sum + row.position.gain, 0);
+  const portfolioPaidOut = Math.round(portfolioGain - (portfolioCurrent - portfolioInvested));
 
   const invested = investedFromIncome(data);
   // From when tracking began: months before it have no income or spending to compare.
@@ -284,6 +285,11 @@ export function Dashboard({ name = '' }: { name?: string }) {
               </div>
             </div>
           </div>
+          {portfolioPaidOut > 0 ? (
+            <div className={ui.caption}>
+              The gain counts {formatMoney(portfolioPaidOut)} already paid out to you.
+            </div>
+          ) : null}
           <div className={ui.legendRow}>
             <span>
               <i className={ui.stackInvested} /> Invested

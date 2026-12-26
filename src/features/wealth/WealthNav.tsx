@@ -2,9 +2,10 @@ import { Link, useLocation } from 'react-router';
 import { holdingRows } from '../../domain/analytics/positions';
 import { netWorth } from '../../domain/analytics/netWorth';
 import { debtFreeMonth, summarizeLoans } from '../../domain/summary';
-import { useView } from '../../store/tracker';
+import { useBankInNetWorth, useView } from '../../store/tracker';
 import {
   formatAmount,
+  formatMoney,
   formatPercent,
   formatShortMonthYear,
   localDate,
@@ -41,12 +42,13 @@ export function WealthNav({
 }) {
   const data = useView();
   const today = localDate();
-  // Only the loans are shown here, so the bank balance needn't be worked out.
-  const worth = netWorth(data, today, { bank: false });
+  const worth = netWorth(data, today, { bank: useBankInNetWorth() });
   const rows = holdingRows(data, today);
   const owned = rows.reduce((sum, row) => sum + row.position.current, 0);
   const invested = rows.reduce((sum, row) => sum + row.position.invested, 0);
-  const gain = owned - invested;
+  // What's been paid out counts as return too, as on Home, though it's no longer in the value.
+  const gain = rows.reduce((sum, row) => sum + row.position.gain, 0);
+  const paidOut = Math.round(gain - (owned - invested));
   const freeBy = debtFreeMonth(summarizeLoans(data, today), today.slice(0, 7));
 
   return (
@@ -62,6 +64,12 @@ export function WealthNav({
             <span className={gain < 0 ? styles.down : styles.up}>
               {signedMoney(gain)} · {formatPercent(gain / invested)} return
             </span>
+          ) : null}
+          {paidOut > 0 ? (
+            <span className={styles.note}>With {formatMoney(paidOut)} paid out</span>
+          ) : null}
+          {worth.bank > 0 ? (
+            <span className={styles.note}>Plus {formatAmount(worth.bank)} in the bank</span>
           ) : null}
         </div>
         <div className={styles.half}>

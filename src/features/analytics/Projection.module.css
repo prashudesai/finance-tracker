@@ -430,3 +430,9 @@
     content: '';
   }
 }
+
+.pension {
+  display: block;
+  color: var(--muted);
+  font-size: max(0.78rem, var(--text-min));
+}

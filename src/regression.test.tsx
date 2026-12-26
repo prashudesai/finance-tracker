@@ -202,7 +202,7 @@ test('income says it is for the household until someone is picked', async () => 
   await waitFor(() => expect(state().income[1]?.member).toBe('Jamie'));
 });
 
-test('Post explains itself when recurring history is inconsistent', () => {
+test('Record explains itself when recurring history is inconsistent', () => {
   // Saved by an earlier version, which let a posted record move to another month.
   const moved = { ...posted, date: '2026-09-20' };
   const due = { ...gym, id: 'rent', name: 'Rent', category: 'Rent' };
@@ -212,7 +212,7 @@ test('Post explains itself when recurring history is inconsistent', () => {
     recurringOccurrences: [occurrence],
   });
   render(<Commitments open />);
-  fireEvent.click(screen.getAllByRole('button', { name: 'Post' })[0] as HTMLElement);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Record' })[0] as HTMLElement);
   expect(useTracker.getState().error).toMatch(/recurring/i);
 });
 

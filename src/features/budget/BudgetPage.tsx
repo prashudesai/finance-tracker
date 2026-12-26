@@ -7,10 +7,9 @@ import {
   fyMonths,
   lineYearly,
   nextYearBudget,
-  starterBudget,
-  withKids,
   type LineStatus,
 } from '../../domain/budget';
+import { starterBudget, withKids, withMissing } from '../../domain/budgetStarter';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { optionLists } from '../../domain/options';
 import { BUDGET_GROUPS, budgetSchema, type Budget, type BudgetLine } from '../../schema/records';
@@ -23,6 +22,7 @@ import { BudgetIncomeForm } from './BudgetIncomeForm';
 import { BudgetLineForm } from './BudgetLineForm';
 import { GROUP_LABELS, MONTH_NAMES, scheduleText } from './budgetText';
 import styles from './Budget.module.css';
+import { MissingLines } from './MissingLines';
 
 const share = (part: number, whole: number) =>
   whole > 0 ? `${Math.min(100, Math.max(0, (part / whole) * 100))}%` : '0%';
@@ -66,6 +66,11 @@ export function BudgetPage() {
     [saved, fy, data, today, settings],
   );
   const progress = useMemo(() => budgetProgress(budget, data, today), [budget, data, today]);
+  // What a saved plan for this year or later leaves out, such as a policy added since.
+  const missing = useMemo(
+    () => (saved && fy >= thisYear ? withMissing(saved, data, today, categories) : null),
+    [saved, fy, thisYear, data, today, settings],
+  );
   // Nothing spent yet to suggest amounts from, so there's nothing to chart or save.
   const blank = !saved && progress.total === 0;
   const months = fyMonths(fy);
@@ -205,6 +210,7 @@ export function BudgetPage() {
               {formatMoney(progress.outside)} spent this year in categories no line counts.
             </p>
           ) : null}
+          {missing ? <MissingLines missing={missing} onAdd={save} /> : null}
         </section>
 
         <div className={styles.side}>
@@ -218,7 +224,7 @@ export function BudgetPage() {
               <p className={ui.caption}>
                 {blank
                   ? 'Tap a line below to add what you expect to pay, starting with rent and groceries. The plan saves as you go.'
-                  : 'Amounts come from your last twelve months of spending, where a category belongs to one line. Change anything below, or keep it as it is.'}
+                  : 'Amounts come from your policies, regular payments and the last twelve months of spending. Change anything below, or keep it as it is.'}
               </p>
               {blank ? null : (
                 <div className={ui.actions}>

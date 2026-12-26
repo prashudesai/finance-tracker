@@ -1,8 +1,9 @@
 import { ChevronRight, FileUp, Plus, ListChecks } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { investedFromIncome, withdrawnToBank, borrowedToBank } from '../../domain/analytics/flows';
 import { isAnyHouseExpense } from '../../domain/analytics/houseExpense';
+import { bankBalances } from '../../domain/analytics/netWorth';
 import { isMonthEnd, monthsToReview } from '../../domain/analytics/reviews';
 import { isRepayment, repaymentsByMonth } from '../../domain/analytics/repayments';
 import { previousMonth } from '../../domain/calendar';
@@ -67,7 +68,7 @@ const noteDetails = (row: { notes?: string | undefined; recurringRuleId?: string
 function BalanceExplainer() {
   return (
     <details className={ui.fold}>
-      <summary>How this balance is calculated</summary>
+      <summary>How this is worked out</summary>
       <p className={ui.caption}>
         Income recorded this month, less expenses recorded this month, loan EMIs and part payments,
         its unrecorded house expense once the closing balance is in, and what was invested from the
@@ -115,6 +116,8 @@ export function CashFlowPage() {
       /** Several months wait, so the list of them opens over the latest one. */
       reviewAll?: boolean;
       commitments?: boolean;
+      /** From net worth's bank balance: the month's opening and closing balances. */
+      balances?: boolean;
       found?: { kind: 'income' | 'expense'; id: string; month: string };
       /** From the dashboard's monthly figures: this month's income or expenses. */
       show?: 'income' | 'expense';
@@ -134,6 +137,7 @@ export function CashFlowPage() {
       scrollToSection('month-review');
     }
     if (quickAdd?.commitments) scrollToSection('commitments');
+    if (quickAdd?.balances) scrollToSection('balances');
     if (quickAdd?.show) {
       setHistory(quickAdd.show);
       scrollToSection('history');
@@ -206,6 +210,11 @@ export function CashFlowPage() {
   // Taken out of investments into the bank: money back, not income.
   const returned = withdrawnToBank(data).get(month) ?? 0;
   const borrowed = borrowedToBank(data).get(month) ?? 0;
+  // Money in the bank is the household's, so one person's view leaves it out.
+  const inBank = useMemo(
+    () => (data === household ? bankBalances(household)(month) : null),
+    [data, household, month],
+  );
   // The expense list's total adds up the entries it shows.
   const listed = monthTotals(data).get(month)?.expenses ?? 0;
   const loanType = (id: string | undefined) => data.loans.find((loan) => loan.id === id)?.type;
@@ -273,6 +282,8 @@ export function CashFlowPage() {
       <div className={styles.top}>
         {/* One card: the balance, then where the month's money went. */}
         <MonthFlow
+          bank={inBank}
+          onBank={() => scrollToSection('balances')}
           current={current}
           earliest={months.at(-1) ?? current}
           explainer={<BalanceExplainer />}

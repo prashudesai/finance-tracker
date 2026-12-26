@@ -40,3 +40,11 @@ export const listText = (names: string[]) =>
   names.length > 1
     ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
     : (names[0] ?? '');
+
+const NAMED = 4;
+
+/** The first few names, and how many more: "Rent, Car insurance, Fuel, Gifts and 3 more". */
+export const namesText = (names: string[]) =>
+  names.length > NAMED + 1
+    ? `${names.slice(0, NAMED).join(', ')} and ${names.length - NAMED} more`
+    : listText(names);

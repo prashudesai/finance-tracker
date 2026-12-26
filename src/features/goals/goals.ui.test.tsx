@@ -376,4 +376,44 @@ describe('Plan overview and the retirement planner', () => {
     expect(card.textContent).toContain(`needs ${needed}`);
     expect(card.textContent).not.toContain('Plan it');
   });
+
+  test('a retirement goal gives the planner’s figures, not its own typed target', async () => {
+    const retirement = {
+      birthDate: '1990-06-15',
+      retireDate: '2050-06-15',
+      untilAge: 85,
+      inflation: 6,
+      growthBefore: 10,
+      growthAfter: 8,
+      stepUp: 5,
+      contributions: true,
+      fund: 'all' as const,
+      monthlyExpense: 60_000,
+    };
+    const seed = {
+      holdings: [fund],
+      goals: [{ ...college, id: 'retire', kind: 'retirement' as const, name: 'Retirement' }],
+      settings: [{ ...defaultSettings(), onboardingDone: true, retirement }],
+    };
+    const page = (path: string) =>
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <Shell repository={createMemoryRepository(seed)} />
+        </MemoryRouter>,
+      );
+    page('/analytics/goals?view=retirement');
+    const onCourse = (await screen.findByText('On course for')).nextElementSibling?.textContent;
+    const needed = (await screen.findByText(/^Needed at/)).nextElementSibling?.textContent;
+    cleanup();
+    page('/analytics/goals?view=goals');
+    const card = await screen.findByRole('button', { name: /by your retirement planner/ });
+    expect(card.textContent).toContain(onCourse);
+    expect(card.textContent).toContain(needed);
+    fireEvent.click(card);
+    const detail = within(await screen.findByRole('dialog', { name: 'Retirement', hidden: true }));
+    fireEvent.click(
+      detail.getByRole('button', { name: 'Open the retirement planner', hidden: true }),
+    );
+    expect(await screen.findByText('On course for')).toBeDefined();
+  });
 });

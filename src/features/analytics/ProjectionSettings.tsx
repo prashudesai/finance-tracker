@@ -46,6 +46,8 @@ export function Settings({
   const monthly = settings.includeMonthlyContributions
     ? included.reduce((sum, asset) => sum + asset.monthly, 0)
     : 0;
+  // The pension part of a PF contribution grows here, though Wealth leaves it out.
+  const pension = included.find((asset) => asset.kind === 'eps')?.monthly ?? 0;
   const groups = new Map<string, number>();
   for (const asset of included) {
     const group = contributionGroup(asset);
@@ -117,6 +119,11 @@ export function Settings({
           <div className={styles.contribution}>
             <span>
               {formatMoney(monthly)}/month · {included.length} of {paying.length} included
+              {pension > 0 ? (
+                <small className={styles.pension}>
+                  With {formatMoney(pension)} to your PF pension
+                </small>
+              ) : null}
             </span>
             <button className={ui.quiet} onClick={() => setManaging(true)} type="button">
               Manage ›

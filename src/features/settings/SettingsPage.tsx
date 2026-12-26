@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { Account } from '../../Shell';
+import type { SettingsPanel } from '../../domain/searchPages';
 import { useTracker } from '../../store/tracker';
 import { AppearanceChoice } from '../../ui/AppearanceChoice';
 import { Avatar } from '../../ui/Avatar';
@@ -36,23 +37,8 @@ import { SettingGroup, SettingRow } from './SettingRow';
 import styles from './Settings.module.css';
 import { AppUpdates, VERSION } from './UpdatesPanel';
 
-type Panel =
-  | 'help'
-  | 'account'
-  | 'reminders'
-  | 'security'
-  | 'feedback'
-  | 'share'
-  | 'family'
-  | 'appearance'
-  | 'archived'
-  | 'changes'
-  | 'data'
-  | 'health'
-  | 'updates';
-
 /** Each panel's title, which its dialog shows too. */
-const TITLES: Record<Panel, string> = {
+const TITLES: Record<SettingsPanel, string> = {
   help: 'Help & guide',
   account: 'Account',
   reminders: 'Reminders',
@@ -61,16 +47,26 @@ const TITLES: Record<Panel, string> = {
   share: 'Share the app',
   family: 'Family access',
   appearance: 'Appearance',
-  archived: 'Archived',
-  changes: 'Changes',
   data: 'Data & backup',
   health: 'Data health',
   updates: 'App & updates',
 };
 
 export function SettingsPage({ account }: { account: Account }) {
-  const { state: target } = useLocation() as { state: { panel?: Panel } | null };
-  const [panel, setPanel] = useState<Panel | null>(target?.panel ?? null);
+  const { state: target } = useLocation() as { state: { panel?: SettingsPanel } | null };
+  // Some accounts have no security settings or feedback, so a link to those opens the page alone.
+  const asked =
+    (target?.panel === 'security' && !account.security) ||
+    (target?.panel === 'feedback' && !account.sendFeedback)
+      ? null
+      : (target?.panel ?? null);
+  const [panel, setPanel] = useState(asked);
+  // Search can ask for another panel while this page is already open.
+  const [answered, setAnswered] = useState(target);
+  if (target !== answered) {
+    setAnswered(target);
+    if (asked) setPanel(asked);
+  }
   const setTourOpen = useTracker((state) => state.setTourOpen);
   const repository = useTracker((state) => state.repository);
   const { theme, palette } = useTheme();

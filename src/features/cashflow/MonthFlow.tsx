@@ -16,7 +16,7 @@ interface Part {
 const SWIPE = 50;
 
 /**
- * The month as a flow: income at the top, what went out under it, and the balance left,
+ * The month as a flow: income at the top, what went out under it, and what's left over,
  * each with its share of income, and one bar showing how the income was split. Swipe it, or
  * use the arrows, to move between months; the whole page follows.
  */
@@ -30,6 +30,8 @@ export function MonthFlow({
   borrowed = 0,
   explainer,
   flow,
+  bank = null,
+  onBank,
   stepper = true,
   picker = false,
   month,
@@ -56,6 +58,10 @@ export function MonthFlow({
   explainer: ReactNode;
   /** A chart of where the money went, in place of the rows; drawn when opened. */
   flow?: (open: boolean) => ReactNode;
+  /** The household's money in the bank at the end of the month, or so far in this one. */
+  bank?: number | null;
+  /** Opens the bank balances. */
+  onBank?: () => void;
   /** The month arrows and picker; wide screens pick the month in the page header instead. */
   stepper?: boolean;
   /** Just the month's name, tapped to pick one; swiping the card still moves a month. */
@@ -73,7 +79,9 @@ export function MonthFlow({
   ];
   const parts: Part[] = [
     ...outgoing,
-    ...(balance > 0 ? [{ label: 'Balance', amount: balance, color: 'var(--series-income)' }] : []),
+    ...(balance > 0
+      ? [{ label: 'Left over', amount: balance, color: 'var(--series-income)' }]
+      : []),
   ];
   const share = (amount: number) => (income > 0 ? amount / income : 0);
   const percent = (amount: number) => `${Math.round(share(amount) * 100)}%`;
@@ -187,10 +195,25 @@ export function MonthFlow({
         </div>
       ) : null}
       <div className={styles.head}>
-        <span className={styles.label}>Balance</span>
-        <strong className={styles.balance} data-negative={balance < 0 || undefined}>
-          <CountUp format={formatMoney} value={balance} />
-        </strong>
+        <div className={styles.figures}>
+          <div className={styles.figure}>
+            <span className={styles.label}>
+              {month === current ? 'Left so far this month' : 'Left over'}
+            </span>
+            <strong className={styles.balance} data-negative={balance < 0 || undefined}>
+              <CountUp format={formatMoney} value={balance} />
+            </strong>
+          </div>
+          {/* What's left of one month isn't what's in the bank, so both are named. */}
+          {bank === null ? null : (
+            <button className={styles.bank} onClick={onBank} type="button">
+              <span className={styles.label}>
+                {month === current ? 'In the bank now' : 'In the bank at month end'}
+              </span>
+              <strong>{formatMoney(bank)}</strong>
+            </button>
+          )}
+        </div>
         {flow ? null : (
           <span className={styles.sub}>
             {income > 0
@@ -284,7 +307,7 @@ export function MonthFlow({
             <span className={styles.sign} style={{ background: 'var(--series-income)' }}>
               =
             </span>
-            <span className={styles.name}>Balance</span>
+            <span className={styles.name}>Left over</span>
             <span className={styles.amount}>{formatMoney(balance)}</span>
           </li>
         </ol>

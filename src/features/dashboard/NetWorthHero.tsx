@@ -195,9 +195,15 @@ export function NetWorthHero({ data, today }: { data: TrackerData; today: string
       ) : null}
       {point ? null : (
         <div className={styles.split}>
+          {/* The parts of the figure above: invested and in the bank, less what's owed. */}
           <Link to="/investments">
-            You own <strong>{formatAmount(worth.owned)}</strong>
+            Investments <strong>{formatAmount(worth.assets)}</strong>
           </Link>
+          {bank && worth.bank > 0 ? (
+            <Link state={{ balances: true }} to="/cash-flow">
+              In the bank <strong>{formatAmount(worth.bank)}</strong>
+            </Link>
+          ) : null}
           <Link to="/debts">
             You owe <strong>{formatAmount(worth.debts)}</strong>
           </Link>

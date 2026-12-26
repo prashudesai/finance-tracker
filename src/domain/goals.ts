@@ -382,9 +382,49 @@ export function retirementFunding(data: TrackerData, exceptGoalId?: string) {
     .filter((row) => row.share > 0);
 }
 
-/** Each goal's milestone today, by id. */
-export const goalMilestones = (data: TrackerData, today: string) =>
-  new Map(data.goals.map((goal) => [goal.id, milestoneOf(goalPlan(goal, data, today).progress)]));
+/** What the retirement planner works out, for the goal it answers for. */
+export interface PlannerAnswer {
+  needed: number;
+  onCourse: number;
+  gap: number;
+  /** More to invest each month than now to close the gap, or null once retired. */
+  extraMonthly: number | null;
+}
+
+/**
+ * The retirement goal the planner answers for, once it's been filled in: the only one. It works
+ * from spending and dates rather than a typed target, so the two would never agree. With a
+ * retirement goal each for two people, the planner can't speak for either.
+ */
+export function plannerGoalId(data: Pick<TrackerData, 'goals' | 'settings'>) {
+  if (!data.settings[0]?.retirement?.birthDate) return null;
+  const goals = data.goals.filter((goal) => goal.kind === 'retirement');
+  return goals.length === 1 ? (goals[0]?.id ?? null) : null;
+}
+
+/** The goal's plan by the planner's figures: how much of what's needed it's on course for. */
+export function planByPlanner(plan: GoalPlan, answer: PlannerAnswer): GoalPlan {
+  const { needed, onCourse, gap, extraMonthly } = answer;
+  return {
+    ...plan,
+    needed,
+    projected: onCourse,
+    extraMonthly,
+    reachedBy: null,
+    progress: needed > 0 ? onCourse / needed : 1,
+    status: gap <= 0 ? 'onTrack' : onCourse >= needed * CLOSE_SHARE ? 'close' : 'behind',
+  };
+}
+
+/** Each goal's milestone today, by id. One the retirement planner answers for has none. */
+export function goalMilestones(data: TrackerData, today: string) {
+  const led = plannerGoalId(data);
+  return new Map(
+    data.goals
+      .filter((goal) => goal.id !== led)
+      .map((goal) => [goal.id, milestoneOf(goalPlan(goal, data, today).progress)]),
+  );
+}
 
 /** Goals that passed a new milestone since `before`. A goal new since then doesn't count. */
 export function passedMilestones(before: Map<string, number>, now: Map<string, number>) {

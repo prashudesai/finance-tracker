@@ -226,6 +226,12 @@ export function EmergencyPage() {
             <div className={ui.label}>Investments</div>
             <strong>{formatAmount(summary.invested)}</strong>
           </div>
+          {summary.bank === null ? null : (
+            <div>
+              <div className={ui.label}>In the bank</div>
+              <strong>{formatAmount(summary.bank)}</strong>
+            </div>
+          )}
           <div>
             <div className={ui.label}>Still owed</div>
             <strong>{formatAmount(summary.owed)}</strong>
@@ -304,22 +310,35 @@ export function EmergencyPage() {
 
       <div className={styles.columns}>
         <Section empty="No investments recorded." title="Investments and accounts">
-          {holdings.map(({ holding, value, pension }) => (
-            <Item
-              detail={join([
-                holding.kind === 'investment' && holding.type,
-                holding.uan && holding.uan !== holding.name && `UAN ${holding.uan}`,
-                holding.member !== person && holding.member,
-                holding.nominee && `Nominee: ${holding.nominee}`,
-                pension > 0 && `Pension ${formatAmount(pension)}`,
-              ])}
-              key={holding.id}
-              missing={gaps.some((gap) => gap.record.id === holding.id) && 'No nominee'}
-              title={holdingTitle(holding)}
-            >
-              <strong className={styles.value}>{formatAmount(value)}</strong>
-            </Item>
-          ))}
+          {[
+            ...(summary.bank === null
+              ? []
+              : [
+                  <Item
+                    detail="All the household's accounts together. Note each bank and branch under Where things are kept."
+                    key="bank"
+                    title="Bank balance"
+                  >
+                    <strong className={styles.value}>{formatAmount(summary.bank)}</strong>
+                  </Item>,
+                ]),
+            ...holdings.map(({ holding, value, pension }) => (
+              <Item
+                detail={join([
+                  holding.kind === 'investment' && holding.type,
+                  holding.uan && holding.uan !== holding.name && `UAN ${holding.uan}`,
+                  holding.member !== person && holding.member,
+                  holding.nominee && `Nominee: ${holding.nominee}`,
+                  pension > 0 && `Pension ${formatAmount(pension)}`,
+                ])}
+                key={holding.id}
+                missing={gaps.some((gap) => gap.record.id === holding.id) && 'No nominee'}
+                title={holdingTitle(holding)}
+              >
+                <strong className={styles.value}>{formatAmount(value)}</strong>
+              </Item>
+            )),
+          ]}
         </Section>
         <div className={styles.stack}>
           <Section empty="Nothing owed." title="Loans to keep paying">

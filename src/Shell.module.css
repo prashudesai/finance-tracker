@@ -80,6 +80,9 @@
   min-width: 0;
   max-width: 150px;
   text-overflow: ellipsis;
+  /* A name too long to fit stops before the arrow, rather than running under it. */
+  overflow: clip;
+  overflow-clip-margin: content-box;
   padding: 4px 0;
   color: var(--text);
   font: inherit;
@@ -167,6 +170,42 @@
 }
 
 /* Phones: cards run closer to the screen's edges, for more room inside them. */
+/* On phones the arrow sits close to the name, which leaves the name more room. */
+@media (max-width: 600px) {
+  .profile {
+    padding-right: 20px !important;
+    background-position: right 2px center;
+  }
+}
+
+/* Narrow phones: tighter gaps, so the name and its arrow fit beside the buttons. */
+@media (max-width: 400px) {
+  .header {
+    gap: 8px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .profile {
+    font-size: 0.95rem;
+  }
+
+  .tools {
+    gap: 4px;
+  }
+}
+
+/* With no room for both, the picture gives way to the name. */
+@media (max-width: 355px) {
+  .brand > :first-child {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .main {
     gap: 14px;
@@ -436,4 +475,45 @@ body:has(dialog[open], input:focus, textarea:focus, select:focus) .syncVisible {
     left: auto;
     width: 400px;
   }
+}
+
+/* Pages that a search names, above the records it finds. */
+.searchPages {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.searchPages button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.searchPages button:hover {
+  border-color: var(--accent);
+}
+
+.searchPages small {
+  display: block;
+  color: var(--muted);
+  font-size: max(0.8rem, var(--text-min));
+}
+
+.searchPages svg {
+  flex: none;
+  color: var(--accent);
 }

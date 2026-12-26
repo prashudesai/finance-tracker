@@ -8,6 +8,7 @@ import {
   defaultReturn,
   emergencyTarget,
   futureCost,
+  goalMilestones,
   goalPlan,
   milestoneOf,
   monthlyAverages,
@@ -15,7 +16,9 @@ import {
   monthlyNeeded,
   monthsUntil,
   overAssigned,
+  planByPlanner,
   planGoal,
+  plannerGoalId,
   portfolioInputs,
   projectSavings,
   retirementFunding,
@@ -487,4 +490,68 @@ test('the extra asked for covers loans still owed at the goal date', () => {
     10_00_000,
     -2,
   );
+});
+
+describe('retirement, once the planner is filled in', () => {
+  const retire = (id: string): Goal => ({
+    id,
+    kind: 'retirement',
+    name: 'Retirement',
+    target: 50_00_000,
+    targetDate: '2028-01-01',
+    member: '',
+    inflation: 6,
+    funding: [{ holdingId: 'fund', share: 1 }],
+  });
+  const settings = (birthDate = '') => [
+    {
+      ...defaultSettings(),
+      retirement: {
+        birthDate,
+        retireDate: '2050-01-01',
+        untilAge: 85,
+        inflation: 6,
+        growthBefore: 10,
+        growthAfter: 8,
+        stepUp: 0,
+        contributions: true,
+        fund: 'all' as const,
+      },
+    },
+  ];
+  const planned = {
+    ...emptyTrackerData(),
+    holdings: [holding('fund', 10_00_000)],
+    goals: [retire('one')],
+    settings: settings('1990-01-01'),
+  };
+
+  test('it answers for the only retirement goal, not for one each', () => {
+    expect(plannerGoalId(planned)).toBe('one');
+    expect(plannerGoalId({ ...planned, settings: settings() })).toBeNull();
+    expect(plannerGoalId({ ...planned, goals: [retire('one'), retire('two')] })).toBeNull();
+  });
+
+  test('the goal takes its figures and status from the planner', () => {
+    const plan = goalPlan(retire('one'), planned, '2026-12-25');
+    const by = (onCourse: number) =>
+      planByPlanner(plan, {
+        needed: 100,
+        onCourse,
+        gap: Math.max(0, 100 - onCourse),
+        extraMonthly: 5,
+      });
+    expect(by(40)).toMatchObject({ needed: 100, projected: 40, progress: 0.4, status: 'behind' });
+    expect(by(95).status).toBe('close');
+    expect(by(120).status).toBe('onTrack');
+  });
+
+  test('nothing speaks up about the target it no longer uses', () => {
+    const kinds = (data: TrackerData) => insights(data, '2026-12-25').map((row) => row.kind);
+    const alone = { ...planned, settings: settings() };
+    expect(kinds(alone)).toContain('goalBehind');
+    expect(kinds(planned)).not.toContain('goalBehind');
+    expect(goalMilestones(alone, '2026-12-25').has('one')).toBe(true);
+    expect(goalMilestones(planned, '2026-12-25').has('one')).toBe(false);
+  });
 });

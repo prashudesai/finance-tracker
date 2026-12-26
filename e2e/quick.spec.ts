@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 const add = async (page: Page, name: string) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Search records' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Add record' }).click();
   await page.getByRole('button', { name, exact: true }).click();
 };
@@ -56,8 +56,8 @@ test('a statement import starts from the + menu', async ({ page }) => {
 
 test('search is in the header, without scrolling to the end of a page', async ({ page }) => {
   await page.goto('/investments');
-  await page.getByRole('button', { name: 'Search records' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Find a record' });
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Search' });
   await expect(dialog.getByRole('searchbox')).toBeFocused();
   await page.keyboard.type('transport');
   await expect(dialog.getByRole('button', { name: 'Open' }).first()).toBeVisible();

@@ -162,4 +162,72 @@ describe('Yearly budget', () => {
       'page',
     );
   });
+
+  test('a saved plan offers what it leaves out, and adds it in one go', async () => {
+    const month = localDate().slice(0, 7);
+    const view = () =>
+      render(
+        <MemoryRouter initialEntries={['/analytics/budget']}>
+          <Shell
+            repository={createMemoryRepository({
+              settings: [{ ...defaultSettings(), onboardingDone: true }],
+              budgets: [
+                {
+                  id: `fy-${fy}`,
+                  fy,
+                  kids: 0,
+                  income: 0,
+                  lines: [
+                    {
+                      id: 'food',
+                      name: 'Groceries',
+                      group: 'home',
+                      amount: 1_000,
+                      every: 'month',
+                      months: [],
+                      categories: ['Groceries'],
+                    },
+                  ],
+                },
+              ],
+              recurringRules: [
+                {
+                  id: 'rent',
+                  kind: 'expense',
+                  name: 'Rent',
+                  category: 'House Rent',
+                  subcategory: '',
+                  isAnnual: false,
+                  amount: 32_000,
+                  amountChanges: [],
+                  day: 1,
+                  startMonth: month,
+                  paused: false,
+                },
+              ],
+            })}
+          />
+        </MemoryRouter>,
+      );
+    view();
+    expect(await screen.findByText(/Not in this plan yet: Rent/)).toBeDefined();
+    // Set aside, it stays away on the next visit.
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByText(/Not in this plan yet/)).toBeNull();
+    cleanup();
+    view();
+    expect(await screen.findByRole('button', { name: /^Groceries/ })).toBeDefined();
+    expect(screen.queryByText(/Not in this plan yet/)).toBeNull();
+    cleanup();
+    localStorage.removeItem('budgetMissingDismissed');
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: /^Add it/ }));
+    await waitFor(() =>
+      expect(saved()[0]?.lines.map((line) => [line.name, line.amount])).toEqual([
+        ['Groceries', 1_000],
+        ['Rent', 32_000],
+      ]),
+    );
+    expect(screen.queryByText(/Not in this plan yet/)).toBeNull();
+  });
 });

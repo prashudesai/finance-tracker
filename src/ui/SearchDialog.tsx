@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { searchRecords, SEARCH_KINDS, type SearchKind } from '../domain/search';
@@ -14,17 +14,21 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SearchKind>('all');
-  const { total, results } = searchRecords(data, query, kind, localDate());
+  const { total, results, pages } = searchRecords(data, query, kind, localDate());
+  const open = (path: string, state: unknown) => {
+    onClose();
+    void navigate(path, { state });
+  };
 
   return (
     <div className={ui.page}>
       <div className={ui.form}>
-        <Field label="Search by name, category, date or amount">
+        <Field label="Search by name, month or amount">
           <input
             autoComplete="off"
             data-autofocus
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Try salary, groceries or 25,000"
+            placeholder="Try salary, Nov 2026 or budget"
             type="search"
             value={query}
           />
@@ -44,8 +48,29 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           ? 'Type at least two characters.'
           : total > results.length
             ? `Showing ${results.length} of ${total} matches.`
-            : `${total} ${total === 1 ? 'match' : 'matches'}.`}
+            : total === 0 && pages.length > 0
+              ? 'No records match, but you can go to:'
+              : `${total} ${total === 1 ? 'match' : 'matches'}.`}
       </p>
+      {pages.length > 0 ? (
+        <ul aria-label="Pages" className={styles.searchPages}>
+          {pages.map((page) => (
+            <li key={page.title}>
+              <button
+                aria-label={`Go to ${page.title}`}
+                onClick={() => open(page.path, page.state ?? null)}
+                type="button"
+              >
+                <span>
+                  <strong>{page.title}</strong>
+                  <small>{page.detail}</small>
+                </span>
+                <ChevronRight aria-hidden="true" size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ul className={ui.list}>
         {results.map((row) => (
           <li className={ui.row} key={`${row.kind}-${row.id}`}>
@@ -59,14 +84,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             {row.amount === undefined ? null : (
               <span className={ui.amount}>{formatMoney(row.amount)}</span>
             )}
-            <button
-              className={ui.quiet}
-              onClick={() => {
-                onClose();
-                void navigate(row.path, { state: row.state });
-              }}
-              type="button"
-            >
+            <button className={ui.quiet} onClick={() => open(row.path, row.state)} type="button">
               Open
             </button>
           </li>
@@ -121,16 +139,16 @@ export function SearchButton() {
   return (
     <>
       <button
-        aria-label="Search records"
+        aria-label="Search"
         className={ui.iconButton}
-        data-tip="Search records"
+        data-tip="Search"
         onClick={() => setOpen(true)}
         type="button"
       >
         <Search size={18} />
       </button>
       {open ? (
-        <Modal onClose={() => setOpen(false)} title="Find a record">
+        <Modal onClose={() => setOpen(false)} title="Search">
           <SearchPanel onClose={() => setOpen(false)} />
         </Modal>
       ) : null}

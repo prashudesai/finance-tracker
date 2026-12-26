@@ -107,20 +107,6 @@
   background: var(--accent-soft);
 }
 
-.split {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.split strong {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Up and down scroll the page; a sideways drag reads the line. */
 .scrub {
   touch-action: pan-y;
@@ -132,7 +118,7 @@
   stroke-width: 1;
 }
 
-/* What net worth is made of: owned on one side, owed on the other. */
+/* What net worth is made of: invested and in the bank, less what's owed. */
 .split {
   display: flex;
   flex-wrap: wrap;
@@ -159,6 +145,16 @@
 @media (max-width: 600px) {
   .hero.hero {
     padding: 20px 18px;
+  }
+
+  /* Each part under its name, so all three fit side by side. */
+  .split {
+    justify-content: space-between;
+  }
+
+  .split strong {
+    display: block;
+    margin-left: 0;
   }
 
   .chart {

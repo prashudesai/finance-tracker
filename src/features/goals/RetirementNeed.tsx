@@ -22,6 +22,7 @@ export function RetirementNeed({
   onUseRates: () => void;
 }) {
   const { monthlyContribution, retireAge, untilAge } = inputs;
+  const now = `You've invested ${formatAmount(monthlyContribution)} a month on average this financial year.`;
   return (
     <section aria-label="What you'll need" className={styles.need}>
       <div className={ui.split}>
@@ -72,9 +73,9 @@ export function RetirementNeed({
         {need.monthlyInvesting === null
           ? `To keep spending ${formatAmount(inputs.monthlyExpense)} a month in today's rupees, the fund has to last ${untilAge - retireAge} years.`
           : need.gap > 0
-            ? `Invest about ${formatAmount(need.monthlyInvesting)} a month from now, rising ${inputs.stepUp}% a year, to retire at ${retireAge} on today's ${formatAmount(inputs.monthlyExpense)} a month. You invest ${formatAmount(monthlyContribution)} a month now.`
+            ? `Invest about ${formatAmount(need.monthlyInvesting)} a month from now, rising ${inputs.stepUp}% a year, to retire at ${retireAge} on today's ${formatAmount(inputs.monthlyExpense)} a month. ${now}`
             : need.monthlyInvesting === 0
-              ? `Your fund today gets there on its own, even without investing more. You invest ${formatAmount(monthlyContribution)} a month now.`
+              ? `Your fund today gets there on its own, even without investing more. ${now}`
               : `Your current ${formatAmount(monthlyContribution)} a month, rising ${inputs.stepUp}% a year, gets there. About ${formatAmount(need.monthlyInvesting)} a month would be enough.`}
       </p>
       {rosier ? (

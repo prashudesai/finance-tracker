@@ -348,7 +348,7 @@ export function Commitments({ open = false }: { open?: boolean }) {
                     onClick={() => run({ ruleId, month: dueMonth })}
                     type="button"
                   >
-                    Post
+                    Record
                   </button>
                   <button
                     className={styles.secondary}

@@ -19,7 +19,7 @@ import {
   lastDayOfMonth,
 } from '../../domain/calendar';
 import { monthlyAverages, monthsUntil } from '../../domain/goals';
-import { holdingValue } from '../../domain/holdings';
+import { holdingValue, monthlyContribution } from '../../domain/holdings';
 import {
   planRetirement,
   REALISTIC,
@@ -201,7 +201,14 @@ export function RetirementPlanner() {
     birthDate ? formatShortMonthYear(addMonths(birthDate, years * 12).slice(0, 7)) : '';
 
   const fund = fundKind === 'retirement' ? retirementFund : allFund;
-  const monthlyContribution = contributions
+  const usualContributions = Math.round(
+    fundKind === 'retirement' ? retirementContributions : allContributions,
+  );
+  // What's set to go in by itself, as Wealth shows, to explain an average that differs from it.
+  const scheduled = data.holdings
+    .filter((row) => fundKind === 'all' || retirementIds.has(row.id))
+    .reduce((sum, row) => sum + monthlyContribution(row), 0);
+  const contributed = contributions
     ? fundKind === 'retirement'
       ? retirementContributions
       : allContributions
@@ -209,7 +216,7 @@ export function RetirementPlanner() {
   const inputs = {
     fund,
     monthlyExpense: number('monthlyExpense'),
-    monthlyContribution,
+    monthlyContribution: contributed,
     stepUp: number('stepUp'),
     age,
     retireAge,
@@ -403,7 +410,6 @@ export function RetirementPlanner() {
             </div>
             <span className={ui.caption}>
               Spending starts from your recorded average of {formatAmount(recordedSpend)} a month.
-              Contributions are your savings contributions average, and stop when you retire.
             </span>
           </section>
 
@@ -465,12 +471,14 @@ export function RetirementPlanner() {
                 onChange={(event) => setContributions(event.target.checked)}
                 type="checkbox"
               />
-              Keep investing{' '}
-              {formatAmount(
-                Math.round(fundKind === 'retirement' ? retirementContributions : allContributions),
-              )}{' '}
-              a month until I retire
+              Keep investing {formatAmount(usualContributions)} a month until I retire
             </label>
+            <span className={ui.caption}>
+              The average of what you put in each month this financial year.
+              {Math.abs(scheduled - usualContributions) > usualContributions * 0.01
+                ? ` What's on schedule comes to ${formatAmount(scheduled)} a month.`
+                : ''}
+            </span>
           </section>
 
           <div className={`${styles.modeGroup} ${styles.assumeGroup}`}>

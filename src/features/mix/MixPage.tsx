@@ -25,7 +25,14 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Modal } from '../../ui/Modal';
 import ui from '../../ui/ui.module.css';
 import styles from './Mix.module.css';
-import { OPTIONS, PURPOSES, RATES_AS_OF, type OptionId, type OptionPurpose } from './options';
+import {
+  OPTIONS,
+  PURPOSES,
+  RATES_AS_OF,
+  returnsText,
+  type OptionId,
+  type OptionPurpose,
+} from './options';
 import { tipText } from './tipText';
 
 const CLASS_LABELS: Record<AssetClass, string> = {
@@ -151,8 +158,9 @@ export function MixPage() {
 
       <p className={styles.disclaimer}>
         These are general rules of thumb from what's recorded here, not advice from a
-        SEBI-registered adviser. They don't know your taxes, plans or comfort with risk. Rates are
-        as quoted in {RATES_AS_OF} and change often; check them before investing.
+        SEBI-registered adviser. They don't know your taxes, plans or comfort with risk. Unless a
+        date is given, rates are as quoted in {RATES_AS_OF}. They change often, so check them before
+        investing.
       </p>
 
       {open ? (
@@ -297,6 +305,7 @@ function OptionChip({ id, onOpen }: { id: OptionId; onOpen: (id: OptionId) => vo
 }
 
 function OptionCatalog({ onOpen }: { onOpen: (id: OptionId) => void }) {
+  const today = localDate();
   const [purpose, setPurpose] = useState<OptionPurpose>('income');
   const shown = Object.values(OPTIONS).filter((option) => option.purposes.includes(purpose));
   return (
@@ -316,7 +325,7 @@ function OptionCatalog({ onOpen }: { onOpen: (id: OptionId) => void }) {
                 </span>
                 <span className={styles.optionBody}>
                   <strong>{option.name}</strong>
-                  <span>{option.returns}</span>
+                  <span>{returnsText(option, today)}</span>
                   <span className={styles.optionMeta}>
                     <span data-risk={option.risk}>{option.risk} risk</span> · {option.pays}
                   </span>
@@ -334,7 +343,7 @@ function OptionCatalog({ onOpen }: { onOpen: (id: OptionId) => void }) {
 function OptionDetail({ id }: { id: OptionId }) {
   const option = OPTIONS[id];
   const facts: [string, string][] = [
-    ['Returns', option.returns],
+    ['Returns', returnsText(option, localDate())],
     ['Pays', option.pays],
     ['Risk', option.risk],
     ['Getting out', option.access],
@@ -368,7 +377,7 @@ function OptionDetail({ id }: { id: OptionId }) {
         </a>
       ) : null}
       <p className={ui.caption}>
-        As quoted in {RATES_AS_OF}. Check current rates before investing.
+        {option.setRate ? '' : `As quoted in ${RATES_AS_OF}. `}Check current rates before investing.
       </p>
     </div>
   );

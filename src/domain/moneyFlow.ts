@@ -83,7 +83,7 @@ export function moneyFlow(
     { key: 'unrecorded', label: 'Unrecorded', amount: unrecorded },
     { key: 'emis', label: 'Loan EMIs', amount: repaid },
     { key: 'invested', label: 'Invested', amount: invested },
-    { key: 'left', label: 'Balance', amount: Math.max(0, left) },
+    { key: 'left', label: 'Left over', amount: Math.max(0, left) },
   ]
     .map((node) => ({ ...node, amount: roundMoney(node.amount) }))
     .filter((node) => node.amount > 0);

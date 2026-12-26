@@ -53,7 +53,7 @@ describe('where a month’s money went', () => {
       { key: 'unrecorded', label: 'Unrecorded', amount: 30_000 },
       { key: 'emis', label: 'Loan EMIs', amount: 20_000 },
       { key: 'invested', label: 'Invested', amount: 25_000 },
-      { key: 'left', label: 'Balance', amount: 1_10_000 },
+      { key: 'left', label: 'Left over', amount: 1_10_000 },
     ]);
     // The saved house expense is the gap, not a category; EMIs aren't spending.
     expect(flow.categories.map((row) => row.label)).toEqual(['Groceries', 'Dining']);

@@ -1,13 +1,13 @@
 import { Sunset, Target } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { goalPlan } from '../../domain/goals';
-import { useSpendingHousehold, useView } from '../../store/tracker';
-import { formatAmount, localDate } from '../../ui/format';
+import { useView } from '../../store/tracker';
+import { formatAmount } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
 import styles from './Goals.module.css';
 import { GoalsSection } from './GoalsSection';
 import { RetirementPlanner } from './RetirementPlanner';
+import { isOnTrack, useGoalPlans } from './useGoalPlans';
 import { useRetirementSummary } from './useRetirementSummary';
 
 type View = 'goals' | 'retirement';
@@ -28,11 +28,9 @@ function savedView(): View | null {
  */
 export function GoalPlanningPage() {
   const view = useView();
-  const household = useSpendingHousehold();
-  const today = localDate();
   const retirement = useRetirementSummary();
   const [params, setParams] = useSearchParams();
-  const plans = view.goals.map((goal) => ({ goal, plan: goalPlan(goal, household, today) }));
+  const plans = useGoalPlans();
   // Retirement has its own planner and figure, so its amounts stay out of the other goals'.
   const goals = plans
     .filter(({ goal }) => goal.kind !== 'retirement' || !retirement)
@@ -53,9 +51,7 @@ export function GoalPlanningPage() {
   };
 
   // Counted over every goal, as the list below does.
-  const onTrack = plans.filter(
-    ({ plan }) => plan.status === 'onTrack' || plan.status === 'reached',
-  );
+  const onTrack = plans.filter(isOnTrack);
   const extra = goals.reduce((sum, plan) => sum + Math.max(0, plan.extraMonthly ?? 0), 0);
   const saved = goals.reduce((sum, plan) => sum + plan.saved, 0);
   const needed = goals.reduce((sum, plan) => sum + plan.needed, 0);
@@ -127,7 +123,13 @@ export function GoalPlanningPage() {
         ))}
       </div>
 
-      <div role="tabpanel">{chosen === 'goals' ? <GoalsSection /> : <RetirementPlanner />}</div>
+      <div role="tabpanel">
+        {chosen === 'goals' ? (
+          <GoalsSection onPlanner={() => choose('retirement')} />
+        ) : (
+          <RetirementPlanner />
+        )}
+      </div>
     </div>
   );
 }

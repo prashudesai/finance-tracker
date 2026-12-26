@@ -7,6 +7,7 @@ import type {
   Policy,
 } from '../schema/records';
 import type { Holding } from '../schema/holdings';
+import { bankBalances } from './analytics/netWorth';
 import { holdingRows } from './analytics/positions';
 import { roundMoney } from './calendar';
 import { policyStatus, type PolicyStatus } from './insurance';
@@ -31,6 +32,11 @@ export interface EmergencyLoan {
 export interface EmergencySummary {
   life: number;
   invested: number;
+  /**
+   * The household's money in the bank, or null when it isn't known, or when a savings account is
+   * already among the investments.
+   */
+  bank: number | null;
   owed: number;
   emis: number;
   policies: { policy: Policy; status: PolicyStatus }[];
@@ -141,6 +147,8 @@ export function emergencySummary(
       })),
   ];
 
+  const inBank = settings?.bankInNetWorth === false ? null : bankBalances(data)(today.slice(0, 7));
+
   return {
     life: roundMoney(
       policies
@@ -148,6 +156,7 @@ export function emergencySummary(
         .reduce((sum, { policy }) => sum + (policy.cover ?? 0), 0),
     ),
     invested: roundMoney(holdings.reduce((sum, { value }) => sum + value, 0)),
+    bank: inBank !== null && inBank > 0 ? inBank : null,
     owed: roundMoney(totalOutstanding(summaries)),
     emis: roundMoney(totalMonthlyEmi(summaries)),
     policies,

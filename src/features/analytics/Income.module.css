@@ -156,6 +156,7 @@
   font-size: max(0.68rem, var(--text-min));
   font-weight: 600;
   text-align: center;
+  white-space: nowrap;
 }
 
 .rateLabels {

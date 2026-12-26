@@ -165,8 +165,8 @@ export function InvestmentsPage() {
             <div>
               <h2>Asset allocation</h2>
               <div className={ui.caption}>
-                {formatMoney(invested)} invested · {formatMoney(monthly)} a month · excludes
-                gratuity
+                {formatMoney(invested)} invested · {formatMoney(monthly)} a month on schedule ·
+                excludes gratuity
               </div>
             </div>
             {categories.length === 0 ? (

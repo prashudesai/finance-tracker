@@ -7,6 +7,7 @@ import {
   monthlyAverages,
   monthsUntil,
   planGoal,
+  plannerGoalId,
   portfolioInputs,
 } from '../goals';
 import { whereIncomeGoes } from '../income';
@@ -134,9 +135,15 @@ export function leftoverToRetirement(data: TrackerData, today: string): Insight 
   };
 }
 
+/** Goals judged by their own target, not by the retirement planner. */
+function ownGoals(data: TrackerData) {
+  const led = plannerGoalId(data);
+  return data.goals.filter((goal) => goal.id !== led);
+}
+
 /** The goal furthest behind, with the monthly amount that would put it back on track. */
 export function goalBehind(data: TrackerData, today: string): Insight | null {
-  const behind = data.goals
+  const behind = ownGoals(data)
     .map((goal) => ({ goal, plan: goalPlan(goal, data, today) }))
     .filter(
       ({ goal, plan }) =>
@@ -199,7 +206,7 @@ export function goalEta(data: TrackerData, today: string): Insight | null {
 }
 
 export function goalReached(data: TrackerData, today: string): Insight | null {
-  const reached = data.goals
+  const reached = ownGoals(data)
     .map((goal) => ({ goal, plan: goalPlan(goal, data, today) }))
     .find(({ plan }) => plan.status === 'reached');
   if (!reached) return null;

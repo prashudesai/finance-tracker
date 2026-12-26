@@ -89,7 +89,7 @@ const GROUPS: { title: string; icon: LucideIcon; items: string[] }[] = [
       'Works on phone and desktop',
       'Opens without internet once installed',
       "Stays unlocked on your saved devices, so there's no passphrase each visit",
-      'Search across all your records, from every page',
+      'Search your records by name, month or amount, or jump to any page',
       'Long-press the app icon for quick shortcuts on Android',
       'Add your own income sources and expense categories',
       'Quick setup that opens each form in place, then an app tour',

@@ -11,6 +11,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import { formatDay } from '../../ui/format';
 
 /**
  * Ways to rebalance a mix, described plainly: what each pays, how risky it is and how easy to
@@ -44,6 +45,11 @@ export interface InvestmentOption {
   /** One line: what it is. */
   what: string;
   returns: string;
+  /**
+   * A rate the government sets for a while at a time, with the last day it's known for. After
+   * that day it's shown as the old rate rather than today's.
+   */
+  setRate?: { rate: string; until: string };
   pays: string;
   risk: 'Low' | 'Low to medium' | 'Medium' | 'Medium to high' | 'High';
   access: string;
@@ -53,6 +59,12 @@ export interface InvestmentOption {
   watch: string;
   link?: { label: string; href: string };
 }
+
+/** The National Savings Institute's page of small savings rates. */
+const SMALL_SAVINGS_LINK = {
+  label: "Today's rates at nsiindia.gov.in",
+  href: 'https://nsiindia.gov.in/InternalPage.aspx?Id_Pk=132',
+};
 
 export const OPTIONS: Record<OptionId, InvestmentOption> = {
   listedBonds: {
@@ -79,8 +91,8 @@ export const OPTIONS: Record<OptionId, InvestmentOption> = {
     icon: Landmark,
     purposes: ['steady', 'income'],
     what: 'Lend to the Government of India: the safest borrower in rupees.',
-    returns:
-      'About 6.5–7.5% on government securities; RBI Floating Rate Savings Bonds pay 8.05% now',
+    returns: 'About 6.5–7.5% on government securities. RBI Floating Rate Savings Bonds:',
+    setRate: { rate: '8.05%', until: '2026-12-31' },
     pays: 'Interest every six months',
     risk: 'Low',
     access: 'Government securities trade any day; RBI floating rate bonds lock in for 7 years',
@@ -127,7 +139,8 @@ export const OPTIONS: Record<OptionId, InvestmentOption> = {
     icon: Wallet,
     purposes: ['income', 'steady'],
     what: 'A government-backed deposit that pays interest every month for five years.',
-    returns: '7.4% a year',
+    returns: '',
+    setRate: { rate: '7.4% a year', until: '2026-12-31' },
     pays: 'Every month',
     risk: 'Low',
     access: 'Locked for one year; closing before five years costs 1–2%',
@@ -135,6 +148,7 @@ export const OPTIONS: Record<OptionId, InvestmentOption> = {
     where: 'Any post office, or India Post internet banking',
     goodFor: 'Safe, predictable monthly income for the household',
     watch: 'Interest is taxed and the rate is reset each quarter for new accounts.',
+    link: SMALL_SAVINGS_LINK,
   },
   scss: {
     id: 'scss',
@@ -142,7 +156,8 @@ export const OPTIONS: Record<OptionId, InvestmentOption> = {
     icon: Landmark,
     purposes: ['income', 'steady'],
     what: 'A government-backed scheme for those 60 or older, paying interest every quarter.',
-    returns: '8.2% a year',
+    returns: '',
+    setRate: { rate: '8.2% a year', until: '2026-12-31' },
     pays: 'Every quarter',
     risk: 'Low',
     access: 'Five years, extendable by three; closing early costs 1–1.5%',
@@ -151,6 +166,7 @@ export const OPTIONS: Record<OptionId, InvestmentOption> = {
     goodFor: 'The safest high income once retired',
     watch:
       'Open at 60, or 55 for those retiring early on a voluntary scheme. Interest is taxed, though up to ₹1.5 lakh invested can be claimed under section 80C.',
+    link: SMALL_SAVINGS_LINK,
   },
   reits: {
     id: 'reits',
@@ -269,3 +285,14 @@ export const PURPOSES: { value: OptionPurpose; label: string }[] = [
   { value: 'growth', label: 'Growth' },
   { value: 'emergency', label: 'Emergency fund' },
 ];
+
+/** What an option pays, with how long a government-set rate holds, or held. */
+export function returnsText({ returns, setRate }: InvestmentOption, today: string) {
+  if (!setRate) return returns;
+  const until = `${formatDay(setRate.until)} ${setRate.until.slice(0, 4)}`;
+  const rate =
+    today <= setRate.until
+      ? `${setRate.rate} until ${until}`
+      : `${setRate.rate} up to ${until}, and may have changed since`;
+  return returns ? `${returns} ${rate}` : rate;
+}

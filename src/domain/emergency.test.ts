@@ -217,5 +217,19 @@ test('search finds a contact, a nominee and the page itself', () => {
     searchRecords(records, query, 'all', today).results.map((row) => [row.title, row.path]);
   expect(find('priya')).toEqual([['Priya', '/emergency']]);
   expect(find('jamie')).toEqual([['fd', '/investments']]);
-  expect(find('emergency summary')).toEqual([['Emergency summary', '/emergency']]);
+  const { pages } = searchRecords(records, 'emergency summary', 'all', today);
+  expect(pages.map((page) => [page.title, page.path])).toEqual([
+    ['Emergency summary', '/emergency'],
+  ]);
+});
+
+test('money in the bank is counted, unless a savings account already is', () => {
+  const records = data({
+    monthlyBalances: [{ month: '2026-12', startBalance: 2_00_000 }],
+    income: [{ id: 'i', date: '2026-12-01', member: 'Alex', source: 'Salary', amount: 50_000 }],
+  });
+  expect(emergencySummary(records, null, today).bank).toBe(2_50_000);
+  expect(emergencySummary(data(), null, today).bank).toBeNull();
+  const settings = [{ ...defaultSettings(), bankInNetWorth: false }];
+  expect(emergencySummary({ ...records, settings }, null, today).bank).toBeNull();
 });

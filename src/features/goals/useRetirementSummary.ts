@@ -1,14 +1,12 @@
 import { useMemo } from 'react';
 import { addMonths } from '../../domain/calendar';
+import type { PlannerAnswer } from '../../domain/goals';
 import { retirementNeed } from '../../domain/retirement';
 import { useSettings, useSpendingHousehold } from '../../store/tracker';
 import { localDate } from '../../ui/format';
 import { savedRetirementInputs } from './retirementInputs';
 
-export interface RetirementSummary {
-  needed: number;
-  onCourse: number;
-  gap: number;
+export interface RetirementSummary extends PlannerAnswer {
   year: string;
 }
 
@@ -27,6 +25,10 @@ export function useRetirementSummary(): RetirementSummary | null {
       needed: need.needed,
       onCourse: need.onCourse,
       gap: need.gap,
+      extraMonthly:
+        need.monthlyInvesting === null
+          ? null
+          : Math.max(0, need.monthlyInvesting - Math.round(inputs.monthlyContribution)),
       year: retireOn.slice(0, 4),
     };
   }, [data, settings, today]);
