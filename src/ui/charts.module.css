@@ -27,7 +27,7 @@
 
 .center strong {
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -36,7 +36,7 @@
   gap: 5px;
   margin: 0;
   padding: 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   list-style: none;
 }
 
@@ -61,7 +61,8 @@
 /* On phones a smaller ring sits beside a compact key, so the card stays short. */
 @media (max-width: 520px) {
   .donut {
-    grid-template-columns: 124px minmax(0, 1fr);
+    /* The ring grows with the text, so the total always fits inside it. */
+    grid-template-columns: max(130px, 8.6rem) minmax(0, 1fr);
     gap: 14px;
   }
 
@@ -141,7 +142,7 @@
   flex-wrap: wrap;
   gap: 14px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .lineLegend i {

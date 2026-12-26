@@ -52,10 +52,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  overflow: hidden;
-  font-size: 0.85rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .tileValue {
@@ -151,7 +148,7 @@
 
 .shortcutText small {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 /* Retirement on top: whether it's on course, and a ring of projected against needed. */
@@ -181,7 +178,7 @@
 
 .retireLabel {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .retireStatus {
@@ -192,7 +189,7 @@
 
 .retireSub {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .retireRing {
@@ -258,7 +255,7 @@
   margin: 0;
   padding: 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-variant-numeric: tabular-nums;
   list-style: none;
 }

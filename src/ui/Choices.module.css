@@ -7,7 +7,7 @@
 
 .label {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -101,5 +101,5 @@
 
 .error {
   color: var(--loss);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }

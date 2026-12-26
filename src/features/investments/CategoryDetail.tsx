@@ -89,6 +89,7 @@ const ACTIVITY: Record<ActivityKind, { label: string; icon: LucideIcon }> = {
 /**
  * One category's own page: its value and gain first, then how it grew against what went in,
  * how it splits across holdings, each holding with its actions, and the latest activity.
+ * A holding on its own leads the page itself, with its actions.
  */
 export function CategoryDetail({
   category,
@@ -100,6 +101,8 @@ export function CategoryDetail({
     color: string,
     share: number | null,
     today: string,
+    /** The only one here, so it leads the page in place of the category's own totals. */
+    alone: boolean,
   ) => ReactNode;
 }) {
   const data = useTracker((state) => state.data);
@@ -111,6 +114,8 @@ export function CategoryDetail({
   const months = RANGES.find((row) => row.key === range)?.months ?? 13;
   const points = history.slice(-months);
   const rows = [...category.rows].sort((a, b) => b.position.current - a.position.current);
+  // With one holding, its figures and the category's are the same, so they're shown once.
+  const only = rows.length === 1 ? rows[0] : undefined;
   const names = new Map(holdings.map((row) => [row.id, holdingDisplayName(row, holdings)]));
 
   const measures = new Set(holdings.map((row) => returnMeasure(row, settings)));
@@ -144,43 +149,45 @@ export function CategoryDetail({
 
   return (
     <div className={styles.page}>
-      <section aria-label={`${category.name} value`} className={`${ui.hero} ${styles.hero}`}>
-        <span className={styles.heroLabel}>Current value</span>
-        <strong className={styles.heroValue}>{formatMoney(category.current)}</strong>
-        <span className={category.gain < 0 ? styles.heroLoss : styles.heroGain}>
-          {signedMoney(category.gain)}
-          {category.absolute === null ? '' : ` · ${formatPercent(category.absolute)}`}
-          <span className={styles.heroNote}> overall gain</span>
-        </span>
-        <dl className={styles.heroFacts}>
-          <div>
-            <dt>Invested</dt>
-            <dd>{formatMoney(category.invested)}</dd>
-          </div>
-          <div>
-            <dt>{returnText.label}</dt>
-            <dd>{returnText.value}</dd>
-          </div>
-          {measure === 'xirr' ? (
-            <>
-              <div>
-                <dt>Absolute return</dt>
-                <dd>{formatPercent(category.absolute, 2)}</dd>
-              </div>
-              <div>
-                <dt>CAGR</dt>
-                <dd>{formatPercent(categoryCagr, 2)}</dd>
-              </div>
-            </>
-          ) : null}
-          {category.count > 1 ? (
+      {only ? (
+        renderHolding(only, chartColor(0), null, today, true)
+      ) : (
+        <section aria-label={`${category.name} value`} className={`${ui.hero} ${styles.hero}`}>
+          <span className={styles.heroLabel}>Current value</span>
+          <strong className={styles.heroValue}>{formatMoney(category.current)}</strong>
+          <span className={category.gain < 0 ? styles.heroLoss : styles.heroGain}>
+            {signedMoney(category.gain)}
+            {category.absolute === null ? '' : ` · ${formatPercent(category.absolute)}`}
+            <span className={styles.heroNote}> overall gain</span>
+          </span>
+          <dl className={styles.heroFacts}>
+            <div>
+              <dt>Invested</dt>
+              <dd>{formatMoney(category.invested)}</dd>
+            </div>
+            <div>
+              <dt>{returnText.label}</dt>
+              <dd>{returnText.value}</dd>
+            </div>
+            {measure === 'xirr' ? (
+              <>
+                <div>
+                  <dt>Absolute return</dt>
+                  <dd>{formatPercent(category.absolute, 2)}</dd>
+                </div>
+                <div>
+                  <dt>CAGR</dt>
+                  <dd>{formatPercent(categoryCagr, 2)}</dd>
+                </div>
+              </>
+            ) : null}
             <div>
               <dt>Holdings</dt>
               <dd>{category.count}</dd>
             </div>
-          ) : null}
-        </dl>
-      </section>
+          </dl>
+        </section>
+      )}
 
       <section aria-label="Growth" className={`${ui.card} ${styles.panel}`}>
         <div className={styles.panelHead}>
@@ -239,23 +246,22 @@ export function CategoryDetail({
         </section>
       ) : null}
 
-      <section aria-label="Holdings" className={styles.holdingsSection}>
-        <h3 className={styles.sectionTitle}>
-          {rows.length === 1 ? 'Holding' : `Holdings · ${rows.length}`}
-        </h3>
-        <ul className={styles.holdings}>
-          {rows.map((row, index) =>
-            renderHolding(
-              row,
-              chartColor(index),
-              rows.length > 1 && category.current > 0
-                ? row.position.current / category.current
-                : null,
-              today,
-            ),
-          )}
-        </ul>
-      </section>
+      {only ? null : (
+        <section aria-label="Holdings" className={styles.holdingsSection}>
+          <h3 className={styles.sectionTitle}>Holdings · {rows.length}</h3>
+          <ul className={styles.holdings}>
+            {rows.map((row, index) =>
+              renderHolding(
+                row,
+                chartColor(index),
+                category.current > 0 ? row.position.current / category.current : null,
+                today,
+                false,
+              ),
+            )}
+          </ul>
+        </section>
+      )}
 
       {paidOut > 0 || due.length > 0 || schedules.length > 0 ? (
         <section aria-label="Payouts received" className={`${ui.card} ${styles.panel}`}>

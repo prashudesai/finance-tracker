@@ -75,7 +75,7 @@ test('the goals page counts the same goals everywhere', async ({ page }) => {
   await expect(plan.getByText(listed ?? '', { exact: true })).toBeVisible();
 });
 
-test('no text on a phone is smaller than 11px', async ({ page }, info) => {
+test('no text on a phone is smaller than 12px', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'Phones scale text down');
   for (const path of ['/', '/analytics', '/analytics/projection', '/analytics/reports']) {
     await page.goto(path);
@@ -86,12 +86,98 @@ test('no text on a phone is smaller than 11px', async ({ page }, info) => {
           (element) =>
             !element.closest('svg') &&
             [...element.childNodes].some((node) => node.nodeType === 3 && node.nodeValue?.trim()) &&
-            parseFloat(getComputedStyle(element).fontSize) < 10.95,
+            parseFloat(getComputedStyle(element).fontSize) < 11.95,
         )
         .map((element) => element.textContent),
     );
     expect(small, path).toEqual([]);
   }
+});
+
+test('the largest text fits a narrow phone, and the size is there from the first screen', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('textSize', 'largest'));
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of [
+    '/',
+    '/cash-flow',
+    '/investments',
+    '/analytics/overview',
+    '/analytics',
+    '/analytics/budget',
+    '/settings',
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    const { size, over } = await page.evaluate(() => ({
+      size: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    expect(size, path).toBeCloseTo(18.2, 1);
+    expect(over, path).toBeLessThanOrEqual(0);
+  }
+});
+
+test('pop-up panels are nearly solid, so the page behind never greys them', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Appearance' });
+  await expect(panel).toBeVisible();
+  const color = await panel.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const alpha = /[/,]\s*([\d.]+)\)$/.exec(color.includes('/') ? color : '');
+  expect(alpha ? Number(alpha[1]) : 1).toBeGreaterThanOrEqual(0.9);
+});
+
+test("the portfolio's total stays inside its ring at every text size", async ({ page }) => {
+  await page.goto('/investments');
+  for (const size of ['standard', 'large', 'largest']) {
+    await page.evaluate((text) => localStorage.setItem('textSize', text), size);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-text', size);
+    const ring = page.locator('figure', { hasText: 'Portfolio' });
+    await expect(ring).toBeVisible();
+    const share = await ring.evaluate((figure) => {
+      const total = document.createRange();
+      total.selectNodeContents(figure.querySelector('strong') as Element);
+      return total.getBoundingClientRect().width / figure.getBoundingClientRect().width;
+    });
+    // The hole is two thirds of the ring's width.
+    expect(share, size).toBeLessThan(0.67);
+  }
+});
+
+test("Wealth's sections stay in one place as each is chosen", async ({ page }) => {
+  await page.goto('/investments');
+  const sections = page.getByRole('navigation', { name: 'Wealth sections' });
+  const top = async () => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    return Math.round((await sections.boundingBox())?.y ?? -1);
+  };
+  const first = await top();
+  expect(first).toBeGreaterThan(0);
+  for (const [name, heading] of [
+    ['Loans', 'Loan summary'],
+    ['Insurance', 'Policies'],
+    ['Investments', 'Investment portfolio'],
+  ] as const) {
+    await sections.getByRole('link', { name, exact: true }).click();
+    // The last page stays up until the next is ready, so wait for something only the next has.
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    expect(await top(), name).toBe(first);
+  }
+});
+
+test('on phones, choosing Retirement brings its accounts onto the screen', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'phone', 'Wide screens show every part');
+  await page.goto('/investments');
+  await page
+    .getByRole('navigation', { name: 'Wealth sections' })
+    .getByRole('button', { name: 'Retirement' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Retirement accounts' })).toBeInViewport();
 });
 
 test('no page scrolls sideways on a narrow phone', async ({ page }) => {

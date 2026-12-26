@@ -51,3 +51,22 @@ test('search opens with its field already in place', async ({ page }) => {
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expectFocusedInPlace(page);
 });
+
+test('the search box stays put as results come and go', async ({ page }) => {
+  await page.goto('/cash-flow');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const field = page.getByRole('searchbox');
+  const top = async () => Math.round((await field.boundingBox())?.y ?? -1);
+  const status = page.getByRole('dialog', { name: 'Search' }).getByRole('status');
+  await expect(status).toHaveText('Type at least two characters.');
+  const first = await top();
+  for (const [text, shown] of [
+    ['salary', /match/],
+    ['budget', /match/],
+    ['zzzz', /0 matches/],
+  ] as const) {
+    await field.fill(text);
+    await expect(status).toHaveText(shown);
+    expect(await top(), text).toBe(first);
+  }
+});

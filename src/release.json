@@ -1,18 +1,18 @@
 {
-  "version": "1.61.0",
+  "version": "1.62.0",
   "released": "2026-12-26",
   "notes": [
+    "Text size: choose Standard, Large or Largest in Settings › Appearance, and the smallest text is larger for everyone",
+    "Pop-up panels are solid and easier to read in light mode",
+    "Wealth's Investments, Retirement, Loans and Insurance tabs stay in one place under the title",
+    "An investment with one holding shows its figures once, with Update, Add and Withdraw right below",
+    "The search box stays still while you type",
     "Yearly budget: a new plan fills itself in from your policies, regular payments and spending, and a saved one offers what it's missing",
     "Your bank balance now shows on Home, Money, Wealth and the emergency summary",
     "Money calls what's left of a month's income “Left over”, so it isn't mistaken for your bank balance",
     "Home and Wealth show the same return, counting what's been paid out to you",
     "A retirement goal shows the retirement planner's figures, so there's one answer everywhere",
     "Search finds months and dates, such as Nov 2026, and opens pages such as budget or backup",
-    "Money's flow chart fills its card, and names fit in the header on narrow phones",
-    "Government-set rates in Portfolio mix say how long they hold",
-    "The app opens without a connection for a tracker's owner, and what you save offline syncs once you're back online",
-    "Emergency summary: who to call, policies, nominees, loans and where papers are kept, on one page you can print",
-    "Insurance policies on Wealth: cover, nominee, claims helpline and renewal dates in one place",
-    "Renewal reminders 30 days ahead, and Mark as renewed adds the premium to expenses, unless it's already there"
+    "Money's flow chart fills its card, and names fit in the header on narrow phones"
   ]
 }

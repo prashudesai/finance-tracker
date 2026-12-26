@@ -94,7 +94,7 @@
   padding: 4px 10px;
   color: var(--muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-weight: 600;
   background: none;
   border: 0;
@@ -124,7 +124,7 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   margin-top: 6px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .split a {

@@ -177,7 +177,12 @@ export const PAGES: Page[] = [
     'Device unlock and your recovery key',
     'lock password passphrase pin face fingerprint encryption',
   ),
-  settings('appearance', 'Appearance', 'Theme and colours', 'dark light mode color'),
+  settings(
+    'appearance',
+    'Appearance',
+    'Theme, colours and text size',
+    'dark light mode color font bigger larger',
+  ),
   settings('account', 'Account', 'Your photo and sign-in', 'profile email delete name'),
   settings('help', 'Help & guide', 'Features, app tour and PDF guide', 'how support features'),
   settings(

@@ -19,7 +19,7 @@
   padding: 0 14px;
   color: var(--muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
   white-space: nowrap;
   background: var(--surface);

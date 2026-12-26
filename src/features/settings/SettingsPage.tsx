@@ -22,7 +22,7 @@ import { AppearanceChoice } from '../../ui/AppearanceChoice';
 import { Avatar } from '../../ui/Avatar';
 import { Modal } from '../../ui/Modal';
 import { PageHeader } from '../../ui/PageHeader';
-import { useTheme } from '../../ui/theme';
+import { TEXT_SIZES, useTheme } from '../../ui/theme';
 import { THEME_CHOICES } from '../../ui/themes';
 import ui from '../../ui/ui.module.css';
 import { DeleteAccount, ProfilePhoto } from './AccountPanel';
@@ -69,7 +69,7 @@ export function SettingsPage({ account }: { account: Account }) {
   }
   const setTourOpen = useTracker((state) => state.setTourOpen);
   const repository = useTracker((state) => state.repository);
-  const { theme, palette } = useTheme();
+  const { theme, palette, textSize } = useTheme();
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState('');
 
@@ -87,6 +87,7 @@ export function SettingsPage({ account }: { account: Account }) {
       .finally(() => setSyncing(false));
   };
   const healthSummary = useHealthSummary();
+  const sizeName = TEXT_SIZES.find((size) => size.key === textSize)?.label ?? '';
   const paletteName = THEME_CHOICES.find((choice) => choice.key === palette)?.label ?? '';
 
   return (
@@ -108,7 +109,13 @@ export function SettingsPage({ account }: { account: Account }) {
           hue="blue"
           icon={Palette}
           onClick={() => setPanel('appearance')}
-          text={`${theme === 'dark' ? 'Dark' : 'Light'}${paletteName ? ` · ${paletteName}` : ''}`}
+          text={[
+            theme === 'dark' ? 'Dark' : 'Light',
+            paletteName,
+            textSize === 'standard' ? '' : `${sizeName} text`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           title="Appearance"
         />
         <SettingRow

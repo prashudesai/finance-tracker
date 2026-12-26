@@ -31,7 +31,7 @@ import { useIsPhone } from '../../ui/useIsPhone';
 import { MixNudge } from '../mix/MixNudge';
 import { HoldingList } from '../wealth/HoldingList';
 import { LoansSummary } from '../wealth/LoansSummary';
-import { WealthChips, WealthNav } from '../wealth/WealthNav';
+import { WealthChips, WealthSummary } from '../wealth/WealthNav';
 import { AddMoneyDialog } from './AddMoneyDialog';
 import { FundPrices } from './FundPrices';
 import { GratuityForm } from './GratuityForm';
@@ -155,36 +155,6 @@ export function InvestmentsPage() {
         subtitle="Track your portfolio, retirement accounts, contributions and returns."
         title="Wealth"
       />
-      {/* On wide screens: allocation on the left, what you own and the mix tips beside it. */}
-      <div className={styles.top}>
-        <div className={styles.hero}>
-          <WealthNav chips={false} section={section} />
-        </div>
-        <div className={styles.allocation}>
-          <section className={ui.card}>
-            <div>
-              <h2>Asset allocation</h2>
-              <div className={ui.caption}>
-                {formatMoney(invested)} invested · {formatMoney(monthly)} a month on schedule ·
-                excludes gratuity
-              </div>
-            </div>
-            {categories.length === 0 ? (
-              <p className={ui.empty}>No holdings yet.</p>
-            ) : (
-              <Donut
-                centerLabel="Portfolio"
-                centerValue={formatMoney(current)}
-                segments={categories.map((row) => ({ label: row.name, value: row.current }))}
-                title="Asset allocation"
-              />
-            )}
-          </section>
-        </div>
-        <div className={styles.nudge}>
-          <MixNudge />
-        </div>
-      </div>
       <WealthChips
         onSection={(next) => {
           setSection(next);
@@ -193,6 +163,41 @@ export function InvestmentsPage() {
         }}
         section={section}
       />
+      {/* On wide screens: allocation on the left, what you own and the mix tips beside it. */}
+      <div className={styles.top}>
+        <div className={styles.hero}>
+          <WealthSummary />
+        </div>
+        {/* On a phone's Retirement tab the accounts come next, so choosing it shows them. */}
+        {showInvestments ? (
+          <>
+            <div className={styles.allocation}>
+              <section className={ui.card}>
+                <div>
+                  <h2>Asset allocation</h2>
+                  <div className={ui.caption}>
+                    {formatMoney(invested)} invested · {formatMoney(monthly)} a month on schedule ·
+                    excludes gratuity
+                  </div>
+                </div>
+                {categories.length === 0 ? (
+                  <p className={ui.empty}>No holdings yet.</p>
+                ) : (
+                  <Donut
+                    centerLabel="Portfolio"
+                    centerValue={formatMoney(current)}
+                    segments={categories.map((row) => ({ label: row.name, value: row.current }))}
+                    title="Asset allocation"
+                  />
+                )}
+              </section>
+            </div>
+            <div className={styles.nudge}>
+              <MixNudge />
+            </div>
+          </>
+        ) : null}
+      </div>
 
       {booked.length > 0 ? (
         <section aria-label="Booked profit" className={ui.card}>

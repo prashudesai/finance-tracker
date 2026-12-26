@@ -175,7 +175,7 @@
 .problems span {
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .owner {
@@ -242,12 +242,12 @@
 
 .meta {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .reason {
   color: var(--warning-text);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .category.category {
@@ -257,7 +257,7 @@
   min-height: 34px;
   margin-top: 2px;
   padding-block: 4px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .amount {
@@ -288,7 +288,7 @@
 
 .footerTotals {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 

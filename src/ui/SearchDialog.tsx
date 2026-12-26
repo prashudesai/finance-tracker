@@ -148,7 +148,7 @@ export function SearchButton() {
         <Search size={18} />
       </button>
       {open ? (
-        <Modal onClose={() => setOpen(false)} title="Search">
+        <Modal fullScreenOnPhone onClose={() => setOpen(false)} steady title="Search">
           <SearchPanel onClose={() => setOpen(false)} />
         </Modal>
       ) : null}

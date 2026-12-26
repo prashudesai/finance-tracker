@@ -459,7 +459,7 @@
 
 .steps span {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   line-height: 1.45;
 }
 
@@ -470,7 +470,7 @@
   width: 26px;
   height: 26px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
 }

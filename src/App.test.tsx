@@ -714,6 +714,21 @@ test('feedback is sent from Settings as a feature or a problem, and a failure sa
   expect(sent).toEqual([['problem', 'Loan tenure did not change']]);
 });
 
+test('a text size applies from Settings and is kept on this device', async () => {
+  renderApp('/settings');
+  fireEvent.click(await screen.findByRole('button', { name: /^Appearance/ }));
+  const sizes = within(await screen.findByRole('group', { name: 'Text size', hidden: true }));
+  const pick = (name: string) => sizes.getByRole('button', { name, hidden: true });
+  expect(pick('Standard').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(pick('Largest'));
+  expect(document.documentElement.dataset.text).toBe('largest');
+  expect(localStorage.getItem('textSize')).toBe('largest');
+  expect(screen.getByText(/· Largest text$/)).toBeDefined();
+  fireEvent.click(pick('Standard'));
+  expect(document.documentElement.dataset.text).toBe('standard');
+  expect(screen.queryByText(/· Largest text$/)).toBeNull();
+});
+
 test('a colour theme applies from Settings and the header agrees on mode', async () => {
   renderApp('/settings');
   fireEvent.click(await screen.findByRole('button', { name: /Appearance/ }));
@@ -1340,6 +1355,31 @@ test('a dashboard portfolio row opens that category', async () => {
   renderApp('/', { holdings: [fund], settings: [{ ...defaultSettings(), onboardingDone: true }] });
   fireEvent.click(await screen.findByRole('link', { name: /Mutual Funds/ }));
   expect(await screen.findByRole('dialog', { name: 'Mutual Funds', hidden: true })).toBeDefined();
+});
+
+test('a holding on its own leads its page, with each figure shown once beside its actions', async () => {
+  renderApp('/investments', { holdings: [fund] });
+  fireEvent.click(await screen.findByRole('button', { name: /^Mutual Funds/ }));
+  const page = within(await screen.findByRole('dialog', { name: 'Mutual Funds', hidden: true }));
+  const lead = within(page.getByRole('region', { name: 'Index fund value', hidden: true }));
+  expect(lead.getByText('Invested')).toBeDefined();
+  expect(lead.getByText('Absolute return')).toBeDefined();
+  expect(
+    lead.getByRole('button', { name: 'Update value of Index fund', hidden: true }),
+  ).toBeDefined();
+  expect(page.getAllByText('Absolute return')).toHaveLength(1);
+  expect(page.queryByRole('region', { name: 'Holdings', hidden: true })).toBeNull();
+});
+
+test('two holdings keep the total on top and a card each', async () => {
+  renderApp('/investments', { holdings: [fund, { ...fund, id: 'h2', name: 'Second fund' }] });
+  fireEvent.click(await screen.findByRole('button', { name: /^Mutual Funds/ }));
+  const page = within(await screen.findByRole('dialog', { name: 'Mutual Funds', hidden: true }));
+  expect(page.getByRole('region', { name: 'Mutual Funds value', hidden: true })).toBeDefined();
+  const cards = within(page.getByRole('region', { name: 'Holdings', hidden: true }));
+  for (const name of ['Index fund', 'Second fund']) {
+    expect(cards.getByRole('button', { name: `Edit ${name}`, hidden: true })).toBeDefined();
+  }
 });
 
 test('a withdrawal books profit, and deleting it puts the holding back', async () => {

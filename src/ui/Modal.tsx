@@ -14,12 +14,15 @@ export function Modal({
   children,
   fullScreenOnPhone = false,
   wide = false,
+  steady = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   fullScreenOnPhone?: boolean;
   wide?: boolean;
+  /** Keeps one height as its content changes, as a search does while someone types. */
+  steady?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const swipeStart = useRef<number | null>(null);
@@ -65,7 +68,7 @@ export function Modal({
   return (
     <dialog
       aria-label={title}
-      className={`${fullScreenOnPhone ? ui.dialogFull : ui.dialog} ${wide ? ui.dialogWide : ''}`}
+      className={`${fullScreenOnPhone ? ui.dialogFull : ui.dialog} ${wide ? ui.dialogWide : ''} ${steady ? ui.dialogSteady : ''}`}
       data-expanded={expanded || undefined}
       onClose={onClose}
       onScroll={(event) => {

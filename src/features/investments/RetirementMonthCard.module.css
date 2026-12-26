@@ -12,7 +12,7 @@
 
 .label {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .months {
@@ -24,7 +24,7 @@
 .month {
   min-width: 7.5em;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   text-align: center;
 }
 
@@ -67,7 +67,7 @@
 
 .caption {
   color: var(--accent);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .due,
@@ -75,7 +75,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .due,
@@ -115,7 +115,7 @@
 .empty {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .swatch {
@@ -137,7 +137,7 @@
 
 .detail {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   overflow-wrap: anywhere;
 }
 
@@ -159,7 +159,7 @@
   margin-top: 4px;
   padding-top: 8px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   border-top: 1px solid var(--border);
 }
 

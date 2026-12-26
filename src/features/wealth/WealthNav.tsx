@@ -25,21 +25,8 @@ const NAMES: Record<WealthSection, string> = {
 };
 const KEY = 'investmentSection';
 
-/**
- * Wealth's top: what's owned and its return, what's owed and when it ends, then chips for
- * investments, retirement accounts and loans. Net worth itself leads Home.
- */
-export function WealthNav({
-  section,
-  onSection,
-  chips = true,
-}: {
-  section: WealthSection;
-  /** On the investments page, picks which of its parts to show. */
-  onSection?: (next: 'investments' | 'retirement') => void;
-  /** Off where the page places the chips itself, such as under the asset pie. */
-  chips?: boolean;
-}) {
+/** What's owned and its return, and what's owed and when it ends. Net worth itself leads Home. */
+export function WealthSummary() {
   const data = useView();
   const today = localDate();
   const worth = netWorth(data, today, { bank: useBankInNetWorth() });
@@ -52,51 +39,52 @@ export function WealthNav({
   const freeBy = debtFreeMonth(summarizeLoans(data, today), today.slice(0, 7));
 
   return (
-    <>
-      <section aria-label="Wealth" className={`${ui.hero} ${styles.card}`}>
-        <div className={styles.half}>
-          {/* Investments alone, with their return; Home's net worth adds money in the bank. */}
-          <span className={styles.label}>Investments</span>
-          <strong className={styles.value}>
-            <CountUp format={formatAmount} value={owned} />
-          </strong>
-          {invested > 0 ? (
-            <span className={gain < 0 ? styles.down : styles.up}>
-              {signedMoney(gain)} · {formatPercent(gain / invested)} return
-            </span>
-          ) : null}
-          {paidOut > 0 ? (
-            <span className={styles.note}>With {formatMoney(paidOut)} paid out</span>
-          ) : null}
-          {worth.bank > 0 ? (
-            <span className={styles.note}>Plus {formatAmount(worth.bank)} in the bank</span>
-          ) : null}
-        </div>
-        <div className={styles.half}>
-          <span className={styles.label}>You owe</span>
-          <strong className={`${styles.value} ${ui.debt}`}>
-            <CountUp format={formatAmount} value={worth.debts} />
-          </strong>
-          <span className={styles.note}>
-            {freeBy
-              ? `Debt-free by ${formatShortMonthYear(freeBy)}`
-              : worth.debts > 0
-                ? 'Across your loans'
-                : 'No loans'}
+    <section aria-label="Wealth" className={`${ui.hero} ${styles.card}`}>
+      <div className={styles.half}>
+        {/* Investments alone, with their return; Home's net worth adds money in the bank. */}
+        <span className={styles.label}>Investments</span>
+        <strong className={styles.value}>
+          <CountUp format={formatAmount} value={owned} />
+        </strong>
+        {invested > 0 ? (
+          <span className={gain < 0 ? styles.down : styles.up}>
+            {signedMoney(gain)} · {formatPercent(gain / invested)} return
           </span>
-        </div>
-      </section>
-      {chips ? <WealthChips section={section} {...(onSection ? { onSection } : {})} /> : null}
-    </>
+        ) : null}
+        {paidOut > 0 ? (
+          <span className={styles.note}>With {formatMoney(paidOut)} paid out</span>
+        ) : null}
+        {worth.bank > 0 ? (
+          <span className={styles.note}>Plus {formatAmount(worth.bank)} in the bank</span>
+        ) : null}
+      </div>
+      <div className={styles.half}>
+        <span className={styles.label}>You owe</span>
+        <strong className={`${styles.value} ${ui.debt}`}>
+          <CountUp format={formatAmount} value={worth.debts} />
+        </strong>
+        <span className={styles.note}>
+          {freeBy
+            ? `Debt-free by ${formatShortMonthYear(freeBy)}`
+            : worth.debts > 0
+              ? 'Across your loans'
+              : 'No loans'}
+        </span>
+      </div>
+    </section>
   );
 }
 
-/** Chips for Wealth's parts: investments and retirement accounts on one page, loans and insurance on their own. */
+/**
+ * Chips for Wealth's parts: investments and retirement accounts on one page, loans and insurance
+ * on their own. They go right under the title on each, so they never move when one is chosen.
+ */
 export function WealthChips({
   section,
   onSection,
 }: {
   section: WealthSection;
+  /** On the investments page, picks which of its parts to show. */
   onSection?: (next: 'investments' | 'retirement') => void;
 }) {
   const { pathname } = useLocation();

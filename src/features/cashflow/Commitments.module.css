@@ -54,7 +54,7 @@
 
 .main small {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .main small[data-missed] {
@@ -84,7 +84,7 @@
   min-height: 34px;
   padding: 6px 14px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 650;
   border-radius: 999px;
   cursor: pointer;

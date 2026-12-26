@@ -67,7 +67,7 @@
 .barName {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -93,7 +93,7 @@
 .memberFacts {
   padding-left: 74px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -127,7 +127,7 @@
 .legendValue {
   min-width: 64px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -250,7 +250,7 @@
   padding: 6px 12px;
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
   background: var(--surface-sunken);
   border: 1px solid var(--border);
@@ -324,7 +324,7 @@
 
 .optionMeta {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .optionMeta [data-risk='High'],
@@ -364,7 +364,7 @@
 
 .detailFacts dt {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -392,7 +392,7 @@
 .disclaimer {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 @media (width < 420px) {

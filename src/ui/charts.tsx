@@ -197,6 +197,8 @@ export function LineChart({
   const top = 12;
   const bottom = 26;
   const left = 64;
+  // A phone draws this smaller than its own width, so its labels start larger to stay readable.
+  const textSize = narrow ? 15 : 13;
   const x = (index: number) =>
     left + (labels.length > 1 ? (index / (labels.length - 1)) * (width - left - 16) : 0);
   const y = (value: number) => top + (1 - (value - low) / span) * (height - top - bottom);
@@ -229,7 +231,13 @@ export function LineChart({
         {ticks.map((tick) => (
           <g key={tick}>
             <line stroke="var(--border)" x1={left} x2={width - 16} y1={y(tick)} y2={y(tick)} />
-            <text fill="var(--muted)" fontSize="13" textAnchor="end" x={left - 6} y={y(tick) + 4}>
+            <text
+              fill="var(--muted)"
+              fontSize={textSize}
+              textAnchor="end"
+              x={left - 6}
+              y={y(tick) + 4}
+            >
               {formatCompactMoney(tick)}
             </text>
           </g>
@@ -238,7 +246,7 @@ export function LineChart({
           index % stride === 0 ? (
             <text
               fill="var(--muted)"
-              fontSize="13"
+              fontSize={textSize}
               key={label}
               textAnchor={index === labels.length - 1 ? 'end' : 'middle'}
               x={x(index)}

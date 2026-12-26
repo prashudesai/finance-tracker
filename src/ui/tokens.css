@@ -5,8 +5,10 @@
    * and three buttons (about 48px) need most of their space; see .ios below for iPhones.
    */
   --home-bar: max(0px, calc(env(safe-area-inset-bottom) - 12px));
+  /* The person's Text size, set on this device in Settings › Appearance. */
+  --text-scale: 1;
   /* The smallest text anywhere. Phones scale rem down, which would take small labels below it. */
-  --text-min: 11px;
+  --text-min: calc(12px * var(--text-scale));
   color-scheme: dark;
   --bg: #0b1f1d;
   --bg-glow: rgb(52 190 150 / 42%);
@@ -148,10 +150,23 @@
   }
 }
 
-/* Sizes are in rem, so this scales phones as a whole, to near the older app's density. */
+/* Text sizes are in rem, so these scale all of it at once. Spacing is in px and stays put. */
+:root[data-text='large'] {
+  --text-scale: 1.15;
+}
+
+:root[data-text='largest'] {
+  --text-scale: 1.3;
+}
+
+html {
+  font-size: calc(100% * var(--text-scale));
+}
+
+/* Phones start a little smaller, near the older app's density. */
 @media (max-width: 700px) {
   html {
-    font-size: 87.5%;
+    font-size: calc(87.5% * var(--text-scale));
   }
 }
 
@@ -184,9 +199,14 @@ table {
   overflow-wrap: normal;
 }
 
+/* Beside text that needs the room, the text wraps and the icon keeps its size. */
+.lucide {
+  flex-shrink: 0;
+}
+
 :root {
   --glass: color-mix(in srgb, var(--surface-raised) 72%, transparent);
-  /* Long lists sit over busy pages, so dropdowns stay nearly solid. */
+  /* Dialogs and long lists sit over busy pages, so they stay nearly solid. */
   --glass-solid: color-mix(in srgb, var(--surface-raised) 95%, transparent);
   --glass-edge: color-mix(in srgb, var(--text) 14%, transparent);
   /* Every card's mint edge; the hero's is brighter still. */

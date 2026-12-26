@@ -46,7 +46,7 @@
   padding: 0 10px;
   color: var(--text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-weight: 600;
   background: none;
   border: 1px solid var(--border);
@@ -128,7 +128,7 @@
 
 .label {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -146,7 +146,7 @@
 
 .sub {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 /* One bar, split by where the income went, with a 2px gap between parts. */
@@ -234,14 +234,14 @@
 
 /* The explainer is a footnote here, so its fold reads smaller. */
 .flow details > summary {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 /* With the flow chart: a short key under the bar, and a link that opens the chart. */
 .returned {
   margin: 0;
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -252,7 +252,7 @@
   margin: 0;
   padding: 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-variant-numeric: tabular-nums;
   list-style: none;
 }

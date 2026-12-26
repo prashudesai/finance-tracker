@@ -3,6 +3,14 @@ import { applyThemeVariables, THEME_CHOICES, type ThemeKey, type ThemeMode } fro
 
 const MODE_KEY = 'theme';
 const PALETTE_KEY = 'colorTheme';
+const TEXT_KEY = 'textSize';
+
+export const TEXT_SIZES = [
+  { key: 'standard', label: 'Standard' },
+  { key: 'large', label: 'Large' },
+  { key: 'largest', label: 'Largest' },
+] as const;
+export type TextSize = (typeof TEXT_SIZES)[number]['key'];
 
 function saved(key: string) {
   try {
@@ -29,6 +37,16 @@ function initialMode(): ThemeMode {
 function initialPalette(): ThemeKey {
   const value = saved(PALETTE_KEY);
   return THEME_CHOICES.some((choice) => choice.key === value) && value ? value : 'modern';
+}
+
+function initialTextSize(): TextSize {
+  const value = saved(TEXT_KEY);
+  return TEXT_SIZES.find((size) => size.key === value)?.key ?? 'standard';
+}
+
+/** tokens.css scales every text size from this. */
+function sizeText(size: TextSize) {
+  document.documentElement.dataset.text = size;
 }
 
 /** Red, green and blue of a #rgb, #rrggbb or rgb() colour, or null for anything else. */
@@ -90,14 +108,17 @@ window.addEventListener('load', () => paintBars(document.documentElement));
 interface ThemeState {
   theme: ThemeMode;
   palette: ThemeKey;
+  textSize: TextSize;
   toggle(): void;
   setPalette(palette: ThemeKey): void;
+  setTextSize(size: TextSize): void;
 }
 
 /** One shared choice, so the header and Settings always agree. Saved per device. */
 export const useTheme = create<ThemeState>((set, get) => ({
   theme: initialMode(),
   palette: initialPalette(),
+  textSize: initialTextSize(),
   toggle() {
     const theme = get().theme === 'dark' ? 'light' : 'dark';
     save(MODE_KEY, theme);
@@ -109,10 +130,16 @@ export const useTheme = create<ThemeState>((set, get) => ({
     paint(get().theme, palette);
     set({ palette });
   },
+  setTextSize(textSize) {
+    save(TEXT_KEY, textSize);
+    sizeText(textSize);
+    set({ textSize });
+  },
 }));
 
 // iPhones and iPads get a slimmer space under the tab bar (see --home-bar in tokens.css).
 if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.documentElement.classList.add('ios');
 
-// Applied on load, before anything renders, so a saved theme never flashes.
+// Applied on load, before anything renders, so a saved theme or text size never flashes.
+sizeText(useTheme.getState().textSize);
 paint(useTheme.getState().theme, useTheme.getState().palette);

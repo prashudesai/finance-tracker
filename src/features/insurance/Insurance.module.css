@@ -53,7 +53,7 @@
 
 .text small {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -62,7 +62,7 @@
   align-self: center;
   padding: 4px 10px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min));
   font-weight: 650;
   background: var(--surface-sunken);
   border-radius: 999px;

@@ -20,16 +20,19 @@ import { WithdrawForm } from './WithdrawForm';
 
 type Action = 'value' | 'contribution' | 'withdraw' | 'history' | 'edit' | 'payout';
 
+/** One holding with its figures and actions: a card in a list, or the page's lead when it's alone. */
 function HoldingCard({
   row,
   color,
   portfolioShare,
   today,
+  alone,
 }: {
   row: PositionRow;
   color: string;
   portfolioShare: number | null;
   today: string;
+  alone: boolean;
 }) {
   const data = useTracker((state) => state.data);
   const commit = useTracker((state) => state.commit);
@@ -132,43 +135,22 @@ function HoldingCard({
   ] as const;
 
   const named = !isAccountNumber(holding.name) || !holding.member;
-  return (
-    <li className={styles.holding} style={{ borderLeftColor: color }}>
-      <div className={styles.holdingTop}>
-        <div className={styles.holdingName}>
-          {/* An account known only by its number is shown by whose it is, with the number below. */}
-          <strong>{named ? holding.name : holding.member}</strong>
-          <small>
-            {named ? holding.member : `A/c ${holding.name}`}
-            {holding.units ? ` · ${counted(holding.units.count, holding.units.name)}` : ''}
-            {closed ? ' · Closed' : ''}
-            {holding.uan ? ` · UAN ${holding.uan}` : ''}
-            {holding.scheme ? ` · ${holding.scheme}` : ''}
-            {holding.kind === 'pf'
-              ? ` · Employee ${formatMoney(holding.employee ?? 0)} · Employer ${formatMoney(holding.employer ?? 0)}`
-              : ''}
-          </small>
-        </div>
-        {history.length >= 2 ? (
-          <span className={styles.holdingTrend}>
-            <TrendLine
-              area
-              color={position.gain < 0 ? 'var(--loss)' : 'var(--accent)'}
-              height={30}
-              values={history}
-              width={72}
-            />
-          </span>
-        ) : null}
-        <div className={styles.holdingValue}>
-          <strong>{formatMoney(position.current)}</strong>
-          <small className={position.gain < 0 ? ui.loss : ui.gain}>
-            {signedMoney(position.gain)}
-            {position.absolute === null ? '' : ` · ${formatPercent(position.absolute)}`}
-          </small>
-        </div>
-      </div>
-      <dl className={styles.facts}>
+  const title = named ? holding.name : holding.member;
+  const about = (
+    <small>
+      {named ? holding.member : `A/c ${holding.name}`}
+      {holding.units ? ` · ${counted(holding.units.count, holding.units.name)}` : ''}
+      {closed ? ' · Closed' : ''}
+      {holding.uan ? ` · UAN ${holding.uan}` : ''}
+      {holding.scheme ? ` · ${holding.scheme}` : ''}
+      {holding.kind === 'pf'
+        ? ` · Employee ${formatMoney(holding.employee ?? 0)} · Employer ${formatMoney(holding.employer ?? 0)}`
+        : ''}
+    </small>
+  );
+  const details = (
+    <>
+      <dl className={alone ? styles.heroFacts : styles.facts}>
         <div>
           <dt>Invested</dt>
           <dd>{formatMoney(position.invested)}</dd>
@@ -195,7 +177,8 @@ function HoldingCard({
             </div>
           </>
         ) : null}
-        {position.paidOut > 0 ? (
+        {/* On its own page, the payouts have their own section below. */}
+        {position.paidOut > 0 && !alone ? (
           <div>
             <dt>{payoutWord} received</dt>
             <dd className={ui.gain}>{formatMoney(position.paidOut)}</dd>
@@ -323,6 +306,54 @@ function HoldingCard({
           <HoldingForm initial={holding} kind={holding.kind} onDone={close} />
         </Modal>
       ) : null}
+    </>
+  );
+
+  if (alone) {
+    return (
+      <section aria-label={`${title} value`} className={`${ui.hero} ${styles.hero}`}>
+        <div className={styles.holdingName}>
+          <strong>{title}</strong>
+          {about}
+        </div>
+        <strong className={styles.heroValue}>{formatMoney(position.current)}</strong>
+        <span className={position.gain < 0 ? styles.heroLoss : styles.heroGain}>
+          {signedMoney(position.gain)}
+          {position.absolute === null ? '' : ` · ${formatPercent(position.absolute)}`}
+          <span className={styles.heroNote}> overall gain</span>
+        </span>
+        {details}
+      </section>
+    );
+  }
+  return (
+    <li className={styles.holding} style={{ borderLeftColor: color }}>
+      <div className={styles.holdingTop}>
+        <div className={styles.holdingName}>
+          {/* An account known only by its number is shown by whose it is, with the number below. */}
+          <strong>{title}</strong>
+          {about}
+        </div>
+        {history.length >= 2 ? (
+          <span className={styles.holdingTrend}>
+            <TrendLine
+              area
+              color={position.gain < 0 ? 'var(--loss)' : 'var(--accent)'}
+              height={30}
+              values={history}
+              width={72}
+            />
+          </span>
+        ) : null}
+        <div className={styles.holdingValue}>
+          <strong>{formatMoney(position.current)}</strong>
+          <small className={position.gain < 0 ? ui.loss : ui.gain}>
+            {signedMoney(position.gain)}
+            {position.absolute === null ? '' : ` · ${formatPercent(position.absolute)}`}
+          </small>
+        </div>
+      </div>
+      {details}
     </li>
   );
 }
@@ -338,8 +369,9 @@ export function CategoryDialog({
     <Modal fullScreenOnPhone onClose={onClose} title={category.name} wide>
       <CategoryDetail
         category={category}
-        renderHolding={(row, color, share, today) => (
+        renderHolding={(row, color, share, today, alone) => (
           <HoldingCard
+            alone={alone}
             color={color}
             key={row.holding.id}
             portfolioShare={share}

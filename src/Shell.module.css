@@ -78,7 +78,7 @@
 
 .profile {
   min-width: 0;
-  max-width: 150px;
+  max-width: calc(150px * var(--text-scale));
   text-overflow: ellipsis;
   /* A name too long to fit stops before the arrow, rather than running under it. */
   overflow: clip;
@@ -191,7 +191,7 @@
   }
 
   .profile {
-    font-size: 0.95rem;
+    font-size: min(0.95rem, 4.1vw);
   }
 
   .tools {
@@ -419,7 +419,7 @@ body:has(dialog[open], input:focus, textarea:focus, select:focus) .syncVisible {
   gap: 8px;
   padding: 8px 14px;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-weight: 600;
   background: var(--glass);
   border: 1px solid var(--glass-edge);

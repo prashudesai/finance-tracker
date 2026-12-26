@@ -53,7 +53,7 @@
 
 .text small {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 

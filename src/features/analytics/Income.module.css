@@ -19,7 +19,7 @@
 
 .figure small {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 /* One bar split by share, with a 2px gap between parts. */
@@ -41,7 +41,7 @@
   gap: 6px 14px;
   margin: 0;
   padding: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   list-style: none;
 }
 

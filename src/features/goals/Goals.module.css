@@ -53,7 +53,7 @@
 
 .goalLine {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -120,7 +120,7 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .summary strong {
@@ -131,7 +131,7 @@
   margin: 0;
   padding: 10px 12px;
   color: var(--warning-text);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   background: var(--warning-bg);
   border-radius: var(--radius-small);
 }
@@ -179,7 +179,7 @@
 .story small {
   display: block;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .fix {
@@ -201,7 +201,7 @@
 .slider {
   display: grid;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .slider span {
@@ -325,7 +325,7 @@
     align-items: center;
     column-gap: 12px;
     row-gap: 0;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--text-min));
     text-align: left;
   }
 
@@ -349,7 +349,7 @@
   padding: 0;
   color: var(--accent);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
   background: none;
   border: 0;
@@ -361,7 +361,7 @@
   margin-top: 8px;
   line-height: 1.5;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .retireHead {
@@ -440,7 +440,7 @@
 
 .needFigures small {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   line-height: 1.4;
 }
 
@@ -476,7 +476,7 @@
 .milestoneNote {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .milestoneNote span {
@@ -808,7 +808,7 @@
 
 .goalAmounts span {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .goalBar {
@@ -835,7 +835,7 @@
 
 .goalNext {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .addCard {
@@ -882,7 +882,7 @@
 
 .verdict span {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -1034,7 +1034,7 @@
   padding: 4px 14px;
   color: var(--muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
   background: none;
   border: 0;
@@ -1101,7 +1101,7 @@
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-weight: 500;
 }
 
@@ -1129,7 +1129,7 @@
 .groupLabel {
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -1217,13 +1217,13 @@
 }
 
 .afterDoes {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
 }
 
 .afterEdit {
   color: var(--accent);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 650;
 }
 
@@ -1242,7 +1242,7 @@
 .afterHint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .afterStep {
@@ -1251,6 +1251,6 @@
 }
 
 .afterStepLabel {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 650;
 }

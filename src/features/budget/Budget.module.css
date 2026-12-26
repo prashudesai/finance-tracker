@@ -199,12 +199,12 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .lineYearly {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -231,7 +231,7 @@
   min-height: 40px;
   color: var(--muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
   background: var(--surface-sunken);
   border: 1px solid var(--border);
@@ -302,7 +302,7 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .dotPlanned {

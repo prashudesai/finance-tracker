@@ -212,7 +212,7 @@
 
 .statLabel {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .statValue {
@@ -262,7 +262,7 @@
   justify-content: space-between;
   gap: 4px 16px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .form {
@@ -289,7 +289,7 @@
   min-width: 0;
   gap: 4px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .field label {
@@ -444,7 +444,7 @@
 
 .rowDetail {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
 }
 
 .amount {
@@ -568,7 +568,8 @@
   max-height: calc(100dvh - 32px);
   padding: 20px;
   color: var(--text);
-  background: var(--glass);
+  /* Nearly solid: any more see-through and the dimmed page greys it, and dulls its small text. */
+  background: var(--glass-solid);
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius);
   box-shadow: var(--lift);
@@ -577,6 +578,12 @@
 
 .dialogWide {
   width: min(1040px, calc(100vw - 32px));
+}
+
+/* One height whatever it holds, so what's typed into stays put as results come and go. */
+.dialogSteady {
+  align-content: start;
+  height: min(640px, calc(100dvh - 32px));
 }
 
 .dialog::backdrop {
@@ -615,7 +622,7 @@
   justify-content: space-between;
   gap: 4px 12px;
   color: var(--accent);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -705,7 +712,7 @@
 
 .caption {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
 }
 
 .label {
@@ -787,6 +794,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Larger text needs wider columns, or an amount breaks across lines. */
+:root:is([data-text='large'], [data-text='largest']) .compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .compact .metric {
   padding: 0;
   background: none;
@@ -813,7 +825,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-variant-numeric: tabular-nums;
 }
 
@@ -975,7 +987,7 @@
   padding: 6px;
   color: var(--muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   background: none;
   border: 0;
   cursor: pointer;
@@ -1110,7 +1122,7 @@
 .chartDetail {
   min-height: 1.3em;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -1258,7 +1270,7 @@
 }
 
 .barGain {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1395,6 +1407,12 @@ details.fold[open] > summary {
   display: none;
 }
 
+/* A choice under its name. */
+.labelled {
+  display: grid;
+  gap: 8px;
+}
+
 .themeGrid {
   display: grid;
   gap: 10px;
@@ -1486,7 +1504,7 @@ details.fold[open] > summary {
 
 .textLink {
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -1494,7 +1512,7 @@ details.fold[open] > summary {
 
 .quietLink {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min));
   font-weight: 600;
 }
 
@@ -1609,7 +1627,7 @@ details.fold[open] > summary {
 
 .detailList dt {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--text-min));
 }
 
 .detailList dd {
@@ -1690,6 +1708,11 @@ a.segmentActive {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* Long words such as "contributions" stay whole beside each other, whatever the text size. */
+  .statGrid .statLabel {
+    font-size: max(12px, min(var(--text-min), 3.4vw));
+  }
+
   .metricsThree {
     gap: 8px;
   }
@@ -1747,7 +1770,7 @@ a.segmentActive {
     flex: none;
     min-height: 40px;
     padding: 8px 14px;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, var(--text-min));
     white-space: nowrap;
   }
 
@@ -2067,7 +2090,7 @@ a.segmentActive {
 .fieldset legend {
   padding: 0 6px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min));
   font-weight: 700;
 }
 

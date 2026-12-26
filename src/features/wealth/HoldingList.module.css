@@ -79,3 +79,10 @@
 .chevron {
   color: var(--muted);
 }
+
+/* On phones with larger text, a holding's name and value matter more than its line. */
+@media (max-width: 480px) {
+  :root:is([data-text='large'], [data-text='largest']) .trend {
+    display: none;
+  }
+}

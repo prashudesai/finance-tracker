@@ -95,7 +95,7 @@ const GROUPS: { title: string; icon: LucideIcon; items: string[] }[] = [
       'Quick setup that opens each form in place, then an app tour',
       'Encrypted backup and restore',
       'Send feedback or report a problem from inside the app',
-      '8 colour themes, each in light and dark',
+      '8 colour themes, each in light and dark, and three text sizes',
     ],
   },
 ];
