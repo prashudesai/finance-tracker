@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Contribution, Holding } from '../schema/records';
+import type { Contribution, Holding } from '../schema/holdings';
 import { retirementMonth } from './retirementMonth';
 
 const account = (id: string, kind: Holding['kind'], member: string, extra: Partial<Holding> = {}) =>

@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import type { Holding, TrackerSettings } from '../schema/records';
+import type { Holding } from '../schema/holdings';
+import type { TrackerSettings } from '../schema/settings';
 import type { PositionRow } from './analytics/positions';
 import { roundMoney, toDayNumber } from './calendar';
 import { emergencyTarget, monthlyAverages } from './goals';

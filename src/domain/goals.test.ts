@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import { defaultSettings, type Goal, type Holding } from '../schema/records';
+import { defaultSettings } from '../schema/settings';
+import type { Goal } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import {
   assignedShares,
   defaultReturn,

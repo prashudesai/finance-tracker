@@ -3,12 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { isValidDate } from '../../domain/calendar';
-import {
-  estimateExtraFirstEmiInterest,
-  isLoanFailure,
-  rebuildLoan,
-  suggestedEmi,
-} from '../../domain/loan';
+import { estimateExtraFirstEmiInterest, suggestedEmi } from '../../domain/loan/schedule';
+import { isLoanFailure } from '../../domain/loan/types';
+import { rebuildLoan } from '../../domain/loan';
 import { optionLists } from '../../domain/options';
 import {
   firstEmiDue,

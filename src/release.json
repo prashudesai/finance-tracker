@@ -1,7 +1,8 @@
 {
-  "version": "1.60.1",
+  "version": "1.60.2",
   "released": "2026-12-26",
   "notes": [
+    "Tidying behind the scenes, with no change to how the app works",
     "The app opens without a connection for a tracker's owner, and what you save offline syncs once you're back online",
     "Loans, Settings, Reports and the emergency summary open offline too",
     "The first visit downloads far less, so the sign-in screen shows sooner",
@@ -12,7 +13,6 @@
     "Add income and other forms open with the first box in view on iPhone, not scrolled off the top",
     "Add income works like Add expense: your usual sources are one tap, with the date and notes folded away",
     "Insurance policies on Wealth: cover, nominee, claims helpline and renewal dates in one place",
-    "Renewal reminders 30 days ahead, and Mark as renewed adds the premium to expenses, unless it's already there",
-    "Security updates to the packages the app is built on, and clearer button names for screen readers and voice control"
+    "Renewal reminders 30 days ahead, and Mark as renewed adds the premium to expenses, unless it's already there"
   ]
 }

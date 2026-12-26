@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TRACKER_SETTINGS_ID, type TrackerSettings } from '../../schema/records';
+import { TRACKER_SETTINGS_ID, type TrackerSettings } from '../../schema/settings';
 import type { Account } from '../../Shell';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Avatar } from '../../ui/Avatar';

@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router';
 import { createMemoryRepository } from './data/memoryRepository';
 import { previewData } from './data/previewData';
-import { defaultSettings, TRACKER_SETTINGS_ID, type Holding, type Loan } from './schema/records';
+import { defaultSettings, TRACKER_SETTINGS_ID } from './schema/settings';
+import type { Holding } from './schema/holdings';
+import type { Loan } from './schema/records';
 import { TrendChart } from './features/dashboard/TrendChart';
 import { App } from './App';
 import { SignIn } from './features/auth/SignIn';

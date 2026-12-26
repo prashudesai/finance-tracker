@@ -1,5 +1,5 @@
 import type { RecordWrite } from '../../data/repository';
-import type { Valuation } from '../../schema/records';
+import type { Valuation } from '../../schema/holdings';
 import { Choices } from '../../ui/Choices';
 import { formatDay, formatMoney } from '../../ui/format';
 

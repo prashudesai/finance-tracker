@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { LoanLedger } from '../domain/loan';
+import type { LoanLedger } from '../domain/loan/types';
 import { debtFreeMonth, greeting, newlyPaidOff, type LoanSummary } from '../domain/summary';
 import { Celebration } from './Celebration';
 import {

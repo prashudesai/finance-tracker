@@ -1,15 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
+import { defaultSettings } from '../schema/settings';
 import {
-  defaultSettings,
   EMI_CATEGORY,
-  PMS_TYPE,
   type Expense,
-  type Holding,
   type Income,
   type Loan,
   type RecurringRule,
 } from '../schema/records';
+import { PMS_TYPE, type Holding } from '../schema/holdings';
 import { dailyInsights, insights } from './insights';
 import type { Insight } from './insights/types';
 import { monthRecap, recapMonths } from './recap';

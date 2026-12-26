@@ -13,13 +13,9 @@ import {
   type TrackerData,
   type TrackerRepository,
 } from '../data/repository';
-import {
-  defaultSettings,
-  TRACKER_SETTINGS_ID,
-  type ChangeRecord,
-  type TrackerSettings,
-} from '../schema/records';
-import type { AccessRequest } from '../data/vault';
+import { defaultSettings, TRACKER_SETTINGS_ID, type TrackerSettings } from '../schema/settings';
+import type { ChangeRecord } from '../schema/records';
+import type { AccessRequest } from '../data/vaultTypes';
 
 interface TrackerState {
   data: TrackerData;

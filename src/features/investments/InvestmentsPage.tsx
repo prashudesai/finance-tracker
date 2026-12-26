@@ -1,44 +1,44 @@
-import { ChevronRight, Pencil, PiggyBank, Plus, Trash2, TrendingUp } from 'lucide-react';
+import { Pencil, PiggyBank, Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { lastChecked, VALUE_FRESH_DAYS } from '../../domain/analytics/attention';
 import {
+  type CategoryRow,
   holdingLabel,
   holdingRows,
   portfolioCategories,
-  type CategoryRow,
 } from '../../domain/analytics/positions';
-import { lastChecked, VALUE_FRESH_DAYS } from '../../domain/analytics/attention';
-import { estimateGratuity, totalGratuity } from '../../domain/gratuity';
 import { financialYearLabel } from '../../domain/calendar';
+import { estimateGratuity, totalGratuity } from '../../domain/gratuity';
 import {
   bookedProfitByYear,
   groupRate,
   groupXirr,
-  returnMeasure,
   monthlyContribution,
+  returnMeasure,
 } from '../../domain/holdings';
-import { gratuityAccountSchema, type GratuityAccount, type Holding } from '../../schema/records';
+import type { GratuityAccount, Holding } from '../../schema/holdings';
 import { useSettings, useTracker, useView } from '../../store/tracker';
 import { Donut } from '../../ui/charts';
-import { Field } from '../../ui/Field';
-import { MemberField, useDefaultMember } from '../../ui/MemberField';
-import { formatDay, formatMoney, formatPercent, localDate, signedMoney } from '../../ui/format';
 import { EmptyState } from '../../ui/EmptyState';
+import { formatDay, formatMoney, formatPercent, localDate, signedMoney } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
-import { MoneyInput } from '../../ui/MoneyInput';
 import { PageHeader } from '../../ui/PageHeader';
-import { WealthChips, WealthNav } from '../wealth/WealthNav';
+import { scrollToSection } from '../../ui/scroll';
+import { Metric } from '../../ui/Stat';
+import ui from '../../ui/ui.module.css';
+import { useIsPhone } from '../../ui/useIsPhone';
+import { MixNudge } from '../mix/MixNudge';
 import { HoldingList } from '../wealth/HoldingList';
 import { LoansSummary } from '../wealth/LoansSummary';
-import { Metric } from '../../ui/Stat';
-import { scrollToSection } from '../../ui/scroll';
-import { useIsPhone } from '../../ui/useIsPhone';
-import ui from '../../ui/ui.module.css';
-import styles from './InvestmentsPage.module.css';
-import { MixNudge } from '../mix/MixNudge';
-import { AddMoneyDialog, CategoryDialog } from './HoldingActions';
+import { WealthChips, WealthNav } from '../wealth/WealthNav';
+import { AddMoneyDialog } from './AddMoneyDialog';
 import { FundPrices } from './FundPrices';
+import { GratuityForm } from './GratuityForm';
+import { CategoryDialog } from './HoldingActions';
 import { HoldingForm } from './HoldingForm';
+import { AddButton, CategoryCard } from './InvestmentParts';
+import styles from './InvestmentsPage.module.css';
 import { rateMetric } from './payouts';
 import { RetirementMonthCard } from './RetirementMonthCard';
 import { ValueCheck } from './ValueCheck';
@@ -46,6 +46,7 @@ import { ValueCheck } from './ValueCheck';
 type Section = 'investments' | 'retirement';
 
 const SECTIONS: Section[] = ['investments', 'retirement'];
+
 const SECTION_KEY = 'investmentSection';
 
 function savedSection(): Section {
@@ -56,142 +57,6 @@ function savedSection(): Section {
     return 'investments';
   }
 }
-
-/** Adds a gratuity estimate, or edits one, as basic salary changes over the years. */
-function GratuityForm({ onDone, initial }: { onDone: () => void; initial?: GratuityAccount }) {
-  const commit = useTracker((state) => state.commit);
-  const defaultMember = useDefaultMember();
-  const [member, setMember] = useState(initial?.member ?? defaultMember);
-  const [date, setDate] = useState(initial?.date ?? '');
-  const [salary, setSalary] = useState(initial ? String(initial.basicSalary) : '');
-  const [id] = useState(() => initial?.id ?? crypto.randomUUID());
-  const parsed = gratuityAccountSchema.safeParse({ id, member, date, basicSalary: Number(salary) });
-  return (
-    <form
-      className={ui.form}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!parsed.success) return;
-        commit([
-          { type: 'set', collection: 'gratuityAccounts', id: parsed.data.id, value: parsed.data },
-        ]);
-        onDone();
-      }}
-    >
-      <MemberField
-        name="member"
-        onChange={(event) => setMember(event.target.value)}
-        value={member}
-      />
-      <Field label="Date of joining">
-        <input onChange={(event) => setDate(event.target.value)} type="date" value={date} />
-      </Field>
-      <Field label="Monthly basic salary (₹)">
-        <MoneyInput onValue={setSalary} value={salary} />
-      </Field>
-      <div className={ui.formActions}>
-        <button className={ui.button} disabled={!parsed.success} type="submit">
-          {initial ? 'Save changes' : 'Save gratuity estimate'}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function AddButton({
-  onPick,
-  kinds,
-}: {
-  onPick: (value: string) => void;
-  kinds: [string, string][];
-}) {
-  return (
-    <details style={{ position: 'relative' }}>
-      <summary className={ui.button} style={{ listStyle: 'none' }}>
-        <Plus size={16} /> Add
-      </summary>
-      <div
-        className={ui.card}
-        style={{
-          position: 'absolute',
-          right: 0,
-          zIndex: 1,
-          padding: 8,
-          gap: 4,
-          minWidth: 170,
-          background: 'var(--surface-raised)',
-          maxHeight: '60dvh',
-          overflowY: 'auto',
-        }}
-      >
-        {kinds.map(([value, label]) => (
-          <button
-            className={ui.quiet}
-            key={value}
-            onClick={(event) => {
-              event.currentTarget.closest('details')?.removeAttribute('open');
-              onPick(value);
-            }}
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </details>
-  );
-}
-
-function CategoryCard({
-  category,
-  onOpen,
-  primary,
-  monthlyLabel = 'Monthly',
-  extra,
-}: {
-  category: CategoryRow;
-  onOpen: () => void;
-  primary: { label: string; value: string };
-  monthlyLabel?: string;
-  extra?: { label: string; value: string };
-}) {
-  const monthly = category.rows.reduce((sum, row) => sum + monthlyContribution(row.holding), 0);
-  const tone = category.gain < 0 ? ui.loss : ui.gain;
-  return (
-    <button className={ui.categoryCard} onClick={onOpen} type="button">
-      <div className={ui.split}>
-        <div>
-          <div style={{ fontWeight: 600 }}>{CARD_TITLES[category.name] ?? category.name}</div>
-          <div className={ui.caption}>
-            {category.count}{' '}
-            {CARD_TITLES[category.name]
-              ? category.count === 1
-                ? 'account'
-                : 'accounts'
-              : category.count === 1
-                ? 'holding'
-                : 'holdings'}
-          </div>
-        </div>
-        <ChevronRight aria-hidden="true" size={16} />
-      </div>
-      <div className={ui.compact}>
-        <Metric label="Current value" value={formatMoney(category.current)} />
-        <Metric label={primary.label} value={primary.value} tone={ui.gain} />
-        <Metric label="Invested" value={formatMoney(category.invested)} />
-        <Metric label="Gain / loss" tone={tone} value={signedMoney(category.gain)} />
-        {monthly > 0 ? <Metric label={monthlyLabel} value={formatMoney(monthly)} /> : null}
-        {extra ? <Metric label={extra.label} value={extra.value} /> : null}
-      </div>
-    </button>
-  );
-}
-
-const CARD_TITLES: Record<string, string> = {
-  PF: 'PF Accounts',
-  NPS: 'NPS Portfolio',
-  PPF: 'PPF Accounts',
-};
 
 export function InvestmentsPage() {
   const data = useView();

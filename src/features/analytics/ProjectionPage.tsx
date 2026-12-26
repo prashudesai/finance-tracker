@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Scenario } from '../../schema/records';
+import type { Scenario } from '../../schema/settings';
 import { ProjectionView } from './ProjectionView';
 import { useProjection } from './useProjection';
 

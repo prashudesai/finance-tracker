@@ -1,14 +1,8 @@
 import { createRequire } from 'node:module';
 import type { Loan } from '../schema/records';
-import {
-  dailyStatement,
-  isLoanFailure,
-  paymentBalances,
-  quotePayment,
-  rebuildLoan,
-  type LoanLedger,
-  type LoanPayment,
-} from './loan';
+import { dailyStatement } from './loan/statement';
+import { isLoanFailure, type LoanLedger, type LoanPayment } from './loan/types';
+import { paymentBalances, quotePayment, rebuildLoan } from './loan';
 
 const baseLoan = (overrides: Partial<Loan> = {}): Loan => ({
   id: 'loan',

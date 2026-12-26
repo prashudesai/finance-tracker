@@ -1,5 +1,6 @@
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import type { Holding, Loan } from '../schema/records';
+import type { Holding } from '../schema/holdings';
+import type { Loan } from '../schema/records';
 import { closeMonth } from './analytics/houseExpense';
 import { bankGap } from './bankGap';
 

@@ -3,7 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { plainError } from './data/errors';
 import type { TrackerRepository } from './data/repository';
 import { rememberMembership } from './data/membershipMemory';
-import type { VaultAccess, VaultGate } from './data/vault';
+import type { VaultAccess, VaultGate } from './data/vaultTypes';
 import { SignIn } from './features/auth/SignIn';
 import release from './release.json';
 import { installErrorReporting } from './ui/errorSink';

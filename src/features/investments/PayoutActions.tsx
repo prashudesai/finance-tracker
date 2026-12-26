@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { Payout } from '../../schema/records';
+import type { Payout } from '../../schema/holdings';
 import { useTracker } from '../../store/tracker';
 import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';

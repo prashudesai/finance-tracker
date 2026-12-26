@@ -26,16 +26,10 @@ import type { RecordCodec } from './crypto';
 import { app, auth } from './firebaseAuth';
 import { firestoreRepository } from './firestoreRepository';
 import { invitationOrOffline } from './membershipMemory';
-import {
-  deleteHousehold,
-  deleteKeyring,
-  deleteMemberKeys,
-  forgetOnDevice,
-  startVault,
-  watchMembership,
-  type OwnerTools,
-  type VaultMembership,
-} from './vault';
+import { deleteHousehold, deleteKeyring, deleteMemberKeys } from './deleteData';
+import { forgetOnDevice } from './deviceKey';
+import { startVault, watchMembership } from './vault';
+import type { OwnerTools, VaultMembership } from './vaultTypes';
 
 // The local cache gives offline reads, queued writes and multi-tab sync.
 const db = initializeFirestore(app, {

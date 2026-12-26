@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { isLoanFailure, quotePayment } from '../../domain/loan';
+import { isLoanFailure } from '../../domain/loan/types';
+import { quotePayment } from '../../domain/loan';
 import { loanPayments } from '../../domain/recurring';
 import { EMI_CATEGORY, type Expense } from '../../schema/records';
 import { useTracker } from '../../store/tracker';

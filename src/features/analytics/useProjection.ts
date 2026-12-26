@@ -6,7 +6,7 @@ import {
   type ProjectionAsset,
   type ProjectionResult,
 } from '../../domain/projection';
-import { SCENARIOS, type Scenario } from '../../schema/records';
+import { SCENARIOS, type Scenario } from '../../schema/settings';
 import { useSettings, useSpendingView } from '../../store/tracker';
 import { localDate } from '../../ui/format';
 

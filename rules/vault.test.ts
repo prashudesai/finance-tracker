@@ -10,16 +10,15 @@ import { PRIVACY_VERSION } from '../src/domain/privacy';
 import { firestoreRepository } from '../src/data/firestoreRepository';
 import { COLLECTION_NAMES } from '../src/data/repository';
 import type { RecordCodec } from '../src/data/crypto';
-import {
-  deleteHousehold,
-  startVault,
-  watchMembership,
-  type DeviceAsk,
-  type DeviceRequest,
-  type OwnerTools,
-  type VaultAccess,
-  type VaultGate,
-} from '../src/data/vault';
+import { deleteHousehold } from '../src/data/deleteData';
+import { startVault, watchMembership } from '../src/data/vault';
+import type {
+  DeviceAsk,
+  DeviceRequest,
+  OwnerTools,
+  VaultAccess,
+  VaultGate,
+} from '../src/data/vaultTypes';
 
 const PASS = 'correct horse battery';
 const income = {

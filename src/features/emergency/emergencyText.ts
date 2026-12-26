@@ -1,6 +1,6 @@
 import { holdingLabel } from '../../domain/analytics/positions';
 import type { EmergencyGap } from '../../domain/emergency';
-import type { Holding } from '../../schema/records';
+import type { Holding } from '../../schema/holdings';
 
 /** An account known by its number still says what it is, such as "PF · 100200300400". */
 export const holdingTitle = (holding: Holding) => holdingLabel(holding);

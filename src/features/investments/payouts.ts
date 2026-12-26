@@ -1,6 +1,7 @@
 import type { RecordWrite } from '../../data/repository';
 import type { GroupRate } from '../../domain/holdings';
-import type { Holding, Income, Payout } from '../../schema/records';
+import type { Holding, Payout } from '../../schema/holdings';
+import type { Income } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
 
 export const PAYOUT_SOURCE = 'Investments';

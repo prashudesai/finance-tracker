@@ -1,5 +1,5 @@
 import type { TrackerData } from '../data/repository';
-import { IRREGULAR } from '../schema/records';
+import { IRREGULAR } from '../schema/holdings';
 import {
   addDays,
   addMonths,
@@ -10,7 +10,8 @@ import {
 } from './calendar';
 import { holdingValue, PAYOUT_MONTHS } from './holdings';
 import { PREMIUM_MONTHS, premiumDue } from './insurance';
-import { isLoanFailure, rebuildLoan } from './loan';
+import { isLoanFailure } from './loan/types';
+import { rebuildLoan } from './loan';
 import { loanPayments } from './recurring';
 
 export interface EmiDue {

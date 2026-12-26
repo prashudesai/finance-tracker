@@ -1,4 +1,4 @@
-import type { Holding } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import { addDays } from './calendar';
 import { holdingValue, receivedPayouts, type HoldingData } from './holdings';
 

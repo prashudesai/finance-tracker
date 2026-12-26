@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createMemoryRepository } from '../../data/memoryRepository';
 import { financialYearStart } from '../../domain/calendar';
-import { defaultSettings } from '../../schema/records';
+import { defaultSettings } from '../../schema/settings';
 import { Shell } from '../../Shell';
 import { useTracker } from '../../store/tracker';
 import { localDate } from '../../ui/format';

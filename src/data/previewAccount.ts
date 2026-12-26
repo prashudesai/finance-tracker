@@ -1,5 +1,5 @@
 import type { Account, DeviceApproval, FamilyMember, FamilyRequest } from '../Shell';
-import type { VaultAccess, VaultGate } from './vault';
+import type { VaultAccess, VaultGate } from './vaultTypes';
 
 /**
  * Stand-ins for the signed-in features, so `dev:preview` shows every screen. They only change

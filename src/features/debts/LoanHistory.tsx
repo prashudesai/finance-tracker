@@ -1,12 +1,8 @@
 import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  dailyStatement,
-  isLoanFailure,
-  paymentBalances,
-  quotePayment,
-  rebuildLoan,
-} from '../../domain/loan';
+import { dailyStatement } from '../../domain/loan/statement';
+import { isLoanFailure } from '../../domain/loan/types';
+import { paymentBalances, quotePayment, rebuildLoan } from '../../domain/loan';
 import { loanPayments } from '../../domain/recurring';
 import { EMI_CATEGORY, type Expense, type Loan, type LoanChange } from '../../schema/records';
 import { useTracker } from '../../store/tracker';

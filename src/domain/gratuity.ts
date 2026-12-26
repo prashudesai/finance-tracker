@@ -1,4 +1,4 @@
-import type { GratuityAccount } from '../schema/records';
+import type { GratuityAccount } from '../schema/holdings';
 import { addMonths, isValidDate } from './calendar';
 
 const GRATUITY_CAP = 2_000_000;

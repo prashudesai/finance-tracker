@@ -9,7 +9,8 @@ import {
 } from '../calendar';
 import { balancesByMonth } from '../cashflow';
 import { holdingValue, latestValuation } from '../holdings';
-import { isLoanFailure, rebuildLoan } from '../loan';
+import { isLoanFailure } from '../loan/types';
+import { rebuildLoan } from '../loan';
 import { loanPayments } from '../recurring';
 import { summarizeLoans, totalOutstanding } from '../summary';
 import { borrowedToBank, investedFromIncome, withdrawnToBank } from './flows';

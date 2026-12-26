@@ -1,4 +1,5 @@
-import { defaultSettings, type GratuityAccount, type Holding } from '../schema/records';
+import { defaultSettings } from '../schema/settings';
+import type { GratuityAccount, Holding } from '../schema/holdings';
 import { addMonths, isValidDate } from './calendar';
 import { estimateGratuity } from './gratuity';
 import {

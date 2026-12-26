@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Contribution, Holding, Valuation, Withdrawal } from '../schema/records';
+import type { Contribution, Holding, Valuation, Withdrawal } from '../schema/holdings';
 import {
   bookedProfitByYear,
   groupXirr,

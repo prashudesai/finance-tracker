@@ -1,15 +1,9 @@
 import { loanSchema, type Loan, type RecurringRule } from '../schema/records';
-import {
-  dailyStatement,
-  estimateExtraFirstEmiInterest,
-  estimateSchedule,
-  isLoanFailure,
-  quotePayment,
-  rebuildLoan,
-  validateLoan,
-  type LoanLedger,
-  type LoanPayment,
-} from './loan';
+import { dailyStatement } from './loan/statement';
+import { estimateExtraFirstEmiInterest, estimateSchedule } from './loan/schedule';
+import { isLoanFailure, type LoanLedger, type LoanPayment } from './loan/types';
+import { quotePayment, rebuildLoan } from './loan';
+import { validateLoan } from './loan/validate';
 import { monthlyAnniversary } from './calendar';
 import { applyOccurrences, pendingOccurrences, type RecurringData } from './recurring';
 

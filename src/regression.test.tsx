@@ -8,13 +8,9 @@ import { ExpenseForm, IncomeForm } from './features/cashflow/EntryForms';
 import { HoldingForm } from './features/investments/HoldingForm';
 import { RateInput } from './features/analytics/ProjectionParts';
 import { ProjectionPage } from './features/analytics/ProjectionPage';
-import {
-  defaultSettings,
-  incomeSchema,
-  type Expense,
-  type Holding,
-  type RecurringRule,
-} from './schema/records';
+import { defaultSettings } from './schema/settings';
+import { incomeSchema, type Expense, type RecurringRule } from './schema/records';
+import type { Holding } from './schema/holdings';
 import { Shell, type Account, type FamilyAccess } from './Shell';
 import { useTracker } from './store/tracker';
 import { downloadText } from './ui/download';

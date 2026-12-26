@@ -1,6 +1,7 @@
 import type { Expense, Loan } from '../schema/records';
 import { addDays, addMonths, roundMoney } from './calendar';
-import { isLoanFailure, quotePayment, rebuildLoan, type LoanPayment } from './loan';
+import { isLoanFailure, type LoanPayment } from './loan/types';
+import { quotePayment, rebuildLoan } from './loan';
 import { loanPayments } from './recurring';
 
 const MAX_PAST_EMIS = 600;

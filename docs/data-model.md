@@ -1,6 +1,6 @@
 # Data model
 
-Record types are defined in `src/schema/records.ts`. That file is the source of truth, and this page explains the layout and the reasoning.
+Record types are defined in `src/schema`: holdings and what happens to them in `holdings.ts`, family settings in `settings.ts`, everything else in `records.ts`, and the field rules they share in `fields.ts`. Those files are the source of truth, and this page explains the layout and the reasoning.
 
 ## Firestore layout
 

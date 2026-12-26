@@ -1,5 +1,5 @@
 import type { TrackerData } from '../../data/repository';
-import { type Payout, PMS_TYPE } from '../../schema/records';
+import { type Payout, PMS_TYPE } from '../../schema/holdings';
 import { addDays, lastDayOfMonth, toDayNumber } from '../calendar';
 import { duePayouts, latestValuation, maturingHoldings } from '../holdings';
 import { policiesDue } from '../insurance';

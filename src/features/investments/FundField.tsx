@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { searchFunds, type FundMatch } from '../../data/fundPrices';
-import type { Holding } from '../../schema/records';
+import type { Holding } from '../../schema/holdings';
 import { Field } from '../../ui/Field';
 import { formatDay } from '../../ui/format';
 import ui from '../../ui/ui.module.css';

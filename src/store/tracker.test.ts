@@ -1,6 +1,6 @@
 import { createMemoryRepository } from '../data/memoryRepository';
 import { selectView, useTracker } from './tracker';
-import { defaultSettings } from '../schema/records';
+import { defaultSettings } from '../schema/settings';
 import type { TrackerRepository } from '../data/repository';
 
 afterEach(() => useTracker.setState({ error: null, repository: null, profile: null }));

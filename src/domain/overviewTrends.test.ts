@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import { EMI_CATEGORY, type Contribution, type Expense, type Income } from '../schema/records';
+import { EMI_CATEGORY, type Expense, type Income } from '../schema/records';
+import type { Contribution } from '../schema/holdings';
 import { isRepayment, repaymentsByMonth } from './analytics/repayments';
 import { monthlyOverview, overviewTrends } from './analytics';
 

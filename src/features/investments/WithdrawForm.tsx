@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { addDays } from '../../domain/calendar';
 import { checksFrom, holdingValue, shiftChecks, withdrawalLedger } from '../../domain/holdings';
-import type { Holding, Valuation, Withdrawal } from '../../schema/records';
+import type { Holding, Valuation, Withdrawal } from '../../schema/holdings';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatPercent, localDate } from '../../ui/format';

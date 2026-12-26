@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link } from 'react-router';
 import { MIN_PASSPHRASE_LENGTH } from '../../data/crypto';
 import { plainError } from '../../data/errors';
-import type { DeviceAsk, VaultAccess, VaultGate } from '../../data/vault';
+import type { DeviceAsk, VaultAccess, VaultGate } from '../../data/vaultTypes';
 import { Field } from '../../ui/Field';
 import { TryEncryption } from '../privacy/TryEncryption';
 import ui from '../../ui/ui.module.css';

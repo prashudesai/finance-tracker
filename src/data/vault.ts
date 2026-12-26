@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  type Firestore,
   getDoc,
   getDocFromServer,
   getDocs,
@@ -9,78 +10,54 @@ import {
   limit,
   onSnapshot,
   query,
+  type QueryDocumentSnapshot,
   serverTimestamp,
   setDoc,
+  type Timestamp,
   updateDoc,
   where,
   writeBatch,
-  type Firestore,
-  type QueryDocumentSnapshot,
-  type Timestamp,
 } from 'firebase/firestore';
+import { PRIVACY_VERSION } from '../domain/privacy';
 import {
   createCodec,
   createDevicePair,
   createHouseholdSecret,
   createKeyring,
+  type HouseholdSecret,
   importPrivateKey,
+  type Keyring,
+  type LockedHouseholdSecret,
   lockForDevice,
   lockForMember,
+  lockWithPasskey,
   openForDevice,
   openForMember,
+  type RecordCodec,
   safetyCode,
+  type SealedRecord,
+  unlockWithPasskey,
   unlockWithPassphrase,
   unlockWithRecoveryCode,
   withNewDataKey,
   withNewPassphrase,
   withNewRecoveryCode,
-  type HouseholdSecret,
-  type Keyring,
-  type LockedHouseholdSecret,
-  type RecordCodec,
-  type SealedRecord,
-  lockWithPasskey,
-  unlockWithPasskey,
 } from './crypto';
-import { PRIVACY_VERSION } from '../domain/privacy';
+import { BATCH_SIZE, deleteHousehold, deleteKeyring } from './deleteData';
+import { devicePasskey, forgetOnDevice, recallFromDevice, rememberOnDevice } from './deviceKey';
 import { deviceName } from './deviceName';
 import { createPasskey, passkeysAvailable, usePasskey } from './passkey';
 import { COLLECTION_NAMES } from './repository';
+import type {
+  OwnerTools,
+  VaultAccess,
+  VaultGate,
+  VaultMembership,
+  VaultTools,
+  VaultUser,
+} from './vaultTypes';
 
-const BATCH_SIZE = 400;
-const DEVICE_DATABASE = 'finance-vault';
-const DEVICE_STORE = 'keys';
 const DEVICE_REQUEST_LIFE_MS = 10 * 60 * 1000;
-
-export interface VaultUser {
-  uid: string;
-  email: string;
-}
-
-export interface VaultMembership {
-  householdId: string;
-  role: 'owner' | 'editor' | 'viewer';
-}
-
-/** Someone waiting for the owner to share the household's keys. */
-export interface AccessRequest {
-  uid: string;
-  email: string;
-  code: string;
-}
-
-/** A new device asking one of this person's saved devices for their key. */
-export interface DeviceRequest {
-  id: string;
-  device: string;
-  code: string;
-}
-
-/** Where a new device's request has got to. */
-export type DeviceAsk =
-  | { status: 'waiting'; code: string }
-  | { status: 'denied' }
-  | { status: 'approved'; access: VaultAccess };
 
 interface StoredDeviceRequest {
   publicKey: JsonWebKey;
@@ -96,140 +73,8 @@ interface MemberKey {
   locked: LockedHouseholdSecret;
 }
 
-export interface VaultTools {
-  changePassphrase(current: string, next: string): Promise<void>;
-  newRecoveryCode(passphrase: string): Promise<string>;
-  /** Forgets this device's key, so the next visit asks for the passphrase. */
-  forgetDevice(): Promise<void>;
-  /** Calls `onChange` now and whenever a new device asks. Returns how to stop. */
-  watchDevices(onChange: (requests: DeviceRequest[]) => void): () => void;
-  /** Without a passphrase, this uses Face ID or a fingerprint. */
-  approveDevice(request: DeviceRequest, passphrase?: string): Promise<void>;
-  denyDevice(request: DeviceRequest): Promise<void>;
-  passkey: {
-    available(): Promise<boolean>;
-    /** True when opening the app on this device needs Face ID or a fingerprint. */
-    enabled(): boolean;
-    enable(passphrase: string): Promise<void>;
-    disable(): Promise<void>;
-  };
-}
-
-export interface OwnerTools {
-  requests(): Promise<AccessRequest[]>;
-  /** Calls `onChange` now and whenever someone asks for access. Returns how to stop. */
-  watchRequests(onChange: (requests: AccessRequest[]) => void): () => void;
-  approve(request: AccessRequest): Promise<void>;
-  deny(request: AccessRequest): Promise<void>;
-  /** Drops a member from the keys, then locks every record with a new key. */
-  removeMember(email: string): Promise<void>;
-}
-
-export type VaultAccess =
-  | { status: 'open'; codec: RecordCodec; tools: VaultTools; owner?: OwnerTools }
-  | {
-      status: 'waiting';
-      code: string;
-      retry(): Promise<VaultAccess>;
-      /** Calls `onOpen` once the owner approves. Returns how to stop. */
-      watch(onOpen: (access: VaultAccess) => void): () => void;
-    };
-
-/** What the unlock screen can do. */
-export interface VaultGate {
-  hasKeyring: boolean;
-  canUsePasskey: boolean;
-  /** This device has Face ID on, so the check starts without a tap where browsers allow it. */
-  autoPasskey: boolean;
-  /** This device has never unlocked, so a saved device can approve it. */
-  newDevice: boolean;
-  /** Asks saved devices for approval. Returns how to stop and withdraw the request. */
-  askSavedDevice(onChange: (ask: DeviceAsk) => void): () => void;
-  unlockWithPasskey(): Promise<VaultAccess>;
-  create(passphrase: string): Promise<{
-    recoveryCode: string;
-    /** Whether setup can offer Face ID or a fingerprint on this device. */
-    passkeyAvailable: boolean;
-    enablePasskey(): Promise<void>;
-    enter(): Promise<VaultAccess>;
-  }>;
-  unlock(passphrase: string): Promise<VaultAccess>;
-  recover(code: string, passphrase: string): Promise<VaultAccess>;
-  /** For someone who lost both. Deletes what can no longer be read. */
-  startOver(): Promise<void>;
-}
-
 const requestExpired = ({ at }: StoredDeviceRequest) =>
   at !== null && at.toMillis() < Date.now() - DEVICE_REQUEST_LIFE_MS;
-
-const passkeyFlag = (uid: string) => `finance-vault-passkey:${uid}`;
-
-/**
- * The passkey this device uses. A device with one keeps no key, so each visit needs Face ID or
- * a fingerprint. Pass an id to set it, or null to clear it.
- */
-function devicePasskey(uid: string, value?: string | null) {
-  try {
-    if (value) localStorage.setItem(passkeyFlag(uid), value);
-    if (value === null) localStorage.removeItem(passkeyFlag(uid));
-    return localStorage.getItem(passkeyFlag(uid));
-  } catch {
-    return null;
-  }
-}
-
-function openDeviceStore() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DEVICE_DATABASE, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(DEVICE_STORE);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Device storage failed.'));
-  });
-}
-
-async function deviceStore<Value>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<Value>,
-) {
-  const database = await openDeviceStore();
-  try {
-    return await new Promise<Value>((resolve, reject) => {
-      const request = run(database.transaction(DEVICE_STORE, mode).objectStore(DEVICE_STORE));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error('Device storage failed.'));
-    });
-  } finally {
-    database.close();
-  }
-}
-
-/** Device memory is a convenience. Without it, the passphrase is asked for each visit. */
-async function rememberOnDevice(uid: string, key: CryptoKey) {
-  try {
-    await deviceStore<IDBValidKey>('readwrite', (store) => store.put(key, uid));
-  } catch {
-    // The passphrase still works next time.
-  }
-}
-
-async function recallFromDevice(uid: string) {
-  try {
-    return (
-      (await deviceStore<CryptoKey | undefined>('readonly', (store) => store.get(uid))) ?? null
-    );
-  } catch {
-    return null;
-  }
-}
-
-export async function forgetOnDevice(uid: string) {
-  devicePasskey(uid, null);
-  try {
-    await deviceStore<undefined>('readwrite', (store) => store.delete(uid));
-  } catch {
-    // Nothing was kept here.
-  }
-}
 
 /** Calls `onRemoved` once the server confirms this person's membership has gone. */
 export function watchMembership(db: Firestore, email: string, onRemoved: () => void) {
@@ -649,32 +494,4 @@ export async function startVault(
       },
     },
   };
-}
-
-/**
- * Removes every stored document, asked of the server so nothing is missed. That includes
- * records this device hasn't loaded and any saved before encryption.
- */
-export async function deleteHousehold(db: Firestore, householdId: string) {
-  for (const name of [...COLLECTION_NAMES, 'requests', 'keys']) {
-    const rows = await getDocsFromServer(collection(db, 'households', householdId, name));
-    for (let start = 0; start < rows.docs.length; start += BATCH_SIZE) {
-      const batch = writeBatch(db);
-      for (const row of rows.docs.slice(start, start + BATCH_SIZE)) batch.delete(row.ref);
-      await batch.commit();
-    }
-  }
-}
-
-/** Removes a person's own keys from a household they belong to. */
-export async function deleteMemberKeys(db: Firestore, uid: string, householdId: string) {
-  await deleteDoc(doc(db, 'households', householdId, 'keys', uid));
-  await deleteDoc(doc(db, 'households', householdId, 'requests', uid));
-}
-
-export async function deleteKeyring(db: Firestore, uid: string) {
-  const requests = await getDocsFromServer(collection(db, 'keyrings', uid, 'deviceRequests'));
-  await Promise.all(requests.docs.map((row) => deleteDoc(row.ref)));
-  await deleteDoc(doc(db, 'keyrings', uid));
-  await forgetOnDevice(uid);
 }

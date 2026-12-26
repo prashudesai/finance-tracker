@@ -1,5 +1,5 @@
 import type { TrackerData } from '../data/repository';
-import type { Holding, Valuation } from '../schema/records';
+import type { Holding, Valuation } from '../schema/holdings';
 import { holdingContributions, holdingWithdrawals } from './holdings';
 import { roundMoney } from './calendar';
 

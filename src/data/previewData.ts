@@ -1,14 +1,7 @@
 import { addDays, addMonths, financialYearStart, previousMonth } from '../domain/calendar';
-import {
-  EMI_CATEGORY,
-  defaultSettings,
-  type Contribution,
-  type Expense,
-  type Holding,
-  type Income,
-  type Loan,
-  type Valuation,
-} from '../schema/records';
+import { EMI_CATEGORY, type Expense, type Income, type Loan } from '../schema/records';
+import { defaultSettings } from '../schema/settings';
+import type { Contribution, Holding, Valuation } from '../schema/holdings';
 import { localDate } from '../ui/format';
 import type { TrackerData } from './repository';
 

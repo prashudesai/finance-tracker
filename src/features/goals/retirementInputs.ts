@@ -6,7 +6,7 @@ import { monthlyAverages, monthsUntil } from '../../domain/goals';
 import { holdingValue } from '../../domain/holdings';
 import type { RetirementInputs, RetirementPart } from '../../domain/retirement';
 import type { TrackerData } from '../../data/repository';
-import type { TrackerSettings } from '../../schema/records';
+import type { TrackerSettings } from '../../schema/settings';
 
 export type Assumptions = NonNullable<TrackerSettings['retirement']>;
 
@@ -192,4 +192,34 @@ export function savedRetirementInputs(
     firstStretch: (16 - Number(today.slice(5, 7))) % 12 || 12,
     ...(each ? { parts } : {}),
   };
+}
+
+/** The first investment with a rate left blank or out of range, said in plain words. */
+export function eachProblem(
+  groups: { key: string; label: string }[],
+  draftFor: (key: string) => AfterDraft,
+): string | null {
+  const inRange = (value: string) =>
+    value.trim() !== '' && Number(value) >= 0 && Number(value) <= 30;
+  for (const group of groups) {
+    const draft = draftFor(group.key);
+    if (draft.behaviour !== 'income' && !inRange(draft.growth))
+      return `Enter how much ${group.label} grows a year, from 0% to 30%.`;
+    if (draft.behaviour !== 'growth' && draft.payoutIn === 'percent' && !inRange(draft.payout))
+      return `Enter how much ${group.label} pays a year, from 0% to 30%.`;
+    if (
+      draft.behaviour !== 'growth' &&
+      draft.payoutIn === 'amount' &&
+      !(Number(draft.payoutAmount) > 0 && Number(draft.payoutAmount) <= 1_00_00_000)
+    )
+      return `Enter how much ${group.label} pays each ${draft.payoutEvery}, in rupees.`;
+    if (draft.behaviour !== 'income' && draft.moving) {
+      const share = Number(draft.moveShare);
+      if (draft.moveShare.trim() === '' || !(share > 0 && share <= 100))
+        return `Enter a share of ${group.label} to move, from 1% to 100%.`;
+      if (!inRange(draft.movePayout))
+        return `Enter how much the money moved from ${group.label} pays a year, from 0% to 30%.`;
+    }
+  }
+  return null;
 }

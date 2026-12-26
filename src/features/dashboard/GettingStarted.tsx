@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Holding } from '../../schema/records';
+import type { Holding } from '../../schema/holdings';
 import type { SetupBasic } from '../../domain/setup';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { AppearanceChoice } from '../../ui/AppearanceChoice';

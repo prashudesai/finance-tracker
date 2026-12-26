@@ -18,7 +18,9 @@ import {
 } from 'firebase/firestore';
 import { firestoreRepository } from '../src/data/firestoreRepository';
 import type { RecordCodec } from '../src/data/crypto';
-import { deleteKeyring, deleteMemberKeys, startVault, type VaultGate } from '../src/data/vault';
+import { deleteKeyring, deleteMemberKeys } from '../src/data/deleteData';
+import { startVault } from '../src/data/vault';
+import type { VaultGate } from '../src/data/vaultTypes';
 
 const PASS = 'correct horse battery';
 const income = (id: string) => ({

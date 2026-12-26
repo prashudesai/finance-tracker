@@ -1,4 +1,4 @@
-import type { Contribution, Holding, Withdrawal } from '../schema/records';
+import type { Contribution, Holding, Withdrawal } from '../schema/holdings';
 import { priceUpdate, unitsOn, type FundPrice } from './fundPrices';
 import { holdingValue } from './holdings';
 

@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import type { Holding, Loan } from '../schema/records';
+import type { Holding } from '../schema/holdings';
+import type { Loan } from '../schema/records';
 import { closeMonth, monthCloser } from './analytics/houseExpense';
 import { trackingStart } from './analytics/flows';
 import { previousMonth, roundMoney } from './calendar';

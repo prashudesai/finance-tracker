@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import type { Expense, Loan, RecurringRule } from '../schema/records';
-import { isLoanFailure, rebuildLoan } from './loan';
+import { isLoanFailure } from './loan/types';
+import { rebuildLoan } from './loan';
 import {
   amountAt,
   applyOccurrences,

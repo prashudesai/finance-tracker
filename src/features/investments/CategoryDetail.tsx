@@ -29,7 +29,7 @@ import ui from '../../ui/ui.module.css';
 import styles from './CategoryDetail.module.css';
 import { PayoutActions } from './PayoutActions';
 import { counted, rateMetric, singular, usePayouts } from './payouts';
-import { IRREGULAR, type Holding } from '../../schema/records';
+import { IRREGULAR, type Holding } from '../../schema/holdings';
 import { ValueChart } from './ValueChart';
 
 const EVERY_WORDS = {

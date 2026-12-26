@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import type { Expense, Holding, Income } from '../schema/records';
+import type { Expense, Income } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import { yearSummary } from './yearSummary';
 
 const income = (month: string, amount: number): Income => ({

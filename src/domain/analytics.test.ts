@@ -1,7 +1,8 @@
 import { previewData } from '../data/previewData';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
 import { holdingPosition } from './holdings';
-import { defaultSettings, type Holding } from '../schema/records';
+import { defaultSettings } from '../schema/settings';
+import type { Holding } from '../schema/holdings';
 import { withdrawnToBank, investedFromIncome, borrowedToBank } from './analytics/flows';
 import {
   lastChecked,

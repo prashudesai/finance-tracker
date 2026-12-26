@@ -1,47 +1,20 @@
-import { FileText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { recordId, type RecordWrite } from '../../data/repository';
-import { isAnyHouseExpense } from '../../domain/analytics/houseExpense';
 import { roundMoney } from '../../domain/calendar';
 import { ANNUAL_BY_DEFAULT, optionLists } from '../../domain/options';
-import { monthOpenings, type ParsedStatement, type StatementLine } from '../../domain/statement';
-import { alreadyRecorded, matchRefunds, refundsRecorded } from '../../domain/statement/match';
-import { learnPayees, payeeOf, type SkipReason, suggest } from '../../domain/statement/suggest';
-import { type Expense, expenseSchema, type Income, incomeSchema } from '../../schema/records';
+import { monthOpenings, type ParsedStatement } from '../../domain/statement';
+import { expenseSchema, incomeSchema } from '../../schema/records';
 import { useSettings, useTracker } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
 import { useDefaultMember } from '../../ui/MemberField';
 import ui from '../../ui/ui.module.css';
 import styles from './ImportStatement.module.css';
+import { StatementChecks } from './StatementChecks';
+import { StatementRow } from './StatementRow';
+import { type Row, startingRows } from './statementRows';
 
 /** The list shows this many at a time, so a year's statement stays quick. */
 const PAGE = 100;
-
-const SKIP_TEXT: Record<SkipReason, string> = {
-  cardBill:
-    'Credit card bill: import the card’s statement for the purchases instead, so nothing counts twice',
-  cardPayment: 'Payment to the card: the purchases are the spending, so the bill isn’t added',
-  refund: "Refund: it lowers spending, so it isn't income",
-  ownTransfer: 'Between your own accounts or deposits',
-  investment: 'Investment: add it on Wealth as a contribution',
-  loan: 'Loan EMI: mark it paid from Debts so the loan stays right',
-  cash: 'Cash withdrawal: record what the cash is spent on, or let the month’s review count it',
-};
-
-interface Row {
-  line: StatementLine;
-  include: boolean;
-  kind: 'income' | 'expense';
-  category: string;
-  payee: string;
-  skip?: SkipReason;
-  /** The record this line seems to be already. */
-  recorded?: Income | Expense;
-  /** A refund's purchase: another line here, `line:12`, or a saved expense's id. */
-  refundOf?: string;
-  /** Chosen by hand, so later choices for the same payee leave it alone. */
-  edited: boolean;
-}
 
 type Filter = 'add' | 'recorded' | 'skipped' | 'all';
 
@@ -88,69 +61,7 @@ export function Review({
     [data.expenses],
   );
 
-  const [rows, setRows] = useState<Row[]>(() => {
-    const learned = learnPayees({ income: data.income, expenses: data.expenses });
-    const expenses = data.expenses.filter((row) => !isAnyHouseExpense(row));
-    const suggestions = parsed.lines.map((line) =>
-      suggest(line, {
-        incomeSources: options.incomeSources,
-        expenseCategories: options.expenseCategories,
-        learned,
-        card,
-      }),
-    );
-    const refunds = parsed.lines.filter((_, index) => suggestions[index]?.skip === 'refund');
-    const taken = refundsRecorded(refunds, expenses);
-    const recorded = new Map([
-      ...alreadyRecorded(
-        parsed.lines.filter((line) => !taken.has(line.line)),
-        { income: data.income, expenses },
-      ),
-      ...taken,
-    ]);
-    const byId = new Map<string, Income | Expense>(
-      [...data.income, ...expenses].map((row) => [row.id, row]),
-    );
-    // What a refund can come off: this statement's new purchases, and saved spending. Loan
-    // payments and scheduled entries keep the amounts their schedules expect.
-    const matches = matchRefunds(
-      refunds.filter((line) => !recorded.has(line.line)),
-      [
-        ...parsed.lines
-          .filter(
-            (line, index) =>
-              line.direction === 'out' &&
-              !recorded.has(line.line) &&
-              suggestions[index]?.action === 'expense',
-          )
-          .map((line) => ({ ...line, key: `line:${line.line}` })),
-        ...expenses
-          .filter((row) => row.notes && !row.loanId && !row.recurringRuleId)
-          .map((row) => ({
-            key: row.id,
-            date: row.date,
-            amount: row.amount,
-            description: row.notes ?? '',
-          })),
-      ],
-    );
-    return parsed.lines.map((line, index) => {
-      const suggestion = suggestions[index] as ReturnType<typeof suggest>;
-      const match = recorded.get(line.line);
-      const refundOf = matches.get(line.line);
-      return {
-        line,
-        kind: line.direction === 'in' ? 'income' : 'expense',
-        category: suggestion.category,
-        include: refundOf !== undefined || (suggestion.action !== 'skip' && !match),
-        payee: payeeOf(line.description),
-        ...(suggestion.skip ? { skip: suggestion.skip } : {}),
-        ...(match ? { recorded: byId.get(match) } : {}),
-        ...(refundOf ? { refundOf } : {}),
-        edited: false,
-      } satisfies Row;
-    });
-  });
+  const [rows, setRows] = useState<Row[]>(() => startingRows(parsed, data, options, card));
 
   // Month balances the statement proves. Offered, never ticked: a family may have other accounts.
   const openings = useMemo(
@@ -327,66 +238,15 @@ export function Review({
     });
   };
 
-  const balance = parsed.balance;
   return (
     <div className={styles.review}>
-      <section aria-label="Statement" className={styles.summary}>
-        <div className={styles.summaryHead}>
-          <FileText aria-hidden="true" size={18} />
-          <div>
-            <strong>{name}</strong>
-            <span className={ui.caption}>
-              {parsed.from && parsed.to
-                ? `${formatDay(parsed.from)} ${parsed.from.slice(0, 4)} to ${formatDay(parsed.to)} ${parsed.to.slice(0, 4)}`
-                : ''}{' '}
-              · {parsed.lines.length} transactions
-            </span>
-          </div>
-          <button className={ui.textButton} onClick={onBack} type="button">
-            Change file
-          </button>
-        </div>
-        <ul className={styles.checklist}>
-          <li
-            data-tone={
-              balance === null ? 'neutral' : balance.mismatches.length === 0 ? 'good' : 'watch'
-            }
-          >
-            {balance === null
-              ? card
-                ? `Purchases total ${formatMoney(parsed.lines.filter((line) => line.direction === 'out').reduce((sum, line) => sum + line.amount, 0))}: compare it with the statement’s total spends.`
-                : 'This statement has no running balance to check amounts against.'
-              : balance.mismatches.length === 0
-                ? `Every amount agrees with the statement’s running balance.`
-                : `${balance.mismatches.length} line${balance.mismatches.length === 1 ? '' : 's'} (${balance.mismatches.slice(0, 5).join(', ')}${balance.mismatches.length > 5 ? '…' : ''}) don’t follow from the balance before. A row may be missing or misread: compare with the statement before adding.`}
-          </li>
-          <li data-tone={parsed.problems.length === 0 ? 'good' : 'watch'}>
-            {parsed.problems.length === 0 ? (
-              'Every row was read.'
-            ) : (
-              <details>
-                <summary>
-                  {parsed.problems.length} row{parsed.problems.length === 1 ? '' : 's'} couldn’t be
-                  read
-                </summary>
-                <ul className={styles.problems}>
-                  {parsed.problems.slice(0, 50).map((problem) => (
-                    <li key={problem.line}>
-                      <strong>Line {problem.line}:</strong> {problem.reason}
-                      <span>{problem.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </li>
-          {counts.recorded > 0 ? (
-            <li data-tone="neutral">
-              {counts.recorded} already recorded, left out so they don’t count twice.
-            </li>
-          ) : null}
-        </ul>
-      </section>
+      <StatementChecks
+        card={card}
+        name={name}
+        onBack={onBack}
+        parsed={parsed}
+        recorded={counts.recorded}
+      />
 
       {settings.familyMembers.length > 1 ? (
         <div className={styles.owner}>
@@ -486,76 +346,19 @@ export function Review({
         <p className={ui.empty}>Nothing here.</p>
       ) : (
         <ul className={styles.rows}>
-          {visible.slice(0, shown).map(({ row, index }) => {
-            const list = row.kind === 'income' ? options.incomeSources : options.expenseCategories;
-            const choices = list.includes(row.category) ? list : [...list, row.category];
-            return (
-              <li className={styles.row} data-included={row.include} key={row.line.line}>
-                <input
-                  aria-label={`${row.refundOf ? 'Take off refund' : 'Add'} ${row.line.description}, ${formatMoney(row.line.amount)}`}
-                  checked={row.include}
-                  // A payment or refund on a card is never income, so it can't be added.
-                  disabled={card && row.kind === 'income' && !row.refundOf}
-                  className={styles.tick}
-                  onChange={(event) => update(index, { include: event.target.checked })}
-                  type="checkbox"
-                />
-                <div className={styles.rowMain}>
-                  <span className={styles.desc} title={row.line.description}>
-                    {row.line.description}
-                  </span>
-                  <span className={styles.meta}>
-                    {formatDay(row.line.date)} · line {row.line.line}
-                    {row.payee ? ` · ${row.payee}` : ''}
-                  </span>
-                  {row.recorded ? (
-                    <span className={styles.reason}>
-                      Already recorded:{' '}
-                      {'source' in row.recorded ? row.recorded.source : row.recorded.category} on{' '}
-                      {formatDay(row.recorded.date)}
-                    </span>
-                  ) : row.refundOf ? (
-                    <span className={styles.reason}>
-                      {row.include &&
-                      row.refundOf.startsWith('line:') &&
-                      !refundsFor.has(row.refundOf)
-                        ? 'Its purchase isn’t being added, so this does nothing: '
-                        : 'Refund, comes off '}
-                      {refundText(row.refundOf)}
-                    </span>
-                  ) : row.include && refundsFor.has(`line:${row.line.line}`) ? (
-                    <span className={styles.reason}>
-                      {netOf(row) > 0.5
-                        ? `${formatMoney(netOf(row))} after its refund`
-                        : 'Fully refunded, so it isn’t added'}
-                    </span>
-                  ) : row.skip && !row.include ? (
-                    <span className={styles.reason}>{SKIP_TEXT[row.skip]}</span>
-                  ) : null}
-                  {row.refundOf || (card && row.kind === 'income') ? null : (
-                    <select
-                      aria-label={row.kind === 'income' ? 'Income source' : 'Expense category'}
-                      className={`${ui.fieldSelect} ${styles.category}`}
-                      onChange={(event) => choose(index, event.target.value)}
-                      value={row.category}
-                    >
-                      {choices.map((choice) => (
-                        <option key={choice} value={choice}>
-                          {choice}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-                <strong
-                  className={row.kind === 'income' ? `${styles.amount} ${ui.gain}` : styles.amount}
-                >
-                  {row.kind === 'income' ? '+' : '−'}
-                  {formatMoney(row.line.amount)}
-                </strong>
-              </li>
-            );
-          })}
+          {visible.slice(0, shown).map(({ row, index }) => (
+            <StatementRow
+              card={card}
+              key={row.line.line}
+              net={netOf(row)}
+              onChoose={(category) => choose(index, category)}
+              onInclude={(include) => update(index, { include })}
+              options={row.kind === 'income' ? options.incomeSources : options.expenseCategories}
+              refundText={refundText}
+              refundsFor={refundsFor}
+              row={row}
+            />
+          ))}
         </ul>
       )}
       {visible.length > shown ? (

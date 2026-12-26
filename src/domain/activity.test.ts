@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Holding } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import { holdingActivity, holdingDisplayName, isAccountNumber } from './activity';
 
 const pf = (id: string, name: string, member: string): Holding => ({

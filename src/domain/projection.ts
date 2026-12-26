@@ -1,11 +1,7 @@
-import type {
-  Holding,
-  GratuityAccount,
-  ProjectionAdjustment,
-  Scenario,
-  TrackerSettings,
-} from '../schema/records';
-import { PMS_TYPE } from '../schema/records';
+import type { Holding, GratuityAccount } from '../schema/holdings';
+import type { ProjectionAdjustment } from '../schema/records';
+import type { Scenario, TrackerSettings } from '../schema/settings';
+import { PMS_TYPE } from '../schema/holdings';
 import { lastDayOfMonth, nextMonth } from './calendar';
 import { totalGratuity } from './gratuity';
 import {

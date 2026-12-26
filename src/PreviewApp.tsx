@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router';
 import { createMemoryRepository } from './data/memoryRepository';
 import { previewAccount, previewGate, previewWaiting } from './data/previewAccount';
 import { previewData } from './data/previewData';
-import type { VaultGate } from './data/vault';
+import type { VaultGate } from './data/vaultTypes';
 import { SignIn } from './features/auth/SignIn';
 import { VaultScreen, WaitingForApproval } from './features/vault/VaultScreen';
 import { Shell } from './Shell';

@@ -1,5 +1,5 @@
 import type { TrackerData } from '../../data/repository';
-import type { Holding } from '../../schema/records';
+import type { Holding } from '../../schema/holdings';
 import { financialYearRange, financialYearStart, roundMoney } from '../calendar';
 import { isPms } from './positions';
 import { inMonth, inRange, sumAmount } from './shared';

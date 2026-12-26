@@ -7,7 +7,8 @@ import {
   type RecurringRule,
 } from '../schema/records';
 import { dayInMonth, isValidMonth, nextMonth, roundMoney, toDayNumber } from './calendar';
-import { isLoanFailure, quotePayment, rebuildLoan } from './loan';
+import { isLoanFailure } from './loan/types';
+import { quotePayment, rebuildLoan } from './loan';
 
 const MAX_MONTHS_PER_RULE = 3600;
 const MIN_DAYS_BEFORE_FIRST_EMI = 30;

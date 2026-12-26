@@ -7,10 +7,10 @@ import {
   type InterestCredit,
   type Payout,
   type PayoutEvery,
-  type TrackerSettings,
   type Valuation,
   type Withdrawal,
-} from '../schema/records';
+} from '../schema/holdings';
+import type { TrackerSettings } from '../schema/settings';
 import {
   addDays,
   addMonths,

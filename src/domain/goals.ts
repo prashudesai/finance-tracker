@@ -1,5 +1,6 @@
 import type { TrackerData } from '../data/repository';
-import type { Goal, GoalKind, Holding } from '../schema/records';
+import type { Goal, GoalKind } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import { addMonths, previousMonth, roundMoney } from './calendar';
 import { averageContributions, trackingStart } from './analytics/flows';
 import { netWorth } from './analytics/netWorth';

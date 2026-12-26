@@ -1,5 +1,5 @@
 import type { TrackerData } from '../data/repository';
-import type { TrackerSettings } from '../schema/records';
+import type { TrackerSettings } from '../schema/settings';
 import {
   activeContributions,
   averageContributions,

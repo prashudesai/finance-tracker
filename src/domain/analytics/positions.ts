@@ -1,10 +1,6 @@
 import type { TrackerData } from '../../data/repository';
-import {
-  defaultSettings,
-  type Holding,
-  PMS_TYPE,
-  type TrackerSettings,
-} from '../../schema/records';
+import { defaultSettings, type TrackerSettings } from '../../schema/settings';
+import { type Holding, PMS_TYPE } from '../../schema/holdings';
 import { holdingDisplayName } from '../activity';
 import { growthType, type HoldingPosition, holdingPosition } from '../holdings';
 import { remembered } from '../memo';

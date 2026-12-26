@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isValidDate } from '../../domain/calendar';
-import { IRREGULAR, PAYOUT_EVERY } from '../../schema/records';
+import { IRREGULAR, PAYOUT_EVERY } from '../../schema/holdings';
 
 const amount = z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or more.');
 

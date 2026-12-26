@@ -1,6 +1,8 @@
 import type { TrackerData } from '../data/repository';
 import { addMonths } from './calendar';
-import { estimateSchedule, isLoanFailure, rebuildLoan, type LoanLedger } from './loan';
+import { estimateSchedule } from './loan/schedule';
+import { isLoanFailure, type LoanLedger } from './loan/types';
+import { rebuildLoan } from './loan';
 import { remembered } from './memo';
 import { loanPayments } from './recurring';
 

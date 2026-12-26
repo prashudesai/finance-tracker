@@ -1,4 +1,4 @@
-import type { Contribution, Holding } from '../schema/records';
+import type { Contribution, Holding } from '../schema/holdings';
 import {
   addMonths,
   financialYearRange,

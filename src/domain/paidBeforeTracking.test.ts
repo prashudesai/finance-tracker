@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMI_CATEGORY, type Expense, type Loan } from '../schema/records';
-import { isLoanFailure, rebuildLoan } from './loan';
+import { isLoanFailure } from './loan/types';
+import { rebuildLoan } from './loan';
 import { firstEmiDue, paidBeforeTracking } from './paidBeforeTracking';
 import { remainingEmis } from './summary';
 

@@ -1,7 +1,8 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ProjectionAsset } from '../../domain/projection';
-import type { ProjectionAdjustment, Scenario } from '../../schema/records';
+import type { ProjectionAdjustment } from '../../schema/records';
+import type { Scenario } from '../../schema/settings';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney } from '../../ui/format';

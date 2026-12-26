@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, type Control, type FieldPath } from 'react-hook-form';
 import { z } from 'zod';
 import { isValidDate } from '../../domain/calendar';
-import { isLoanFailure, quotePayment, rebuildLoan } from '../../domain/loan';
+import { isLoanFailure } from '../../domain/loan/types';
+import { quotePayment, rebuildLoan } from '../../domain/loan';
 import {
   ANNUAL_BY_DEFAULT,
   EXPENSE_SUBCATEGORIES,

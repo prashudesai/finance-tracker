@@ -1,4 +1,4 @@
-import type { Expense, Loan, LoanChange } from '../schema/records';
+import type { Loan, LoanChange } from '../schema/records';
 import {
   fromDayNumber,
   isValidDate,
@@ -6,75 +6,24 @@ import {
   roundMoney,
   toDayNumber,
 } from './calendar';
-
-export type LoanPayment = Pick<
-  Expense,
-  | 'id'
-  | 'date'
-  | 'amount'
-  | 'notes'
-  | 'repaymentType'
-  | 'partPaymentAction'
-  | 'interestOverride'
-  | 'interestPaid'
->;
-
-export interface PaymentSplit {
-  id: string;
-  principalPaid: number;
-  interestPaid: number;
-}
-
-export interface LoanHistoryEntry {
-  id: string;
-  balance: number;
-  rate: number;
-  emi: number;
-  beforeBalance: number;
-  beforeRate: number;
-  beforeEmi: number;
-  oldTerm?: number | null;
-  newTerm?: number | null;
-  repaymentChoice?: LoanChange['repaymentChoice'];
-}
-
-export interface InterestCapitalization {
-  date: string;
-  amount: number;
-}
-
-export interface LoanLedger {
-  remaining: number;
-  interestPaid: number;
-  accruedInterest: number;
-  rate: number;
-  emi: number;
-  payments: PaymentSplit[];
-  history: LoanHistoryEntry[];
-  totalPrincipal: number;
-  interestCapitalizations: InterestCapitalization[];
-  quoteAmount?: number;
-}
-
-export interface LoanFailure {
-  error: string;
-}
-
-export const isLoanFailure = (result: object): result is LoanFailure => 'error' in result;
-
-interface RepaymentSchedule {
-  /** Whole instalments left. Null when the EMI does not cover the interest. */
-  count: number | null;
-  months: number;
-  final: number;
-}
+import { emiFor, estimateSchedule, remainingTerm } from './loan/schedule';
+import {
+  type InterestCapitalization,
+  isLoanFailure,
+  type LoanFailure,
+  type LoanHistoryEntry,
+  type LoanLedger,
+  type LoanPayment,
+  type PaymentSplit,
+} from './loan/types';
+import { validateLoan } from './loan/validate';
 
 type TimelineEvent =
   | { kind: 'change'; date: string; id: string; priority: number; change: LoanChange }
   | { kind: 'payment'; date: string; id: string; priority: number; payment: LoanPayment };
 
 /** Same-day order: terms change first, then part payments, then EMIs. */
-function timeline(changes: LoanChange[], payments: LoanPayment[]) {
+export function timeline(changes: LoanChange[], payments: LoanPayment[]) {
   const events: TimelineEvent[] = [
     ...changes.map((change): TimelineEvent => ({
       kind: 'change',
@@ -94,114 +43,6 @@ function timeline(changes: LoanChange[], payments: LoanPayment[]) {
   return events.sort(
     (a, b) => a.date.localeCompare(b.date) || a.priority - b.priority || a.id.localeCompare(b.id),
   );
-}
-
-export function estimateSchedule(
-  balance: number,
-  emi: number,
-  annualRate: number,
-): RepaymentSchedule {
-  const rate = annualRate / 1200;
-  if (balance <= 0) return { count: 0, months: 0, final: 0 };
-  if (emi <= 0 || emi <= balance * rate) return { count: null, months: 0, final: 0 };
-  const months =
-    rate === 0 ? balance / emi : -Math.log1p((-balance * rate) / emi) / Math.log1p(rate);
-  const count = Math.max(1, Math.ceil(months - 1e-9));
-  const before =
-    rate === 0
-      ? balance - emi * (count - 1)
-      : balance * Math.pow(1 + rate, count - 1) -
-        (emi * Math.expm1((count - 1) * Math.log1p(rate))) / rate;
-  return { count, months, final: Math.min(emi, Math.max(0, before * (1 + rate))) };
-}
-
-/** A trivially small final instalment does not count as a month of tenure. */
-function remainingTerm(schedule: RepaymentSchedule, emi: number) {
-  const { count, final } = schedule;
-  return count !== null && count > 1 && final < emi * 0.01 ? count - 1 : count;
-}
-
-function emiFor(balance: number, annualRate: number, months: number, roundUp = false) {
-  const rate = annualRate / 1200;
-  const exact =
-    rate === 0 ? balance / months : (balance * rate) / -Math.expm1(-months * Math.log1p(rate));
-  return roundUp ? Math.ceil(exact - 1e-9) : Math.round(exact);
-}
-
-/** The EMI that clears a balance over a tenure, for the loan form. */
-export const suggestedEmi = (principal: number, annualRate: number, months: number) =>
-  emiFor(principal, annualRate, months);
-
-export function estimateExtraFirstEmiInterest(loan: Loan) {
-  if (loan.dailyInterestBasis || !loan.firstEmiDate) return 0;
-  const anniversary = monthlyAnniversary(loan.date);
-  if (loan.firstEmiDate <= anniversary) return 0;
-  const days = toDayNumber(loan.firstEmiDate) - toDayNumber(anniversary);
-  return roundMoney((loan.principal * loan.openingRate * days) / 36500);
-}
-
-export function validateLoan(loan: Loan) {
-  if (loan.firstEmiDate !== undefined) {
-    if (loan.firstEmiDate <= loan.date) {
-      throw new Error('First EMI date must be after the loan start date.');
-    }
-    if (loan.emiDueDay !== undefined) {
-      const [year = 0, month = 0] = loan.firstEmiDate.split('-').map(Number);
-      const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-      if (Number(loan.firstEmiDate.slice(-2)) !== Math.min(loan.emiDueDay, last)) {
-        throw new Error(
-          'First EMI date must match the monthly EMI day (clamped in shorter months).',
-        );
-      }
-    }
-  }
-  if ((loan.firstEmiExtraInterest ?? 0) > 0 && !loan.firstEmiDate) {
-    throw new Error('Enter the first EMI date when extra interest is added.');
-  }
-  const ids = new Set<string>();
-  const termDates = new Set<string>();
-  for (const change of loan.changes) {
-    if (ids.has(change.id)) throw new Error('Invalid or duplicate loan change.');
-    ids.add(change.id);
-    if (!isValidDate(change.date) || change.date < loan.date) {
-      throw new Error('A loan change date cannot precede the loan start date.');
-    }
-    const { type, amount, rate, emi, repaymentChoice } = change;
-    if (type === 'topup' && (amount === undefined || amount <= 0)) {
-      throw new Error('Top-up amount must be greater than zero.');
-    }
-    if (type === 'rate' && (rate === undefined || rate < 0)) {
-      throw new Error('Enter a valid new interest rate.');
-    }
-    if (
-      type === 'emi' &&
-      (rate !== undefined ||
-        amount !== undefined ||
-        repaymentChoice !== 'manual' ||
-        emi === undefined ||
-        emi <= 0)
-    ) {
-      throw new Error(
-        'A revised EMI must contain a positive regular EMI without changing rate or principal.',
-      );
-    }
-    if (type === 'rate' && amount !== undefined)
-      throw new Error('Rate changes cannot add principal.');
-    if ((repaymentChoice === 'tenure' || repaymentChoice === 'emi') && emi !== undefined) {
-      throw new Error('Automatic repayment choices cannot contain a manual EMI.');
-    }
-    if (repaymentChoice === 'manual' && (emi === undefined || emi <= 0)) {
-      throw new Error('Enter the bank-confirmed EMI.');
-    }
-    if (rate !== undefined || emi !== undefined || repaymentChoice !== undefined) {
-      if (termDates.has(change.date)) {
-        throw new Error(
-          'Only one rate/EMI change is allowed on the same date. Combine the revised terms in one entry.',
-        );
-      }
-      termDates.add(change.date);
-    }
-  }
 }
 
 export const totalPrincipal = (loan: Loan) =>
@@ -490,122 +331,6 @@ export function quotePayment(
   const result = rebuildLoan(dated, [...prior, quote], { asOf: date, quoteId: id });
   if (isLoanFailure(result)) return result;
   return { amount: result.quoteAmount ?? 0, rate: before.rate, emi: before.emi };
-}
-
-export interface StatementRow {
-  date: string;
-  type: string;
-  description: string;
-  debit: number;
-  credit: number;
-  balance: number;
-}
-
-export interface DailyStatement {
-  rows: StatementRow[];
-  remaining: number;
-  interestPaid: number;
-  accruedInterest: number;
-  asOfDate: string;
-}
-
-const withNotes = (description: string, notes?: string) =>
-  notes ? `${description} · ${notes}` : description;
-
-function describeChange(change: LoanChange) {
-  if (change.type === 'topup') {
-    return {
-      type: 'Loan top-up',
-      description: change.notes || 'Additional principal',
-      credit: change.amount ?? 0,
-    };
-  }
-  if (change.type === 'rate') {
-    return {
-      type: 'Rate change',
-      description: withNotes(`Annual interest rate changed to ${change.rate}%`, change.notes),
-      credit: 0,
-    };
-  }
-  return {
-    type: 'EMI revision',
-    description: withNotes('Regular EMI changed', change.notes),
-    credit: 0,
-  };
-}
-
-export function dailyStatement(
-  loan: Loan,
-  payments: LoanPayment[],
-  asOf: string,
-): DailyStatement | LoanFailure {
-  if (!isValidDate(asOf))
-    return { error: 'A valid as-of date is required for a daily-interest statement.' };
-  const dated = { ...loan, changes: loan.changes.filter((change) => change.date <= asOf) };
-  const prior = payments.filter((payment) => payment.date <= asOf);
-  const result = rebuildLoan(dated, prior, { asOf });
-  if (isLoanFailure(result)) return result;
-
-  type Entry = Omit<StatementRow, 'balance'> & { priority: number; id: string };
-  const entries: Entry[] = [
-    {
-      date: loan.date,
-      priority: -1,
-      id: 'opening',
-      type: 'Disbursement',
-      description: 'Original loan amount',
-      debit: 0,
-      credit: loan.principal,
-    },
-    ...timeline(dated.changes, prior).map((event): Entry => {
-      const { date, priority, id } = event;
-      if (event.kind === 'change')
-        return { date, priority, id, debit: 0, ...describeChange(event.change) };
-      const { payment } = event;
-      const isPart = payment.repaymentType === 'part-payment';
-      return {
-        date,
-        priority,
-        id,
-        type: isPart ? 'Part payment' : 'EMI payment',
-        description: withNotes(isPart ? 'Extra principal repayment' : 'Monthly EMI', payment.notes),
-        debit: payment.amount,
-        credit: 0,
-      };
-    }),
-    ...result.interestCapitalizations.map((item): Entry => ({
-      date: item.date,
-      priority: 3,
-      id: `interest-${item.date}`,
-      type: 'Interest capitalization',
-      description: 'Month-end interest added',
-      debit: 0,
-      credit: item.amount,
-    })),
-  ];
-  entries.sort(
-    (a, b) => a.date.localeCompare(b.date) || a.priority - b.priority || a.id.localeCompare(b.id),
-  );
-
-  let balance = 0;
-  const rows = entries.map(({ date, type, description, debit, credit }) => {
-    balance = roundMoney(balance + credit - debit);
-    return {
-      date,
-      type,
-      description,
-      debit: roundMoney(debit),
-      credit: roundMoney(credit),
-      balance,
-    };
-  });
-  return {
-    rows,
-    remaining: result.remaining,
-    interestPaid: result.interestPaid,
-    accruedInterest: result.accruedInterest,
-    asOfDate: asOf,
-  };
 }
 
 /** Outstanding principal immediately after each payment. */

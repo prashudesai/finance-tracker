@@ -1,5 +1,7 @@
-import type { Expense, Holding, TrackerSettings } from '../schema/records';
-import { PMS_TYPE } from '../schema/records';
+import type { Expense } from '../schema/records';
+import type { Holding } from '../schema/holdings';
+import type { TrackerSettings } from '../schema/settings';
+import { PMS_TYPE } from '../schema/holdings';
 import { addMonths } from './calendar';
 
 export const INCOME_SOURCES = ['Salary', 'Bonus', 'Investments', 'Rental Income', 'Other'];

@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { bankGap } from '../../domain/bankGap';
 import { emptyTrackerData, type TrackerData } from '../../data/repository';
-import type { Holding } from '../../schema/records';
+import type { Holding } from '../../schema/holdings';
 import { useTracker } from '../../store/tracker';
 import { BankGapPrompt } from './BankGapPrompt';
 

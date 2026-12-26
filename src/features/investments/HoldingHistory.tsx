@@ -11,7 +11,7 @@ import {
   withdrawalLedger,
 } from '../../domain/holdings';
 import type { RecordWrite } from '../../data/repository';
-import type { Holding } from '../../schema/records';
+import type { Holding } from '../../schema/holdings';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, localDate, signedMoney } from '../../ui/format';

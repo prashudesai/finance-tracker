@@ -3,22 +3,15 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { addMonths, isValidDate } from '../../domain/calendar';
 import {
-  averageMonthlyPayout,
   type GrowthType,
   growthType,
   hasBuiltInGrowth,
   suggestedPayout,
 } from '../../domain/holdings';
 import { NPS_SCHEMES, optionLists } from '../../domain/options';
-import {
-  type Holding,
-  IRREGULAR,
-  PAYOUT_EVERY,
-  PMS_TYPE,
-  TRACKER_SETTINGS_ID,
-} from '../../schema/records';
+import { type Holding, IRREGULAR, PMS_TYPE } from '../../schema/holdings';
+import { TRACKER_SETTINGS_ID } from '../../schema/settings';
 import { useSettings, useTracker } from '../../store/tracker';
-import { groupAmount } from '../../ui/amountText';
 import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
 import { localDate } from '../../ui/format';
@@ -30,7 +23,7 @@ import { iconFor } from '../wealth/HoldingList';
 import { type FundDraft, FundField } from './FundField';
 import styles from './HoldingForm.module.css';
 import { type FormInput, formSchema, type FormValues } from './holdingFormSchema';
-import { singular } from './payouts';
+import { PayoutFields } from './PayoutFields';
 
 const SAVE_LABELS: Record<Holding['kind'], string> = {
   investment: 'investment',
@@ -38,15 +31,6 @@ const SAVE_LABELS: Record<Holding['kind'], string> = {
   ppf: 'PPF account',
   nps: 'NPS account',
 };
-
-const PAYOUT_LABELS = {
-  none: 'No, it stays invested',
-  irregular: 'As they come',
-  month: 'Monthly',
-  quarter: 'Quarterly',
-  'half-year': 'Half-yearly',
-  year: 'Yearly',
-} as const;
 
 const nextMonthStart = (today: string) => `${addMonths(today, 1).slice(0, 7)}-01`;
 
@@ -101,11 +85,7 @@ export function HoldingForm({
   const [fundError, setFundError] = useState('');
   const today = localDate();
   const fixedType = kind === 'investment' ? '' : kind.toUpperCase();
-  const { control, register, handleSubmit, watch, setError, setValue, formState } = useForm<
-    FormInput,
-    unknown,
-    FormValues
-  >({
+  const form = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       type: initial?.type ?? (fixedType || chosenType || 'Mutual Funds'),
@@ -139,13 +119,13 @@ export function HoldingForm({
       payoutCycle: initial?.payout?.cycle,
     },
   });
+  const { control, register, handleSubmit, watch, setError, setValue, formState } = form;
   const { errors } = formState;
   const type = watch('type');
   const auto = watch('autoContribute');
   const payoutEvery = watch('payoutEvery');
   // Deposits and bonds pay interest; others a dividend or profit share.
   const paysInterest = kind === 'investment';
-  const varies = watch('payoutVaries');
   // Interest is paid on what was put in, the principal.
   const watchedValue = watch('openingInvested') || watch('openingValue');
   const watchedRate = watch('rate');
@@ -159,22 +139,6 @@ export function HoldingForm({
   // A custom type's growth can be changed here; built-in types keep theirs.
   const customType = kind === 'investment' && Boolean(type) && !hasBuiltInGrowth(type);
   const growth = (customType ? growthChoice : null) ?? growthType(type, settings);
-  // As they come: what the units are called, and what they pay a month on average.
-  const unitLabel = watch('payoutEvery') === IRREGULAR ? singular(watch('unitName') ?? '') : '';
-  const expectedMonthly =
-    payoutEvery === IRREGULAR
-      ? averageMonthlyPayout({
-          payout: {
-            every: IRREGULAR,
-            start: today,
-            ...(Number(watch('payoutAmount')) > 0 ? { amount: Number(watch('payoutAmount')) } : {}),
-            ...(Number(watch('payoutCycle')) > 0 ? { cycle: Number(watch('payoutCycle')) } : {}),
-          },
-          ...(Number(watch('unitCount')) > 0
-            ? { units: { count: Number(watch('unitCount')), name: 'units' } }
-            : {}),
-        })
-      : 0;
   // PMS and other private investments have no published price.
   const canPrice = kind === 'investment' && growth === 'market' && type !== PMS_TYPE;
   const showsRate =
@@ -567,102 +531,12 @@ export function HoldingForm({
 
       {paysInterest ? (
         <section className={styles.step}>
-          <Choices
-            label="Pays out to your bank? Interest, dividends or a profit share"
-            onChange={(value) => choose('payoutEvery', value)}
-            options={(['none', ...PAYOUT_EVERY, IRREGULAR] as const).map((key) => ({
-              value: key,
-              label: PAYOUT_LABELS[key],
-            }))}
-            value={payoutEvery}
+          <PayoutFields
+            errors={errors}
+            form={form}
+            onEvery={(value) => choose('payoutEvery', value)}
+            suggestion={suggestion}
           />
-          {payoutEvery === IRREGULAR ? (
-            <>
-              <div className={styles.pair}>
-                <Field error={errors.unitCount?.message} label="How many pay out? (optional)">
-                  <input
-                    inputMode="numeric"
-                    placeholder="Such as 28"
-                    step="1"
-                    type="number"
-                    {...register('unitCount', { valueAsNumber: true })}
-                  />
-                </Field>
-                <Field error={errors.unitName?.message} label="Called">
-                  <input placeholder="Such as cows" {...register('unitName')} />
-                </Field>
-                <Field
-                  error={errors.payoutAmount?.message}
-                  label={`Expected each time${unitLabel ? ` per ${unitLabel}` : ''} (₹)`}
-                >
-                  <MoneyFormInput control={control} name="payoutAmount" placeholder="Optional" />
-                </Field>
-                <Field error={errors.payoutCycle?.message} label="Each pays every (months)">
-                  <input
-                    inputMode="numeric"
-                    placeholder="Optional, such as 20"
-                    step="1"
-                    type="number"
-                    {...register('payoutCycle', { valueAsNumber: true })}
-                  />
-                </Field>
-              </div>
-              <p className={ui.caption}>
-                No schedule: record each payout from the holding's card when it arrives, saying how
-                many paid. It's added to your income and counted in returns.
-                {expectedMonthly > 0
-                  ? ` That's about ₹${Math.round(expectedMonthly).toLocaleString('en-IN')} a month on average.`
-                  : ''}
-              </p>
-            </>
-          ) : payoutEvery !== 'none' ? (
-            <>
-              <Choices
-                label="How much each time?"
-                onChange={(value) =>
-                  setValue('payoutVaries', value === 'varies', { shouldDirty: true })
-                }
-                options={[
-                  { value: 'fixed', label: 'Same amount', hint: 'Interest, coupons' },
-                  { value: 'varies', label: 'Varies', hint: 'Profit share, dividends' },
-                ]}
-                value={varies ? 'varies' : 'fixed'}
-              />
-              <div className={styles.pair}>
-                {varies ? null : (
-                  <Field error={errors.payoutAmount?.message} label="Amount each time (₹)">
-                    <MoneyFormInput
-                      control={control}
-                      name="payoutAmount"
-                      placeholder={suggestion ? groupAmount(String(suggestion)) : ''}
-                    />
-                  </Field>
-                )}
-                <Field error={errors.payoutStart?.message} label="First payout on">
-                  <input type="date" {...register('payoutStart')} />
-                </Field>
-                {varies ? null : (
-                  <Field error={errors.payoutRise?.message} label="Rises each year (%)">
-                    <input
-                      inputMode="decimal"
-                      placeholder="Optional, such as 5"
-                      step="0.1"
-                      type="number"
-                      {...register('payoutRise', { valueAsNumber: true })}
-                    />
-                  </Field>
-                )}
-              </div>
-              <p className={ui.caption}>
-                {!varies && suggestion
-                  ? `Left blank, it's ₹${suggestion.toLocaleString('en-IN')} from the rate and amount invested. `
-                  : ''}
-                {varies
-                  ? 'Each payout shows on Home to enter what you got, and is added to your income.'
-                  : 'Each payout shows on Home to confirm, and is added to your income.'}
-              </p>
-            </>
-          ) : null}
         </section>
       ) : null}
 

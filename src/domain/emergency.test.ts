@@ -1,13 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { COLLECTIONS, emptyTrackerData, type TrackerData } from '../data/repository';
-import {
-  defaultSettings,
-  emergencyNoteSchema,
-  type EmergencyNote,
-  type Holding,
-  type Loan,
-  type Policy,
-} from '../schema/records';
+import { defaultSettings } from '../schema/settings';
+import { emergencyNoteSchema, type EmergencyNote, type Loan, type Policy } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import { createBackup, parseBackup } from './backup';
 import { emergencySummary } from './emergency';
 import { searchRecords } from './search';

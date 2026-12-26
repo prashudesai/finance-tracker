@@ -3,10 +3,10 @@ import type {
   EmergencyContact,
   EmergencyNote,
   EmergencyPlace,
-  Holding,
   Loan,
   Policy,
 } from '../schema/records';
+import type { Holding } from '../schema/holdings';
 import { holdingRows } from './analytics/positions';
 import { roundMoney } from './calendar';
 import { policyStatus, type PolicyStatus } from './insurance';

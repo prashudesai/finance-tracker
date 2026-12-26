@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { DeviceAsk, VaultAccess, VaultGate } from '../../data/vault';
+import type { DeviceAsk, VaultAccess, VaultGate } from '../../data/vaultTypes';
 import { VaultScreen, WaitingForApproval } from './VaultScreen';
 
 const open = { status: 'open' } as VaultAccess;

@@ -1,6 +1,6 @@
 import type { TrackerData } from '../../data/repository';
 import { addMonths, roundMoney } from '../calendar';
-import { estimateSchedule } from '../loan';
+import { estimateSchedule } from '../loan/schedule';
 import { summarizeLoans } from '../summary';
 import { usualIncome } from './income';
 import type { Insight, InsightTone } from './types';

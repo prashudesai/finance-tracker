@@ -2,7 +2,7 @@
 
 Records are encrypted on the device, so Firebase stores only unreadable data. The aim is that nobody can read a family's records without a member's passphrase or recovery code, including anyone with admin access to this Firebase project.
 
-The code is in `src/data/crypto.ts` (Web Crypto only) and `src/data/vault.ts` (keys in Firestore).
+The code is in `src/data/crypto.ts` (Web Crypto only) and `src/data/vault.ts` (keys in Firestore, with the key kept on this device in `deviceKey.ts`).
 
 ## Keys
 

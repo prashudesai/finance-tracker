@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { emptyTrackerData, type TrackerData } from '../data/repository';
-import { defaultSettings, type Holding } from '../schema/records';
+import { defaultSettings } from '../schema/settings';
+import type { Holding } from '../schema/holdings';
 import { dataHealth } from './health';
 
 const TODAY = '2026-11-06';
