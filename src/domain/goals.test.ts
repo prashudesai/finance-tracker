@@ -26,6 +26,7 @@ import {
   unassignedValue,
 } from './goals';
 import { averageContributions, trackingStart } from './analytics/flows';
+import { addMonths } from './calendar';
 import { holdingGroups, holdingLabel } from './analytics/positions';
 import { monthlyOverview } from './analytics';
 import { insights } from './insights';
@@ -330,7 +331,7 @@ describe('portfolio target', () => {
     expect(plan.reachedBy).toBe('2027-04');
   });
 
-  test('savings contributions average this year, from when tracking began', () => {
+  test('savings contributions average from when tracking began', () => {
     const contribution = (id: string, date: string, amount: number, skipped = false) => ({
       id,
       holdingId: 'fund',
@@ -348,7 +349,7 @@ describe('portfolio target', () => {
         contribution('a', '2026-09-05', 30_000),
         contribution('b', '2026-10-05', 50_000),
         contribution('c', '2026-10-06', 99_000, true),
-        // Last financial year doesn't count.
+        // Before tracking began too, in the financial year before.
         contribution('d', '2026-03-05', 70_000),
       ],
       // Withdrawals aren't taken off: this is what was put in.
@@ -356,8 +357,37 @@ describe('portfolio target', () => {
     });
     expect(averageContributions(records, '2026-11')).toBe(40_000);
     expect(trackingStart(records)).toBe('2026-09');
-    // The dashboard's tile shows the same figure.
     expect(monthlyOverview(records, '2026-11', '2026-11-05').averageSavings).toBe(40_000);
+  });
+
+  test('a new financial year does not start the savings average again', () => {
+    const months = Array.from({ length: 15 }, (_, index) =>
+      addMonths('2026-01-05', index).slice(0, 7),
+    );
+    const put = (month: string, amount: number) => ({
+      id: `c${month}`,
+      holdingId: 'fund',
+      date: `${month}-05`,
+      amount,
+      automatic: true,
+    });
+    const records = data({
+      income: [income('2025-06-01', 1_00_000)],
+      // January to March 2026 fall out of the twelve months by April 2027.
+      contributions: months.map((month) => put(month, month < '2026-04' ? 90_000 : 40_000)),
+    });
+    expect(months.at(-1)).toBe('2027-03');
+    expect(averageContributions(records, '2027-03')).toBe(40_000);
+    // Nothing recorded yet in April: the average holds, over the eleven months that have any.
+    expect(averageContributions(records, '2027-04')).toBe(40_000);
+    // One large April investment is one month of twelve, not the whole average.
+    const lump = data({
+      ...records,
+      contributions: [...records.contributions, put('2027-04', 6_40_000)],
+    });
+    expect(averageContributions(lump, '2027-04')).toBe(90_000);
+    // Contributions dated later than the month asked about don't count yet.
+    expect(averageContributions(lump, '2027-03')).toBe(40_000);
   });
 
   test('grows by savings contributions, not by what stays in the bank', () => {

@@ -274,6 +274,22 @@ export function nextYearBudget(budget: Budget, rise: number, kidsRise: number): 
   };
 }
 
+/** What prices are taken to rise by when a plan is carried into the next year, in percent. */
+export const USUAL_RISE = { prices: 6, kids: 10 };
+
+/**
+ * The financial year whose plan is worth making now, for a household that planned the one
+ * before: next year from the middle of March, or this year through April. Null otherwise.
+ */
+export function budgetToPlan(data: Pick<TrackerData, 'budgets'>, today: string): number | null {
+  const fy = financialYearStart(today);
+  const day = today.slice(5);
+  const year = day >= '03-15' && day <= '03-31' ? fy + 1 : day.startsWith('04') ? fy : null;
+  if (year === null) return null;
+  const planned = (value: number) => data.budgets.some((row) => row.fy === value);
+  return planned(year - 1) && !planned(year) ? year : null;
+}
+
 /** This financial year's payments due this month or next and not yet paid, for reminders. */
 export function budgetReminders(data: TrackerData, today: string) {
   const budget = data.budgets.find((row) => row.fy === financialYearStart(today));

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { ValuePoint } from '../../domain/holdings';
-import { formatCompactMoney, formatMoney, formatShortMonthYear } from '../../ui/format';
+import { formatMoney, formatShortMonthYear, levelFormat } from '../../ui/format';
 import styles from './CategoryDetail.module.css';
 
 const HEIGHT = 180;
@@ -52,6 +52,8 @@ export function ValueChart({ points }: { points: ValuePoint[] }) {
     setPicked(Math.min(points.length - 1, Math.max(0, Math.round(ratio * last))));
   };
 
+  const level = levelFormat(high, floor);
+
   if (points.length < 2) {
     return <p className={styles.chartEmpty}>The chart starts once there is a second month.</p>;
   }
@@ -91,7 +93,7 @@ export function ValueChart({ points }: { points: ValuePoint[] }) {
           <g key={tick}>
             <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(tick)} y2={y(tick)} />
             <text className={styles.tick} x={LEFT + 2} y={y(tick) - 4}>
-              {formatCompactMoney(tick)}
+              {level(tick)}
             </text>
           </g>
         ))}

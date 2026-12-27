@@ -23,6 +23,7 @@ import { useSettings, useTracker } from '../../store/tracker';
 import { Choices } from '../../ui/Choices';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
+import { useDateMovesOn } from '../../ui/today';
 import { MemberField, useDefaultMember } from '../../ui/MemberField';
 import { MoneyFormInput } from '../../ui/MoneyFormInput';
 import { MoreOptions } from '../../ui/MoreOptions';
@@ -115,6 +116,7 @@ export function IncomeForm({ initial, onDone }: { initial?: Income; onDone?: () 
   const { errors } = formState;
   const source = watch('source');
   const date = watch('date');
+  useDateMovesOn(today, date, initial ? null : () => setValue('date', today));
   const frequent = initial ? [] : frequentSources(income, options.incomeSources, today);
   const [allSources, setAllSources] = useState(false);
   // Income for someone since removed from the family keeps their name.
@@ -237,6 +239,7 @@ export function ExpenseForm({ initial, onDone }: { initial?: Expense; onDone?: (
   const amountTyped = useRef(false);
   const phone = useIsPhone();
   const today = localDate();
+  useDateMovesOn(today, date, initial ? null : () => setValue('date', today));
   const frequent = initial ? [] : frequentCategories(expenses, options.expenseCategories, today);
   const [allCategories, setAllCategories] = useState(false);
   const pickFromFew =

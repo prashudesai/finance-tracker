@@ -11,6 +11,7 @@ import { monthTotals } from '../../domain/cashflow';
 import type { Expense, Income } from '../../schema/records';
 import { useSpendingView, useTracker, useView } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
+import { useFollowing } from '../../ui/today';
 import { CategoryLabel } from '../../ui/CategoryLabel';
 import { Modal } from '../../ui/Modal';
 import { PageHeader } from '../../ui/PageHeader';
@@ -99,7 +100,7 @@ export function CashFlowPage() {
   const household = useTracker((state) => state.data);
   const commit = useTracker((state) => state.commit);
   const current = localDate().slice(0, 7);
-  const [month, setMonth] = useState(current);
+  const [month, setMonth] = useFollowing(current);
   const [editingIncome, setEditingIncome] = useState<Income | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [adding, setAdding] = useState<'income' | 'expense' | 'import' | null>(null);
@@ -146,7 +147,7 @@ export function CashFlowPage() {
       setMonth(quickAdd.found.month);
       setHistory(quickAdd.found.kind);
     }
-  }, [quickAdd]);
+  }, [quickAdd, setMonth]);
 
   // A reviewed month leaves the screen: the next one opens, or the card closes.
   const nextReview = () => {

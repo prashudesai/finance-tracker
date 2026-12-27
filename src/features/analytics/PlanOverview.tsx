@@ -170,9 +170,11 @@ export function PlanOverview() {
               <span className={styles.setupText}>
                 <strong>Set up this year's budget</strong>
                 <span>
-                  {data.expenses.length > 0
-                    ? 'From rent to school fees, filled in from your last 12 months'
-                    : 'From rent to school fees, with each month worked out'}
+                  {data.budgets.some((row) => row.fy === fy - 1)
+                    ? 'Start from last year’s plan, with prices up a little'
+                    : data.expenses.length > 0
+                      ? 'From rent to school fees, filled in from your last 12 months'
+                      : 'From rent to school fees, with each month worked out'}
                 </span>
               </span>
               <ChevronRight aria-hidden="true" size={18} />

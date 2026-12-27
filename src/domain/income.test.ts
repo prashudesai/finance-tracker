@@ -6,6 +6,7 @@ import {
   incomeByMember,
   incomeBySource,
   incomeSteadiness,
+  incomeYear,
   isSalarySource,
   salaryHistory,
   savingsRateByMonth,
@@ -55,6 +56,19 @@ describe('which months count', () => {
     expect(countedMonths(data, FY, TODAY)).toEqual(FY_MONTHS.slice(2));
     const earlier = records({ income: [income('2025-01', 'Salary', 1)] });
     expect(countedMonths(earlier, FY, TODAY)).toEqual(FY_MONTHS);
+  });
+
+  test('last year shows until this one has a full month of income', () => {
+    const data = records({
+      income: [income('2026-03', 'Salary', 100), income('2026-04', 'Salary', 100)],
+    });
+    expect(incomeYear(data, '2026-03-31')).toBe(2025);
+    // April has income, but isn't over.
+    expect(incomeYear(data, '2026-04-30')).toBe(2025);
+    expect(incomeYear(data, '2026-05-01')).toBe(2026);
+    // With nothing last year either, this year's page says what it's waiting for.
+    const started = records({ income: [income('2026-04', 'Salary', 100)] });
+    expect(incomeYear(started, '2026-04-20')).toBe(2026);
   });
 });
 

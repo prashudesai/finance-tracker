@@ -12,6 +12,7 @@ import { recordId } from '../../data/repository';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatMonth, localDate } from '../../ui/format';
+import { useFollowing } from '../../ui/today';
 import { Modal } from '../../ui/Modal';
 import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
@@ -148,7 +149,7 @@ function BalanceHistory() {
   const data = useTracker((state) => state.data);
   const commit = useTracker((state) => state.commit);
   const today = localDate();
-  const [year, setYear] = useState(financialYearStart(today));
+  const [year, setYear] = useFollowing(financialYearStart(today));
   const rows = useMemo(() => balanceHistory(data, year, today), [data, year, today]);
   // Money back from investments and loans shows only in a year that had any.
   const columns = MONEY_COLUMNS.filter(

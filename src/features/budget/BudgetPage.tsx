@@ -1,12 +1,13 @@
-import { AlertTriangle, CalendarClock, Copy, Pencil, Plus, Sparkles } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Pencil, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useLocation, type Location } from 'react-router';
 import {
   budgetId,
   budgetProgress,
-  budgetTotal,
   fyMonths,
   lineYearly,
   nextYearBudget,
+  USUAL_RISE,
   type LineStatus,
 } from '../../domain/budget';
 import { starterBudget, withKids, withMissing } from '../../domain/budgetStarter';
@@ -14,12 +15,13 @@ import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { optionLists } from '../../domain/options';
 import { BUDGET_GROUPS, budgetSchema, type Budget, type BudgetLine } from '../../schema/records';
 import { useSettings, useSpendingHousehold, useTracker } from '../../store/tracker';
-import { Field } from '../../ui/Field';
 import { formatMoney, formatMonth, formatShortMonth, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
+import { useFollowing } from '../../ui/today';
 import ui from '../../ui/ui.module.css';
 import { BudgetIncomeForm } from './BudgetIncomeForm';
 import { BudgetLineForm } from './BudgetLineForm';
+import { NextYearPlan, StartingPlan, type Rises } from './BudgetStart';
 import { GROUP_LABELS, MONTH_NAMES, scheduleText } from './budgetText';
 import styles from './Budget.module.css';
 import { MissingLines } from './MissingLines';
@@ -51,19 +53,30 @@ export function BudgetPage() {
   const commit = useTracker((state) => state.commit);
   const today = localDate();
   const thisYear = financialYearStart(today);
-  const [fy, setFy] = useState(thisYear);
+  // A reminder to plan a year opens that one.
+  const { state: target } = useLocation() as Location<{ budgetYear?: number } | null>;
+  const [fy, setFy] = useFollowing(target?.budgetYear ?? thisYear);
   const [editing, setEditing] = useState<BudgetLine | 'new' | null>(null);
   const [month, setMonth] = useState<number | null>(null);
-  const [rise, setRise] = useState('6');
-  const [kidsRise, setKidsRise] = useState('10');
+  const [rises, setRises] = useState<Rises>({
+    prices: String(USUAL_RISE.prices),
+    kids: String(USUAL_RISE.kids),
+  });
+  const [fromPrevious, setFromPrevious] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [incomeOpen, setIncomeOpen] = useState(false);
 
   const categories = optionLists(settings).expenseCategories;
   const saved = data.budgets.find((row) => row.fy === fy);
+  const previous = data.budgets.find((row) => row.fy === fy - 1);
+  const raised = (plan: Budget) =>
+    nextYearBudget(plan, Number(rises.prices) || 0, Number(rises.kids) || 0);
+  // A year not planned yet starts from the plan before it, or from recent spending.
   const budget = useMemo(
-    () => saved ?? starterBudget(fy, data, today, categories),
-    [saved, fy, data, today, settings],
+    () =>
+      saved ??
+      (previous && fromPrevious ? raised(previous) : starterBudget(fy, data, today, categories)),
+    [saved, previous, fromPrevious, rises, fy, data, today, settings],
   );
   const progress = useMemo(() => budgetProgress(budget, data, today), [budget, data, today]);
   // What a saved plan for this year or later leaves out, such as a policy added since.
@@ -215,25 +228,15 @@ export function BudgetPage() {
 
         <div className={styles.side}>
           {saved ? null : (
-            <section className={ui.card}>
-              <div className={ui.cardHeader}>
-                <h2 className={ui.cardTitle}>
-                  <Sparkles aria-hidden="true" size={18} /> A plan to start from
-                </h2>
-              </div>
-              <p className={ui.caption}>
-                {blank
-                  ? 'Tap a line below to add what you expect to pay, starting with rent and groceries. The plan saves as you go.'
-                  : 'Amounts come from your policies, regular payments and the last twelve months of spending. Change anything below, or keep it as it is.'}
-              </p>
-              {blank ? null : (
-                <div className={ui.actions}>
-                  <button className={ui.button} onClick={() => save(budget)} type="button">
-                    Save this plan
-                  </button>
-                </div>
-              )}
-            </section>
+            <StartingPlan
+              blank={blank}
+              fromPrevious={fromPrevious}
+              onFromPrevious={setFromPrevious}
+              onRises={setRises}
+              onSave={() => save(budget)}
+              previous={previous ? previous.fy : null}
+              rises={rises}
+            />
           )}
 
           {progress.upcoming.length > 0 ? (
@@ -493,61 +496,19 @@ export function BudgetPage() {
       </section>
 
       {saved ? (
-        <section aria-labelledby="budget-next" className={ui.card}>
-          <h2 className={ui.cardTitle} id="budget-next">
-            <Copy aria-hidden="true" size={18} /> Plan {financialYearLabel(fy + 1)}
-          </h2>
-          {next ? (
-            <>
-              <p className={ui.caption}>
-                {financialYearLabel(fy + 1)} already has a plan of {formatMoney(budgetTotal(next))}.
-              </p>
-              <div className={ui.actions}>
-                <button className={ui.quiet} onClick={() => setFy(fy + 1)} type="button">
-                  Open it
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className={ui.caption}>Start next year from this plan, with prices up a little.</p>
-              <div className={styles.rises}>
-                <Field label="Prices up by (%)">
-                  <input
-                    inputMode="decimal"
-                    min="0"
-                    onChange={(event) => setRise(event.target.value)}
-                    type="number"
-                    value={rise}
-                  />
-                </Field>
-                <Field label="School fees up by (%)">
-                  <input
-                    inputMode="decimal"
-                    min="0"
-                    onChange={(event) => setKidsRise(event.target.value)}
-                    type="number"
-                    value={kidsRise}
-                  />
-                </Field>
-              </div>
-              <div className={ui.actions}>
-                <button
-                  className={ui.button}
-                  onClick={() => {
-                    if (save(nextYearBudget(budget, Number(rise) || 0, Number(kidsRise) || 0))) {
-                      setFy(fy + 1);
-                      setMonth(null);
-                    }
-                  }}
-                  type="button"
-                >
-                  Create {financialYearLabel(fy + 1)} plan
-                </button>
-              </div>
-            </>
-          )}
-        </section>
+        <NextYearPlan
+          next={next}
+          onCreate={() => {
+            if (save(raised(budget))) {
+              setFy(fy + 1);
+              setMonth(null);
+            }
+          }}
+          onOpen={() => setFy(fy + 1)}
+          onRises={setRises}
+          rises={rises}
+          year={fy + 1}
+        />
       ) : null}
 
       {incomeOpen ? (

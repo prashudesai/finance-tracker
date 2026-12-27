@@ -6,6 +6,7 @@ import { Celebration } from './Celebration';
 import {
   formatAmount,
   formatCompactMoney,
+  levelFormat,
   formatLakhs,
   formatMoney,
   HIDDEN_AMOUNT,
@@ -24,6 +25,7 @@ describe('hidden amounts', () => {
     setAmountsHidden(true);
     expect(formatMoney(25_000)).toBe(HIDDEN_AMOUNT);
     expect(formatCompactMoney(25_00_000)).toBe(HIDDEN_AMOUNT);
+    expect(levelFormat(1_45_000, 1_34_000)(1_45_000)).toBe(HIDDEN_AMOUNT);
     expect(signedMoney(-500)).toBe(HIDDEN_AMOUNT);
     setAmountsHidden(false);
     expect(formatMoney(25_000)).toBe('₹25,000');
@@ -45,6 +47,16 @@ describe('lakhs and crores', () => {
     expect(formatLakhs(98_50_000, 1)).toBe('₹98.5L');
     expect(formatLakhs(1_02_30_000, 1)).toBe('₹1.02 Cr');
     expect(formatLakhs(-1_50_00_000)).toBe('−₹1.50 Cr');
+  });
+});
+
+describe('chart levels', () => {
+  test('close levels get a second decimal, and spread ones stay short', () => {
+    const salary = levelFormat(1_45_000, 1_34_000);
+    expect([1_45_000, 1_34_000].map(salary)).toEqual(['₹1.45L', '₹1.34L']);
+    const worth = levelFormat(68_00_400, 18_78_284);
+    expect([68_00_400, 18_78_284].map(worth)).toEqual(['₹68L', '₹18.8L']);
+    expect(levelFormat(1_14_00_000, 1_02_00_000)(1_14_00_000)).toMatch(/^₹1\.14\s?Cr$/);
   });
 });
 

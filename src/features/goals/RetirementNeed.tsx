@@ -22,7 +22,7 @@ export function RetirementNeed({
   onUseRates: () => void;
 }) {
   const { monthlyContribution, retireAge, untilAge } = inputs;
-  const now = `You've invested ${formatAmount(monthlyContribution)} a month on average this financial year.`;
+  const now = `You've invested ${formatAmount(monthlyContribution)} a month on average over the last 12 months.`;
   return (
     <section aria-label="What you'll need" className={styles.need}>
       <div className={ui.split}>

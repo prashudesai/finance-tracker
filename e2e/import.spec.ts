@@ -54,6 +54,40 @@ test('a CSV statement is checked, sorted and added', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Recorded · 5' })).toBeVisible();
 });
 
+test('the tabs above the entries each stay on one line, at any text size', async ({ page }) => {
+  // All four tabs show only once some entries are already recorded.
+  const first = await choose(page, 'statement.csv');
+  await first.getByRole('button', { name: 'Add 5' }).click();
+  await first.getByRole('button', { name: 'Yes, add 5' }).click();
+  await first.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: /Import a statement/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import statement' });
+  await dialog.locator('input[type=file]').setInputFiles(fixture('statement.csv'));
+  const tabs = dialog.getByRole('tab');
+  await expect(tabs).toHaveCount(4);
+  for (const scale of ['1', '1.3']) {
+    await page.evaluate((value) => {
+      const root = document.documentElement.style;
+      root.fontSize = `${Number(value) * 100}%`;
+      root.setProperty('--text-scale', value);
+    }, scale);
+    for (const tab of await tabs.all()) {
+      // One line of text is one box; a wrapped one is two or more.
+      const lines = await tab.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+      });
+      expect(lines, `${await tab.textContent()} at ${scale}`).toBe(1);
+    }
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+});
+
 test('a PDF statement is read into the same columns', async ({ page }) => {
   const dialog = await choose(page, 'statement.pdf');
   await expect(dialog.getByText(/5 transactions/)).toBeVisible();

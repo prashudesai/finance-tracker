@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { financialYearsWithData } from '../../domain/analytics';
+import { incomeYear } from '../../domain/income';
 import { financialYearLabel, financialYearStart } from '../../domain/calendar';
 import { useSpendingView } from '../../store/tracker';
 import { localDate } from '../../ui/format';
@@ -10,16 +11,23 @@ import { IncomeSection } from './IncomeSection';
 export function IncomePage() {
   const data = useSpendingView();
   const today = localDate();
-  const [year, setYear] = useState(financialYearStart(today));
+  const thisYear = financialYearStart(today);
+  const first = incomeYear(data, today);
+  const [picked, setPicked] = useState<number | null>(null);
+  const year = picked ?? first;
   return (
     <div className={ui.page}>
       <div className={ui.split}>
-        <span />
+        <span className={ui.caption}>
+          {picked === null && first < thisYear
+            ? `${financialYearLabel(thisYear)} shows here once it has a full month of income.`
+            : ''}
+        </span>
         <label className={`${ui.caption} ${ui.inlineSort}`}>
           Financial year
           <select
             className={ui.fieldSelect}
-            onChange={(event) => setYear(Number(event.target.value))}
+            onChange={(event) => setPicked(Number(event.target.value))}
             value={year}
           >
             {financialYearsWithData(data, today).map((value) => (

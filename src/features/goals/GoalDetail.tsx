@@ -18,6 +18,7 @@ import {
   type GoalPlan,
 } from '../../domain/goals';
 import { holdingGroups } from '../../domain/analytics/positions';
+import { averagedFrom } from '../../domain/analytics/flows';
 import { holdingValue } from '../../domain/holdings';
 import { addMonths } from '../../domain/calendar';
 import type { Goal } from '../../schema/records';
@@ -151,7 +152,7 @@ export function GoalDetail({ goal, onEdit }: { goal: Goal; onEdit: () => void })
               </span>
               <small>
                 {portfolio.averages
-                  ? `Everything you invested each month, averaged over this financial year since you started tracking in ${formatShortMonthYear(portfolio.averages.since)}. Over the last ${portfolio.averages.months} month${portfolio.averages.months === 1 ? '' : 's'}, income ${formatAmount(portfolio.averages.income)} less spending ${formatAmount(portfolio.averages.expenses)} leaves ${formatAmount(portfolio.averages.surplus)}`
+                  ? `Everything you invested each month, averaged ${portfolio.averages.since > averagedFrom(today.slice(0, 7)) ? `since you started tracking in ${formatShortMonthYear(portfolio.averages.since)}` : 'over the last 12 months'}. Over the last ${portfolio.averages.months} month${portfolio.averages.months === 1 ? '' : 's'}, income ${formatAmount(portfolio.averages.income)} less spending ${formatAmount(portfolio.averages.expenses)} leaves ${formatAmount(portfolio.averages.surplus)}`
                   : 'Record income, expenses and contributions to see this'}
                 {portfolio.uninvested > 0
                   ? `, so about ${formatAmount(portfolio.uninvested)} a month stays in the bank and isn't counted in this monthly pace`

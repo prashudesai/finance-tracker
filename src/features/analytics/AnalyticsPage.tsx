@@ -28,6 +28,7 @@ import {
   formatPercent,
   localDate,
 } from '../../ui/format';
+import { useFollowing } from '../../ui/today';
 import { EmptyState } from '../../ui/EmptyState';
 import { Metric } from '../../ui/Stat';
 import ui from '../../ui/ui.module.css';
@@ -134,7 +135,7 @@ export function AnalyticsPage() {
   const today = localDate();
   const phone = useIsPhone();
   const empty = useTracker((state) => isEmptyTracker(state.data));
-  const [year, setYear] = useState(financialYearStart(today));
+  const [year, setYear] = useFollowing(financialYearStart(today));
   const [allocation, setAllocation] = useState<Allocation>('all');
   const [trend, setTrend] = useState<Trend>('surplus');
   const [returnsView, setReturnsView] = useState<ReturnsView>('holdings');

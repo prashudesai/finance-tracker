@@ -19,6 +19,7 @@ import { useTracker, useSpendingView } from '../../store/tracker';
 import { downloadText } from '../../ui/download';
 import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, localDate } from '../../ui/format';
+import { useFollowing } from '../../ui/today';
 import { downloadTablePdf, pdfAmount } from '../../ui/pdf';
 import { Metric } from '../../ui/Stat';
 import ui from '../../ui/ui.module.css';
@@ -33,8 +34,8 @@ export function ReportsPage() {
   const report = useTracker((state) => state.report);
   const today = localDate();
   const thisFy = financialYearStart(today);
-  const [start, setStart] = useState(financialYearRange(thisFy).start);
-  const [end, setEnd] = useState(today);
+  const [start, setStart] = useFollowing(financialYearRange(thisFy).start);
+  const [end, setEnd] = useFollowing(today);
   const [type, setType] = useState<ReportType>('all');
   const phone = useIsPhone();
   const [phoneRows, setPhoneRows] = useState(PHONE_ROWS);

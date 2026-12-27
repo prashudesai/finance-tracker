@@ -16,6 +16,7 @@ import {
   budgetTotal,
   fyMonths,
   monthPlan,
+  budgetToPlan,
   nextYearBudget,
 } from './budget';
 import { starterBudget, withKids, withMissing } from './budgetStarter';
@@ -303,6 +304,17 @@ describe('a first plan, and next year', () => {
     const later = nextYearBudget(plan, 6, 10);
     expect(later).toMatchObject({ id: 'fy-2027', fy: 2027 });
     expect(later.lines.map((row) => row.amount)).toEqual([10_600, 55_000]);
+  });
+
+  test('planning the new year is suggested from mid-March to the end of April', () => {
+    const planned = { budgets: [budget([line({})])] };
+    const at = (today: string) => budgetToPlan(planned, today);
+    expect(['2027-03-14', '2027-03-15', '2027-03-31'].map(at)).toEqual([null, 2027, 2027]);
+    expect(['2027-04-01', '2027-04-30', '2027-05-01'].map(at)).toEqual([2027, 2027, null]);
+    // Done once it's planned, and never for someone who hasn't planned a year.
+    const both = { budgets: [...planned.budgets, nextYearBudget(budget([]), 0, 0)] };
+    expect(budgetToPlan(both, '2027-04-01')).toBeNull();
+    expect(budgetToPlan({ budgets: [] }, '2027-04-01')).toBeNull();
   });
 });
 

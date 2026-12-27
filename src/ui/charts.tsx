@@ -1,4 +1,4 @@
-import { formatCompactMoney, formatMoney } from './format';
+import { formatCompactMoney, formatMoney, levelFormat } from './format';
 import styles from './charts.module.css';
 import ui from './ui.module.css';
 
@@ -204,6 +204,7 @@ export function LineChart({
   const y = (value: number) => top + (1 - (value - low) / span) * (height - top - bottom);
   // A flat line has one level, and two gridlines there would share a key.
   const ticks = [...new Set([high, (high + low) / 2, low])];
+  const level = levelFormat(high, low);
   const stride = Math.max(1, Math.ceil(labels.length / (narrow ? 3 : half ? 5 : 7)));
   return (
     <figure className={styles.line}>
@@ -238,7 +239,7 @@ export function LineChart({
               x={left - 6}
               y={y(tick) + 4}
             >
-              {formatCompactMoney(tick)}
+              {level(tick)}
             </text>
           </g>
         ))}

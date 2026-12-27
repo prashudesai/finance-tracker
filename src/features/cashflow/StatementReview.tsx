@@ -309,7 +309,7 @@ export function Review({
         </details>
       ) : null}
 
-      <div aria-label="Show" className={ui.segmented} role="tablist">
+      <div aria-label="Show" className={`${ui.segmented} ${styles.filters}`} role="tablist">
         {(
           [
             ['add', `To add · ${counts.add}`],

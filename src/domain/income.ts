@@ -2,7 +2,13 @@ import type { TrackerData } from '../data/repository';
 import type { Income } from '../schema/records';
 import { isRepayment } from './analytics/repayments';
 import { trackingStart } from './analytics/flows';
-import { financialYearRange, nextMonth, previousMonth, roundMoney } from './calendar';
+import {
+  financialYearRange,
+  financialYearStart,
+  nextMonth,
+  previousMonth,
+  roundMoney,
+} from './calendar';
 
 /**
  * Where income comes from, worked out from income records alone. "Salary" is any source
@@ -39,6 +45,19 @@ export function countedMonths(
   const lastComplete = previousMonth(today.slice(0, 7));
   const to = lastComplete < end.slice(0, 7) ? lastComplete : end.slice(0, 7);
   return from <= to ? monthsBetween(from, to) : [];
+}
+
+/**
+ * The financial year to show first: this one, or last year while this one has no complete
+ * month with income yet, as all through April.
+ */
+export function incomeYear(data: Pick<TrackerData, 'income' | 'expenses'>, today: string) {
+  const fy = financialYearStart(today);
+  const hasIncome = (year: number) => {
+    const months = new Set(countedMonths(data, year, today));
+    return data.income.some((row) => row.amount > 0 && months.has(row.date.slice(0, 7)));
+  };
+  return !hasIncome(fy) && hasIncome(fy - 1) ? fy - 1 : fy;
 }
 
 export interface SourceRow {

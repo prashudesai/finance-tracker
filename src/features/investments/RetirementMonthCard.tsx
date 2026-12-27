@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { nextMonth, previousMonth } from '../../domain/calendar';
 import { retirementMonth, type RetirementKind } from '../../domain/retirementMonth';
 import type { TrackerData } from '../../data/repository';
 import { formatDay, formatMoney, formatMonth } from '../../ui/format';
+import { useFollowing } from '../../ui/today';
 import ui from '../../ui/ui.module.css';
 import styles from './RetirementMonthCard.module.css';
 
@@ -25,7 +26,7 @@ const compared = (total: number, previous: number) => {
  */
 export function RetirementMonthCard({ data, today }: { data: TrackerData; today: string }) {
   const current = today.slice(0, 7);
-  const [month, setMonth] = useState(current);
+  const [month, setMonth] = useFollowing(current);
   const first = useMemo(
     () =>
       data.holdings

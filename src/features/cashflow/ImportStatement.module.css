@@ -183,6 +183,18 @@
   gap: 8px;
 }
 
+/* Each tab as wide as its words, so a count never drops to a second line. */
+.filters {
+  grid-auto-columns: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters button {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
 .note {
   margin: 0;
   color: var(--accent);

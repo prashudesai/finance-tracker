@@ -29,7 +29,26 @@ export const formatMoney = (value: number) => (hidden ? HIDDEN_AMOUNT : rupees.f
 export const formatCompactMoney = (value: number) =>
   hidden ? HIDDEN_AMOUNT : compactRupees.format(value);
 
+const finerRupees = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  notation: 'compact',
+  maximumFractionDigits: 2,
+});
+
 const CRORE = 10_000_000;
+
+/**
+ * Labels for a chart's levels, from its highest to its lowest. Levels closer together than the
+ * unit they're said in get a second decimal, so ₹1.45L isn't labelled ₹1.5L.
+ */
+export function levelFormat(high: number, low: number) {
+  const top = Math.max(Math.abs(high), Math.abs(low));
+  const unit = top >= CRORE ? CRORE : top >= 100_000 ? 100_000 : 1_000;
+  const close = high - low < unit;
+  return (value: number) =>
+    hidden ? HIDDEN_AMOUNT : (close ? finerRupees : compactRupees).format(value);
+}
 
 /** In lakhs, or in crores from ₹1 crore up, as amounts are said in India. */
 export function formatLakhs(value: number, digits = 2) {

@@ -1,6 +1,6 @@
 import type { TrackerData } from '../../data/repository';
 import type { Holding } from '../../schema/holdings';
-import { financialYearRange, financialYearStart, roundMoney } from '../calendar';
+import { addMonths, lastDayOfMonth, roundMoney } from '../calendar';
 import { isPms } from './positions';
 import { inMonth, inRange, sumAmount } from './shared';
 
@@ -107,15 +107,22 @@ export function trackingStart(data: Pick<TrackerData, 'income' | 'expenses'>) {
 }
 
 /**
- * Savings contributions per month: this financial year's contributions over the months that
- * have any, counting only from when tracking began, so contributions entered for earlier
- * months don't inflate it. Withdrawals aren't taken off: this is what was put in.
+ * Savings contributions per month: the last twelve months' contributions, `month` included,
+ * over the months that have any. It counts only from when tracking began, so contributions
+ * entered for earlier months don't inflate it. Withdrawals aren't taken off: this is what was
+ * put in. Twelve months rather than the financial year, which would start again from nothing
+ * each April and take every plan built on it down too.
  */
 export function averageContributions(data: TrackerData, month: string) {
-  const { start, end } = financialYearRange(financialYearStart(month));
   const since = trackingStart(data);
-  const from = since && `${since}-01` > start ? `${since}-01` : start;
-  const rows = activeContributions(data).filter((row) => inRange(row.date, from, end));
+  const yearAgo = averagedFrom(month);
+  const from = since && since > yearAgo ? since : yearAgo;
+  const rows = activeContributions(data).filter((row) =>
+    inRange(row.date, `${from}-01`, lastDayOfMonth(month)),
+  );
   const months = new Set(rows.map((row) => row.date.slice(0, 7))).size;
   return months > 0 ? sumAmount(rows) / months : 0;
 }
+
+/** The first of the twelve months `averageContributions` looks at, ending with `month`. */
+export const averagedFrom = (month: string) => addMonths(`${month}-01`, -11).slice(0, 7);

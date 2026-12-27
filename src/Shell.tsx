@@ -28,7 +28,7 @@ import { Dashboard } from './features/dashboard/Dashboard';
 import type { TrackerRepository } from './data/repository';
 import { useSettings, useTracker } from './store/tracker';
 import styles from './Shell.module.css';
-import { localDate } from './ui/format';
+import { useToday } from './ui/today';
 import { ApprovalPrompt } from './ui/ApprovalPrompt';
 import { Avatar } from './ui/Avatar';
 import { DeviceApprovalPrompt } from './ui/DeviceApprovalPrompt';
@@ -226,9 +226,11 @@ export function Shell({
   const amountsHidden = useAmounts((state) => state.hidden);
   const loans = useTracker((state) => state.data.loans);
   const expenses = useTracker((state) => state.data.expenses);
+  // Every screen below works out its own date as it draws, so redrawing here moves them all on.
+  const today = useToday();
   const states = useMemo(
-    () => (loaded ? loanStates({ loans, expenses }, localDate()) : null),
-    [expenses, loaded, loans],
+    () => (loaded ? loanStates({ loans, expenses }, today) : null),
+    [expenses, loaded, loans, today],
   );
   const owingBefore = useRef<Set<string> | null>(null);
   const [celebration, setCelebration] = useState<string | null>(null);
@@ -243,8 +245,8 @@ export function Shell({
   // Goals celebrate a new quarter passed during this visit, the same way.
   const household = useTracker((state) => state.data);
   const milestones = useMemo(
-    () => (loaded ? goalMilestones(household, localDate()) : null),
-    [household, loaded],
+    () => (loaded ? goalMilestones(household, today) : null),
+    [household, loaded, today],
   );
   const milestonesBefore = useRef<Map<string, number> | null>(null);
   useEffect(() => {
@@ -283,10 +285,11 @@ export function Shell({
     [connect, repository, account.role, account.email],
   );
 
-  // Scheduled contributions post once records have loaded, never during rendering.
+  // Scheduled contributions post once records have loaded, and again on a new day while the app
+  // stays open. Never during rendering.
   useEffect(() => {
-    if (loaded) runSchedules(localDate());
-  }, [loaded, runSchedules]);
+    if (loaded) runSchedules(today);
+  }, [loaded, runSchedules, today]);
 
   // A new title is how screen readers know the page changed.
   const { pathname, search, state: target } = useLocation() as Location<unknown>;

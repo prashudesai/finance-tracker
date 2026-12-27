@@ -1,6 +1,7 @@
 import type { TrackerData } from '../../data/repository';
 import { type Payout, PMS_TYPE } from '../../schema/holdings';
-import { addDays, lastDayOfMonth, toDayNumber } from '../calendar';
+import { budgetToPlan } from '../budget';
+import { addDays, financialYearLabel, lastDayOfMonth, toDayNumber } from '../calendar';
 import { duePayouts, latestValuation, maturingHoldings } from '../holdings';
 import { policiesDue } from '../insurance';
 import { emiReminders, missedEmis } from '../reminders';
@@ -63,6 +64,7 @@ export type AttentionTarget =
   | { confirm: true }
   | { commitments: true }
   | { open: string }
+  | { budgetYear: number }
   | { policy: string };
 
 export interface AttentionItem {
@@ -180,6 +182,14 @@ export function attentionItems(
           : `${policy.name} ${status.kind === 'overdue' ? 'was due for renewal' : 'renews'} ${day}`,
       path: '/insurance',
       state: { policy: policy.id },
+    });
+  }
+  const unplanned = budgetToPlan(household, today);
+  if (unplanned !== null) {
+    items.push({
+      label: `Plan your budget for ${financialYearLabel(unplanned)}`,
+      path: '/analytics/budget',
+      state: { budgetYear: unplanned },
     });
   }
   const backup = backupStatus(household, today, syncedOn);

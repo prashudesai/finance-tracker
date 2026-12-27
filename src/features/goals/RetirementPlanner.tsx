@@ -474,7 +474,7 @@ export function RetirementPlanner() {
               Keep investing {formatAmount(usualContributions)} a month until I retire
             </label>
             <span className={ui.caption}>
-              The average of what you put in each month this financial year.
+              What you put in each month on average, over the last 12 months.
               {Math.abs(scheduled - usualContributions) > usualContributions * 0.01
                 ? ` What's on schedule comes to ${formatAmount(scheduled)} a month.`
                 : ''}

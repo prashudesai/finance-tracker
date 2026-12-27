@@ -236,7 +236,7 @@ export function portfolioInputs(goal: Goal, data: TrackerData, today: string) {
   const bank = byNetWorth && (data.settings[0]?.bankInNetWorth ?? true);
   const worth = netWorth(data, today, { bank });
   const averages = monthlyAverages(data, today);
-  // Savings contributions, the same figure as the dashboard: all that's invested each month.
+  // Savings contributions: all that's invested each month, as the retirement planner counts it.
   // Only that grows the portfolio; money left in the bank isn't counted in it.
   const contributions = roundMoney(averageContributions(data, today.slice(0, 7)));
   return {
