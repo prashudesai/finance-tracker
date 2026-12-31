@@ -1,7 +1,9 @@
-import type { RecordWrite } from '../../data/repository';
+import { recordId, type RecordWrite } from '../../data/repository';
+import { previousMonth } from '../../domain/calendar';
 import type { Valuation } from '../../schema/holdings';
+import type { MonthlyBalance } from '../../schema/records';
 import { Choices } from '../../ui/Choices';
-import { formatDay, formatMoney } from '../../ui/format';
+import { formatDay, formatMoney, formatMonth } from '../../ui/format';
 
 /** Saves checks moved by `shiftChecks`. */
 export const checkWrites = (rows: readonly Valuation[]): RecordWrite[] =>
@@ -40,6 +42,47 @@ export function InValueChoice({
         { value: 'yes', label: 'Yes, it’s already in it' },
       ]}
       value={included ? 'yes' : 'no'}
+    />
+  );
+}
+
+/** Saves bank balances moved by `shiftBalances`. */
+export const balanceWrites = (rows: readonly MonthlyBalance[]): RecordWrite[] =>
+  rows.map((row) => ({
+    type: 'set',
+    collection: 'monthlyBalances',
+    id: recordId.monthlyBalance(row),
+    value: row,
+  }));
+
+/**
+ * For money taken out before a bank balance that's already typed in: whether that balance
+ * includes it. Only the person knows, so nothing is chosen for them.
+ */
+export function InBankChoice({
+  balances,
+  value,
+  onChange,
+}: {
+  /** From `balancesAfter`, oldest first. */
+  balances: readonly MonthlyBalance[];
+  value: 'yes' | 'no' | '';
+  onChange: (value: 'yes' | 'no') => void;
+}) {
+  const latest = balances.at(-1);
+  if (!latest) return null;
+  const others = balances.length - 1;
+  return (
+    <Choices
+      label={`Is it already in the ${formatMoney(latest.startBalance)} you had in the bank at the end of ${formatMonth(previousMonth(latest.month))}${
+        others > 0 ? ` (and ${others} earlier ${others === 1 ? 'balance' : 'balances'})` : ''
+      }?`}
+      onChange={onChange}
+      options={[
+        { value: 'no', label: 'No, add it to the bank' },
+        { value: 'yes', label: 'Yes, it’s already in it' },
+      ]}
+      value={value}
     />
   );
 }

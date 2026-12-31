@@ -91,6 +91,54 @@ test('a withdrawal shows its working, then books the profit', async ({ page }) =
   await expect(page.getByText('Booked profit').first()).toBeVisible();
 });
 
+test('a new investment type is added, chosen and saved with its investment', async ({ page }) => {
+  await open(page, '/investments');
+  await page.getByRole('button', { name: 'Add record' }).click();
+  await page.locator('#quick-add-menu').getByRole('button', { name: 'New investment' }).click();
+  const form = page.getByRole('dialog', { name: 'Add investment', exact: true });
+  await form.getByLabel('Investment Name').fill('Startup shares');
+  await form.getByRole('button', { name: '+ New type' }).click();
+  const type = page.getByRole('dialog', { name: 'Add investment type' });
+  await type.getByLabel('Name').fill('Unlisted Shares');
+  await type.getByLabel('Growth calculation').selectOption('market');
+  await type.getByRole('button', { name: 'Save and select' }).click();
+  // The form behind keeps what was typed; the page used to reload and lose it all.
+  await expect(type).toBeHidden();
+  await expect(form.getByRole('radio', { name: /^Unlisted Shares/ })).toBeChecked();
+  await expect(form.getByLabel('Investment Name')).toHaveValue('Startup shares');
+  await form.getByLabel('Invested Amount (₹)').fill('50000');
+  await form.getByLabel('Current Value (₹)').fill('55000');
+  await form.getByRole('button', { name: 'Save investment' }).click();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Unlisted Shares/ })).toBeVisible();
+});
+
+test('a withdrawal before a bank balance already typed in asks whether it has it', async ({
+  page,
+}) => {
+  await open(page, '/investments');
+  await page.getByRole('button', { name: /^Mutual Funds/ }).click();
+  await page
+    .getByRole('button', { name: /^Withdraw from/ })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog', { name: /^Withdraw from/ });
+  await dialog.getByLabel('Amount withdrawn (₹)').fill('25000');
+  const save = dialog.getByRole('button', { name: 'Save withdrawal' });
+  await expect(save).toBeEnabled();
+  // The sample family's balance for the start of this month closes the last one.
+  const now = new Date();
+  const last = new Date(now.getFullYear(), now.getMonth(), 0);
+  const day = [last.getFullYear(), last.getMonth() + 1, last.getDate()];
+  await dialog
+    .getByLabel('Date', { exact: true })
+    .fill(day.map((part) => String(part).padStart(2, '0')).join('-'));
+  await expect(save).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'No, add it to the bank' }).click();
+  await save.click();
+  await expect(dialog).toBeHidden();
+});
+
 test('quick setup opens a form and moves on once it is saved', async ({ page }) => {
   await open(page, '/?setup');
   const setup = page.getByRole('region', { name: 'Set up your finances' });

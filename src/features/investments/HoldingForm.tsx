@@ -576,6 +576,8 @@ export function HoldingForm({
           onSaved={(value) => {
             setAddingType(false);
             choose('type', value);
+            // A growth picked for another type isn't this one's.
+            setGrowthChoice(null);
           }}
         />
       ) : null}

@@ -1,4 +1,11 @@
-import { monthClose, monthlyTrend, topCategories, type CashflowData } from './cashflow';
+import {
+  balancesAfter,
+  monthClose,
+  monthlyTrend,
+  shiftBalances,
+  topCategories,
+  type CashflowData,
+} from './cashflow';
 
 const data: CashflowData = {
   income: [{ id: 'i', date: '2026-03-02', member: 'A', source: 'Salary', amount: 100_000 }],
@@ -63,4 +70,26 @@ test('smaller categories fold into Other', () => {
     { category: 'B', amount: 20 },
     { category: 'Other', amount: 15 },
   ]);
+});
+
+test('balances after a date are those of later months, and move by every amount named', () => {
+  const rows = [
+    { month: '2027-02', startBalance: 500 },
+    { month: '2026-12', startBalance: 100 },
+    { month: '2027-01', startBalance: 300 },
+  ];
+  expect(balancesAfter(rows, '2026-12-31').map((row) => row.month)).toEqual(['2027-01', '2027-02']);
+  expect(balancesAfter(rows, '2027-02-01')).toEqual([]);
+  // Two entries that raised January both come off it, and nothing goes below zero.
+  expect(
+    shiftBalances(rows, [
+      { months: ['2027-01'], by: -100 },
+      { months: ['2027-01', '2027-02'], by: -50 },
+      { months: undefined, by: -999 },
+    ]),
+  ).toEqual([
+    { month: '2027-02', startBalance: 450 },
+    { month: '2027-01', startBalance: 150 },
+  ]);
+  expect(shiftBalances(rows, [{ months: ['2026-12'], by: -400 }])[0]?.startBalance).toBe(0);
 });

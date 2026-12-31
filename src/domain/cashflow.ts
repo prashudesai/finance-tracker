@@ -1,5 +1,5 @@
 import type { Expense, Income, MonthlyBalance } from '../schema/records';
-import { nextMonth, previousMonth } from './calendar';
+import { nextMonth, previousMonth, roundMoney } from './calendar';
 
 export interface CashflowData {
   income: Income[];
@@ -38,6 +38,32 @@ export function monthTotals({ income, expenses }: Pick<CashflowData, 'income' | 
 
 export const balancesByMonth = ({ monthlyBalances }: Pick<CashflowData, 'monthlyBalances'>) =>
   new Map(monthlyBalances.map((row) => [row.month, row.startBalance]));
+
+/**
+ * Bank balances typed in for after the month of `date`, oldest first. Money moved on `date`
+ * changes the bank only after the last of these, since each may already include it.
+ */
+export const balancesAfter = (balances: readonly MonthlyBalance[], date: string) =>
+  balances
+    .filter((row) => row.month > date.slice(0, 7))
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+/** The balances named in `moves`, each moved by the total of its amounts, never below zero. */
+export function shiftBalances(
+  balances: readonly MonthlyBalance[],
+  moves: readonly { months: readonly string[] | undefined; by: number }[],
+): MonthlyBalance[] {
+  const total = new Map<string, number>();
+  for (const { months = [], by } of moves) {
+    for (const month of months) total.set(month, (total.get(month) ?? 0) + by);
+  }
+  return balances
+    .filter((row) => total.get(row.month))
+    .map((row) => ({
+      ...row,
+      startBalance: Math.max(0, roundMoney(row.startBalance + (total.get(row.month) ?? 0))),
+    }));
+}
 
 /** `transfers` is money moved out to PMS, which reduces what is available. */
 export function closeFrom(

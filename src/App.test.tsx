@@ -861,6 +861,8 @@ test('+ New type in the add form saves the type and chooses it', async () => {
     name: 'Add investment type',
     hidden: true,
   });
+  // Browsers reload the page on a submit from a form inside another form; this one does not.
+  expect(form.contains(dialog)).toBe(false);
   fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Gold' } });
   fireEvent.change(within(dialog).getByLabelText('Growth calculation'), {
     target: { value: 'market' },
@@ -1168,7 +1170,8 @@ describe('needs attention', () => {
       id: 'home',
       type: 'Home Loan',
       member: '',
-      date: `${firstEmi.slice(0, 7)}-01`,
+      // A month before, so the first EMI still comes after the start when today is the 1st.
+      date: `${previousMonth(firstEmi.slice(0, 7))}-01`,
       principal: 10_00_000,
       openingRate: 9,
       openingEmi: 20_000,
@@ -1420,6 +1423,29 @@ test('a withdrawal books profit, and deleting it puts the holding back', async (
   expect(await screen.findByText('No withdrawals recorded yet.')).toBeDefined();
   expect(screen.queryAllByText('+₹16,667')).toHaveLength(0);
   expect(screen.getAllByText('₹1,50,000').length).toBeGreaterThan(0);
+});
+
+test('deleting an investment lowers the bank balances its withdrawals raised', async () => {
+  const month = localDate().slice(0, 7);
+  const date = `${previousMonth(month)}-20`;
+  const taken = (id: string, amount: number) => ({
+    id,
+    holdingId: 'h',
+    date,
+    amount,
+    raised: [month],
+  });
+  renderApp('/investments', {
+    holdings: [fund],
+    withdrawals: [taken('w1', 20_000), taken('w2', 5_000)],
+    monthlyBalances: [{ month, startBalance: 1_65_000 }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: /^Mutual Funds/ }));
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Index fund', hidden: true }));
+  confirm.mockRestore();
+  await waitFor(() => expect(useTracker.getState().data.withdrawals).toEqual([]));
+  expect(useTracker.getState().data.monthlyBalances).toEqual([{ month, startBalance: 1_40_000 }]);
 });
 
 test('money added on the day a value was checked raises the value too, unless already in it', async () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { addDays } from '../../domain/calendar';
+import { balancesAfter, shiftBalances } from '../../domain/cashflow';
 import { checksFrom, holdingValue, shiftChecks, withdrawalLedger } from '../../domain/holdings';
 import type { Holding, Valuation, Withdrawal } from '../../schema/holdings';
 import { useTracker } from '../../store/tracker';
@@ -7,7 +8,7 @@ import { Field } from '../../ui/Field';
 import { formatMoney, formatPercent, localDate } from '../../ui/format';
 import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
-import { checkWrites, InValueChoice } from './InValue';
+import { balanceWrites, checkWrites, InBankChoice, InValueChoice } from './InValue';
 
 const DRAFT = 'draft';
 
@@ -21,6 +22,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
   const [after, setAfter] = useState('');
   const [afterEdited, setAfterEdited] = useState(false);
   const [included, setIncluded] = useState(false);
+  const [inBank, setInBank] = useState<'yes' | 'no' | ''>('');
 
   const taken = Number(amount);
   const before = date >= holding.date ? holdingValue(holding, data, date) : 0;
@@ -36,7 +38,10 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
           : left !== '' && !(remaining >= 0)
             ? 'Enter the value left, zero or more.'
             : null;
+  // The bank balances typed in for later may or may not have it already.
+  const typedAfter = date === '' ? [] : balancesAfter(data.monthlyBalances, date);
   const ready = !error && amount !== '' && left !== '';
+  const answered = typedAfter.length === 0 || inBank !== '';
 
   const withdrawal: Withdrawal = {
     id: DRAFT,
@@ -66,7 +71,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
       className={ui.form}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!ready) return;
+        if (!ready || !answered) return;
         const id = crypto.randomUUID();
         const valuationId = crypto.randomUUID();
         const lowered = included
@@ -76,6 +81,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
               later.map((row) => row.id),
               -taken,
             );
+        const raised = inBank === 'no' ? typedAfter.map((row) => row.month) : [];
         commit([
           {
             type: 'set',
@@ -92,9 +98,11 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
               id,
               valuationId,
               ...(lowered.length > 0 ? { shifted: lowered.map((row) => row.id) } : {}),
+              ...(raised.length > 0 ? { raised } : {}),
             },
           },
           ...checkWrites(lowered),
+          ...balanceWrites(shiftBalances(data.monthlyBalances, [{ months: raised, by: taken }])),
         ]);
         onDone();
       }}
@@ -102,7 +110,11 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
       <Field label="Date">
         <input
           max={today}
-          onChange={(event) => setDate(event.target.value)}
+          onChange={(event) => {
+            setDate(event.target.value);
+            // The answer was about the balances after the other date.
+            setInBank('');
+          }}
           type="date"
           value={date}
         />
@@ -127,6 +139,11 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
             no="No, take it out of the value"
             onChange={setIncluded}
           />
+        </div>
+      ) : null}
+      {typedAfter.length > 0 ? (
+        <div className={ui.formWide}>
+          <InBankChoice balances={typedAfter} onChange={setInBank} value={inBank} />
         </div>
       ) : null}
       {error && (amount !== '' || date !== today) ? (
@@ -171,7 +188,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
         </div>
       ) : null}
       <div className={ui.formActions}>
-        <button className={ui.button} disabled={!ready} type="submit">
+        <button className={ui.button} disabled={!ready || !answered} type="submit">
           Save withdrawal
         </button>
       </div>

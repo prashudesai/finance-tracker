@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { date, id, money, name, notes, number, positiveMoney } from './fields';
+import { date, id, money, month, name, notes, number, positiveMoney } from './fields';
 
 export const PMS_TYPE = 'Stallion PMS';
 
@@ -147,6 +147,11 @@ export const withdrawalSchema = z.object({
    * saved. Deleting it moves them back.
    */
   shifted: z.array(id).max(400).optional(),
+  /**
+   * Months whose opening bank balance, typed in after it, didn't include it, so it was raised by
+   * its amount when it was saved. Deleting it lowers them again.
+   */
+  raised: z.array(month).max(400).optional(),
 });
 
 export type Withdrawal = z.infer<typeof withdrawalSchema>;

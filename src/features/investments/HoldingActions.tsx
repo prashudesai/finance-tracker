@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { RecordWrite } from '../../data/repository';
 import { isAccountNumber } from '../../domain/activity';
 import type { CategoryRow, PositionRow } from '../../domain/analytics/positions';
+import { shiftBalances } from '../../domain/cashflow';
 import { averageMonthlyPayout, returnMeasure, valueHistory } from '../../domain/holdings';
 import { IRREGULAR } from '../../schema/holdings';
 import { useSettings, useTracker } from '../../store/tracker';
@@ -15,6 +16,7 @@ import styles from './CategoryDetail.module.css';
 import { AmountForm, ContributionForm, PayoutForm } from './HoldingEntryForms';
 import { HoldingForm } from './HoldingForm';
 import { HoldingHistory } from './HoldingHistory';
+import { balanceWrites } from './InValue';
 import { counted, receivedWrites } from './payouts';
 import { WithdrawForm } from './WithdrawForm';
 
@@ -60,6 +62,15 @@ function HoldingCard({
       ...data.withdrawals
         .filter((item) => item.holdingId === holding.id)
         .map((item): RecordWrite => ({ type: 'delete', collection: 'withdrawals', id: item.id })),
+      // Bank balances its withdrawals raised come back down with them.
+      ...balanceWrites(
+        shiftBalances(
+          data.monthlyBalances,
+          data.withdrawals
+            .filter((item) => item.holdingId === holding.id)
+            .map((item) => ({ months: item.raised, by: -item.amount })),
+        ),
+      ),
       ...data.interestCredits
         .filter((item) => item.holdingId === holding.id)
         .map((item): RecordWrite => ({

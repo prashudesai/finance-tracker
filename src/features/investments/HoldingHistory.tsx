@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { shiftBalances } from '../../domain/cashflow';
 import { financialYearLabel, financialYearRange, financialYearStart } from '../../domain/calendar';
 import {
   checksFrom,
@@ -17,7 +18,7 @@ import { Field } from '../../ui/Field';
 import { formatDay, formatMoney, localDate, signedMoney } from '../../ui/format';
 import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
-import { checkWrites, InValueChoice } from './InValue';
+import { balanceWrites, checkWrites, InValueChoice } from './InValue';
 
 type View = 'contributions' | 'withdrawals' | 'interest' | 'eps';
 
@@ -100,6 +101,12 @@ function WithdrawalHistory({ holding }: { holding: Holding }) {
               // Checks it lowered go back up.
               writes.push(
                 ...checkWrites(shiftChecks(data.valuations, saved?.shifted, saved?.amount ?? 0)),
+                // Bank balances it raised come back down.
+                ...balanceWrites(
+                  shiftBalances(data.monthlyBalances, [
+                    { months: saved?.raised, by: -(saved?.amount ?? 0) },
+                  ]),
+                ),
               );
               commit(writes);
             }}

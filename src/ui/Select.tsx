@@ -111,17 +111,21 @@ function AddValueForm({
   );
 }
 
-/** The "+ Add new…" dialog, for menus as well as dropdowns. */
+/**
+ * The "+ Add new…" dialog, for menus as well as dropdowns. It's placed outside whatever opened
+ * it: browsers stop a submit inside another form from reaching the app, and reload the page.
+ */
 export function AddValueDialog(props: {
   list: CustomList;
   existing: string[];
   onCancel: () => void;
   onSaved: (value: string) => void;
 }) {
-  return (
+  return createPortal(
     <Modal onClose={props.onCancel} title={`Add ${LABELS[props.list].toLowerCase()}`}>
       <AddValueForm {...props} />
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
 
@@ -188,20 +192,17 @@ export const Select = forwardRef<HTMLSelectElement, Props>(function Select(
         ))}
         {addTo && canEdit ? <option value={ADD_NEW}>+ Add new…</option> : null}
       </select>
-      {adding && addTo
-        ? createPortal(
-            <AddValueDialog
-              existing={options}
-              list={addTo}
-              onCancel={() => setAdding(false)}
-              onSaved={(value) => {
-                setAdding(false);
-                setPending(value);
-              }}
-            />,
-            document.body,
-          )
-        : null}
+      {adding && addTo ? (
+        <AddValueDialog
+          existing={options}
+          list={addTo}
+          onCancel={() => setAdding(false)}
+          onSaved={(value) => {
+            setAdding(false);
+            setPending(value);
+          }}
+        />
+      ) : null}
     </>
   );
 });
