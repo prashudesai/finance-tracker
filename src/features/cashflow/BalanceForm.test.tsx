@@ -129,3 +129,11 @@ test('saving a balance that has not changed asks nothing and writes nothing', ()
   expect(confirm).not.toHaveBeenCalled();
   expect(commit).not.toHaveBeenCalled();
 });
+
+test('money taken out of investments is named, as the balance should have it', () => {
+  const withdrawals = [{ id: 'w', holdingId: 'h', date: '2026-12-20', amount: 25_000 }];
+  const holdings = [{ id: 'h', date: '2026-06-01' }] as TrackerData['holdings'];
+  show({ ...opened, holdings, withdrawals });
+  expect(working()).toContain('Should be left ₹1,45,000');
+  expect(screen.getByText(/counts ₹25,000 you took out of investments/)).toBeDefined();
+});

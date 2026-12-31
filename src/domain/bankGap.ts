@@ -4,6 +4,7 @@ import type { Loan } from '../schema/records';
 import { closeMonth, monthCloser } from './analytics/houseExpense';
 import { trackingStart } from './analytics/flows';
 import { previousMonth, roundMoney } from './calendar';
+import type { MonthClose } from './cashflow';
 
 /** Gaps below this are everyday spending nobody records, whatever the household's size. */
 const SMALL_GAP = 5_000;
@@ -29,6 +30,18 @@ function median(values: number[]) {
   return sorted.length % 2 ? upper : ((sorted[middle - 1] ?? 0) + upper) / 2;
 }
 
+/** The usual unrecorded amount over the closed months before `month`, or null with too few. */
+export function usualUnrecorded(closeOf: (month: string) => MonthClose, month: string) {
+  const earlier: number[] = [];
+  let key = month;
+  for (let step = 0; step < LOOK_BACK; step++) {
+    key = previousMonth(key);
+    const gap = closeOf(key).unrecorded;
+    if (gap !== null) earlier.push(Math.max(0, gap));
+  }
+  return earlier.length >= 2 ? roundMoney(median(earlier)) : null;
+}
+
 /**
  * A closed month whose bank balance is far from what the records explain, with the entries
  * that may be the reason. Missing money is unusual at one and a half times the median of
@@ -42,15 +55,7 @@ export function bankGap(data: TrackerData, month: string): BankGap | null {
   const amount = roundMoney(Math.abs(unrecorded));
   if (amount < SMALL_GAP) return null;
 
-  const closeOf = monthCloser(data);
-  const earlier: number[] = [];
-  let key = month;
-  for (let step = 0; step < LOOK_BACK; step++) {
-    key = previousMonth(key);
-    const gap = closeOf(key).unrecorded;
-    if (gap !== null) earlier.push(Math.max(0, gap));
-  }
-  const usual = earlier.length >= 2 ? roundMoney(median(earlier)) : null;
+  const usual = usualUnrecorded(monthCloser(data), month);
   const direction = unrecorded > 0 ? 'missing' : 'extra';
   if (direction === 'missing' && amount <= (usual === null ? income * 0.25 : usual * 1.5)) {
     return null;

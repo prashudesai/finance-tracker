@@ -7,6 +7,7 @@ import { withdrawalSchema, type Holding } from '../../schema/holdings';
 import type { MonthlyBalance } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
 import { HoldingHistory } from './HoldingHistory';
+import { MaturityActions } from './MaturityActions';
 import { WithdrawForm } from './WithdrawForm';
 
 const bond = {
@@ -74,6 +75,9 @@ function withdraw(date: string) {
 test('money taken out this month goes to the bank with nothing to answer', () => {
   withdraw(TODAY);
   expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.getByRole('status').textContent).toBe(
+    'In the bank: ₹1,40,000 → ₹1,65,000, ready to spend or invest.',
+  );
   fireEvent.click(save());
   expect(figures()).toEqual({ bank: 1_65_000, netWorth: 3_40_000, unrecorded: 10_000 });
 });
@@ -84,9 +88,9 @@ test('a balance typed in without it is raised, and lowered again if it is delete
   expect(
     screen.getByText(/already in the ₹1,40,000 you had in the bank at the end of December 2026/),
   ).toBeDefined();
-  // Only the person knows, so it waits for an answer.
-  expect(save().disabled).toBe(true);
-  fireEvent.click(screen.getByRole('radio', { name: 'No, add it to the bank' }));
+  // It's added without having to be asked.
+  expect(screen.getByRole('radio', { name: 'No, add it to the bank' }).ariaChecked).toBe('true');
+  expect(screen.getByRole('status').textContent).toContain('₹1,40,000 → ₹1,65,000');
   fireEvent.click(save());
   // It moves from the investment to the bank, and isn't taken for spending.
   expect(figures()).toEqual({ ...before, bank: 1_65_000 });
@@ -101,15 +105,48 @@ test('a balance typed in without it is raised, and lowered again if it is delete
   expect(figures()).toEqual(before);
 });
 
-test('a balance that already has it stays as typed', () => {
-  withdraw('2026-12-31');
+test('a balance that already has it stays as typed, whether worked out or chosen', () => {
+  const { unmount } = withdraw('2026-12-31');
   fireEvent.click(screen.getByRole('radio', { name: /already in it/ }));
+  expect(screen.getByRole('status').textContent).toBe('Your bank balance stays at ₹1,40,000.');
   fireEvent.click(save());
   expect(now().monthlyBalances).toEqual(closed.monthlyBalances);
-  expect(now().withdrawals[0]).not.toHaveProperty('raised');
+  // Settled, so Money doesn't ask about it.
+  expect(now().withdrawals[0]?.raised).toEqual([]);
+
+  unmount();
+  // ₹25,000 more than the records explain: the balance was read after the money came in.
+  const [opening] = closed.monthlyBalances;
+  if (!opening) throw new Error('No opening balance');
+  const read = [opening, { month: '2027-01', startBalance: 1_75_000 }];
+  useTracker.setState({ data: { ...closed, monthlyBalances: read } });
+  withdraw('2026-12-31');
+  expect(screen.getByRole('radio', { name: /already in it/ }).ariaChecked).toBe('true');
+  fireEvent.click(save());
+  expect(now().monthlyBalances).toEqual(read);
+  expect(closeMonth(now(), '2026-12').unrecorded).toBe(0);
 });
 
-test('every later balance is raised, and another date asks again', () => {
+test('with no bank balance typed in, it says where to add one', () => {
+  useTracker.setState({ data: { ...closed, monthlyBalances: [] } });
+  withdraw(TODAY);
+  expect(screen.getByRole('status').textContent).toMatch(/Enter your bank balance on Money/);
+});
+
+test('a deposit marked Received goes to the bank too', () => {
+  render(
+    <MaturityActions
+      fallback={null}
+      label="Bond matured"
+      maturity={{ holdingId: 'bond', date: '2026-12-31', value: 2_00_000 }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /^Principal received/ }));
+  expect(figures()).toEqual({ bank: 3_40_000, netWorth: 3_40_000, unrecorded: 10_000 });
+  expect(now().withdrawals[0]?.raised).toEqual(['2027-01']);
+});
+
+test('every later balance can be raised, and another date is worked out afresh', () => {
   const november: MonthlyBalance = { month: '2026-11', startBalance: 20_000 };
   useTracker.setState({
     data: { ...closed, monthlyBalances: [...closed.monthlyBalances, november] },
@@ -119,7 +156,8 @@ test('every later balance is raised, and another date asks again', () => {
   fireEvent.click(screen.getByRole('radio', { name: 'No, add it to the bank' }));
   fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-10' } });
   expect(screen.getByText(/and 1 earlier balance\)/)).toBeDefined();
-  expect(save().disabled).toBe(true);
+  // December opened ₹30,000 higher than November's records explain, so it has it already.
+  expect(screen.getByRole('radio', { name: /already in it/ }).ariaChecked).toBe('true');
   fireEvent.click(screen.getByRole('radio', { name: 'No, add it to the bank' }));
   fireEvent.click(save());
   const balances = new Map(now().monthlyBalances.map((row) => [row.month, row.startBalance]));

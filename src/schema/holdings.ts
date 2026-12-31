@@ -148,8 +148,9 @@ export const withdrawalSchema = z.object({
    */
   shifted: z.array(id).max(400).optional(),
   /**
-   * Months whose opening bank balance, typed in after it, didn't include it, so it was raised by
-   * its amount when it was saved. Deleting it lowers them again.
+   * Months whose opening bank balance, typed in for after it, didn't include it, so it was
+   * raised by its amount. Deleting it lowers them again. Empty when they're right as typed, and
+   * missing when it hasn't been settled, as with a balance typed in since.
    */
   raised: z.array(month).max(400).optional(),
 });

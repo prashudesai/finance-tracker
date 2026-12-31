@@ -1,0 +1,31 @@
+.rows {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The choices sit under the investment's name on phones, and beside it with room to. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.choices {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .choices {
+    width: 100%;
+  }
+
+  .choices button {
+    flex: 1;
+  }
+}

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { addDays } from '../../domain/calendar';
+import { bankBalances } from '../../domain/analytics/netWorth';
 import { balancesAfter, shiftBalances } from '../../domain/cashflow';
 import { checksFrom, holdingValue, shiftChecks, withdrawalLedger } from '../../domain/holdings';
+import { monthsToRaise, raisedBalances } from '../../domain/withdrawnMoney';
 import type { Holding, Valuation, Withdrawal } from '../../schema/holdings';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
@@ -22,7 +24,8 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
   const [after, setAfter] = useState('');
   const [afterEdited, setAfterEdited] = useState(false);
   const [included, setIncluded] = useState(false);
-  const [inBank, setInBank] = useState<'yes' | 'no' | ''>('');
+  // Null until it's changed by hand, so the answer worked out from the records shows.
+  const [picked, setPicked] = useState<'yes' | 'no' | null>(null);
 
   const taken = Number(amount);
   const before = date >= holding.date ? holdingValue(holding, data, date) : 0;
@@ -38,10 +41,12 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
           : left !== '' && !(remaining >= 0)
             ? 'Enter the value left, zero or more.'
             : null;
-  // The bank balances typed in for later may or may not have it already.
-  const typedAfter = date === '' ? [] : balancesAfter(data.monthlyBalances, date);
   const ready = !error && amount !== '' && left !== '';
-  const answered = typedAfter.length === 0 || inBank !== '';
+  // It goes to the bank. A balance typed in for later is raised, unless it has it already.
+  const typedAfter = ready ? balancesAfter(data.monthlyBalances, date) : [];
+  const missing = ready ? monthsToRaise(data, { date, amount: taken }) : [];
+  const inBank = picked ?? (missing.length > 0 ? 'no' : 'yes');
+  const raised = inBank === 'no' ? typedAfter.map((row) => row.month) : [];
 
   const withdrawal: Withdrawal = {
     id: DRAFT,
@@ -62,6 +67,15 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
         date,
       ).entries.find((row) => row.id === DRAFT)
     : undefined;
+  const month = today.slice(0, 7);
+  const bank = bankBalances(data)(month);
+  const bankAfter = ready
+    ? bankBalances({
+        ...data,
+        withdrawals: [...data.withdrawals, withdrawal],
+        monthlyBalances: raisedBalances(data.monthlyBalances, raised, taken),
+      })(month)
+    : bank;
   const invested = entry ? withdrawalLedger(holding, data, date).invested : 0;
   // The value left after covers its own day; checks after it may not have taken it out.
   const later = date === '' ? [] : checksFrom(holding.id, data.valuations, addDays(date, 1));
@@ -71,7 +85,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
       className={ui.form}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!ready || !answered) return;
+        if (!ready) return;
         const id = crypto.randomUUID();
         const valuationId = crypto.randomUUID();
         const lowered = included
@@ -81,7 +95,6 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
               later.map((row) => row.id),
               -taken,
             );
-        const raised = inBank === 'no' ? typedAfter.map((row) => row.month) : [];
         commit([
           {
             type: 'set',
@@ -98,7 +111,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
               id,
               valuationId,
               ...(lowered.length > 0 ? { shifted: lowered.map((row) => row.id) } : {}),
-              ...(raised.length > 0 ? { raised } : {}),
+              ...(typedAfter.length > 0 ? { raised } : {}),
             },
           },
           ...checkWrites(lowered),
@@ -113,7 +126,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
           onChange={(event) => {
             setDate(event.target.value);
             // The answer was about the balances after the other date.
-            setInBank('');
+            setPicked(null);
           }}
           type="date"
           value={date}
@@ -143,8 +156,22 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
       ) : null}
       {typedAfter.length > 0 ? (
         <div className={ui.formWide}>
-          <InBankChoice balances={typedAfter} onChange={setInBank} value={inBank} />
+          <InBankChoice balances={typedAfter} onChange={setPicked} value={inBank} />
         </div>
+      ) : null}
+      {ready ? (
+        <p className={`${ui.caption} ${ui.formWide}`} role="status">
+          {bank === null || bankAfter === null ? (
+            'Enter your bank balance on Money, and this is added to it.'
+          ) : bankAfter > bank ? (
+            <span>
+              In the bank: {formatMoney(bank)} → <strong>{formatMoney(bankAfter)}</strong>, ready to
+              spend or invest.
+            </span>
+          ) : (
+            `Your bank balance stays at ${formatMoney(bank)}.`
+          )}
+        </p>
       ) : null}
       {error && (amount !== '' || date !== today) ? (
         <p className={`${ui.fieldError} ${ui.formWide}`} role="alert">
@@ -188,7 +215,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
         </div>
       ) : null}
       <div className={ui.formActions}>
-        <button className={ui.button} disabled={!ready || !answered} type="submit">
+        <button className={ui.button} disabled={!ready} type="submit">
           Save withdrawal
         </button>
       </div>

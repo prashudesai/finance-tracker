@@ -57,7 +57,7 @@ export const balanceWrites = (rows: readonly MonthlyBalance[]): RecordWrite[] =>
 
 /**
  * For money taken out before a bank balance that's already typed in: whether that balance
- * includes it. Only the person knows, so nothing is chosen for them.
+ * includes it. The form works out the likely answer, and it can be changed here.
  */
 export function InBankChoice({
   balances,
@@ -66,7 +66,7 @@ export function InBankChoice({
 }: {
   /** From `balancesAfter`, oldest first. */
   balances: readonly MonthlyBalance[];
-  value: 'yes' | 'no' | '';
+  value: 'yes' | 'no';
   onChange: (value: 'yes' | 'no') => void;
 }) {
   const latest = balances.at(-1);

@@ -1,9 +1,10 @@
 {
-  "version": "1.64.1",
+  "version": "1.65.0",
   "released": "2027-01-01",
   "notes": [
+    "Money you withdraw from an investment goes to your bank balance by itself, ready to spend or invest, and the form shows the balance before and after",
+    "Money lists recent withdrawals that may be missing from your bank balance, and adds each one with a tap",
     "Adding a new investment type works again: it's saved and chosen, and the rest of the form stays filled in",
-    "A withdrawal dated before a bank balance you've already typed in asks whether that balance includes it, and adds it if not",
     "Set bank balance takes what's left at month end, keeps the opening balance, and shows how unrecorded spending is worked out",
     "Your tracker opens almost at once on a device you've used before, while it checks for changes in the background",
     "A family member's tracker opens in about half the time",
@@ -12,7 +13,6 @@
     "Income shows last year until the new financial year has a full month of income",
     "A new year's budget can start from last year's plan, with a reminder to plan it from mid-March",
     "Import tabs stay on one line on phones, and the salary chart shows exact amounts such as ₹1.45L",
-    "Text size: choose Standard, Large or Largest in Settings › Appearance, and the smallest text is larger for everyone",
-    "Pop-up panels are solid and easier to read in light mode"
+    "Text size: choose Standard, Large or Largest in Settings › Appearance, and the smallest text is larger for everyone"
   ]
 }

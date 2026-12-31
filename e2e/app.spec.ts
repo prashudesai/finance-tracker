@@ -113,7 +113,7 @@ test('a new investment type is added, chosen and saved with its investment', asy
   await expect(page.getByRole('button', { name: /^Unlisted Shares/ })).toBeVisible();
 });
 
-test('a withdrawal before a bank balance already typed in asks whether it has it', async ({
+test('a withdrawal is added to the bank, even before a balance already typed in', async ({
   page,
 }) => {
   await open(page, '/investments');
@@ -133,8 +133,12 @@ test('a withdrawal before a bank balance already typed in asks whether it has it
   await dialog
     .getByLabel('Date', { exact: true })
     .fill(day.map((part) => String(part).padStart(2, '0')).join('-'));
-  await expect(save).toBeDisabled();
-  await dialog.getByRole('radio', { name: 'No, add it to the bank' }).click();
+  await expect(dialog.getByRole('radio', { name: 'No, add it to the bank' })).toBeChecked();
+  const status = await dialog.getByRole('status').innerText();
+  const [before = 0, after = 0] = [...status.matchAll(/₹([\d,]+)/g)].map((match) =>
+    Number(match[1]?.replaceAll(',', '')),
+  );
+  expect(after - before).toBe(25_000);
   await save.click();
   await expect(dialog).toBeHidden();
 });

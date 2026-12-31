@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { withdrawnToBank } from '../../domain/analytics/flows';
 import { checkClosing } from '../../domain/analytics/houseExpense';
 import { canCloseMonth } from '../../domain/analytics/reviews';
 import { lastDayOfMonth, nextMonth } from '../../domain/calendar';
@@ -24,6 +25,7 @@ function ClosingCheck({ month, closing }: { month: string; closing: number | nul
   }
   const { opening, moved, expected, unrecorded } = check;
   const over = unrecorded !== null && unrecorded < 0;
+  const returned = withdrawnToBank(data).get(month) ?? 0;
   return (
     <>
       <dl aria-label="How it adds up" className={styles.working}>
@@ -46,6 +48,12 @@ function ClosingCheck({ month, closing }: { month: string; closing: number | nul
           </div>
         )}
       </dl>
+      {returned > 0 ? (
+        <p className={`${ui.caption} ${styles.wide}`}>
+          This counts {formatMoney(returned)} you took out of investments, so your bank balance
+          should have it too.
+        </p>
+      ) : null}
       {over ? (
         <p className={`${ui.caption} ${styles.wide}`}>
           Check the balances, and for income that isn't recorded.

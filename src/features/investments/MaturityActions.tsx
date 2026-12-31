@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
+import { balancesAfter, shiftBalances } from '../../domain/cashflow';
+import { monthsToRaise } from '../../domain/withdrawnMoney';
 import { useTracker } from '../../store/tracker';
 import { formatMoney, localDate } from '../../ui/format';
 import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import styles from './CategoryDetail.module.css';
+import { balanceWrites } from './InValue';
 
 /**
  * Principal received, right where a maturing holding is listed: it's taken out in full as a
@@ -22,6 +25,7 @@ export function MaturityActions({
 }) {
   const canEdit = useTracker((state) => state.canEdit);
   const commit = useTracker((state) => state.commit);
+  const data = useTracker((state) => state.data);
   const [entering, setEntering] = useState(false);
   const [amount, setAmount] = useState(String(Math.round(maturity.value)));
   if (!canEdit) return fallback;
@@ -33,6 +37,9 @@ export function MaturityActions({
   const receive = (received: number) => {
     const id = crypto.randomUUID();
     const valuationId = crypto.randomUUID();
+    // It goes to the bank, so a balance typed in since that doesn't have it is raised.
+    const settled = balancesAfter(data.monthlyBalances, date).length > 0;
+    const raised = monthsToRaise(data, { date, amount: received });
     commit([
       // Nothing is left in it afterwards, so the holding shows as closed.
       {
@@ -45,8 +52,16 @@ export function MaturityActions({
         type: 'set',
         collection: 'withdrawals',
         id,
-        value: { id, holdingId: maturity.holdingId, date, amount: received, valuationId },
+        value: {
+          id,
+          holdingId: maturity.holdingId,
+          date,
+          amount: received,
+          valuationId,
+          ...(settled ? { raised } : {}),
+        },
       },
+      ...balanceWrites(shiftBalances(data.monthlyBalances, [{ months: raised, by: received }])),
     ]);
   };
 

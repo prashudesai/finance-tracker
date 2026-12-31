@@ -21,6 +21,7 @@ import ui from '../../ui/ui.module.css';
 import { OtherMoneyIn } from './OtherMoneyIn';
 import styles from './CashFlowPage.module.css';
 import { Commitments } from './Commitments';
+import { LeftOutPrompt } from './LeftOutPrompt';
 import { MonthFlow } from './MonthFlow';
 import { MoneyFlowChart } from './MoneyFlowChart';
 import { moneyFlow } from '../../domain/moneyFlow';
@@ -279,6 +280,7 @@ export function CashFlowPage() {
           Review this month
         </button>
       ) : null}
+      {data === household ? <LeftOutPrompt today={today} /> : null}
       {/* On wide screens the balance sits beside what is coming up and the statement import. */}
       <div className={styles.top}>
         {/* One card: the balance, then where the month's money went. */}
