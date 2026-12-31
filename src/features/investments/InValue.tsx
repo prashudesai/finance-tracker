@@ -4,6 +4,7 @@ import type { Valuation } from '../../schema/holdings';
 import type { MonthlyBalance } from '../../schema/records';
 import { Choices } from '../../ui/Choices';
 import { formatDay, formatMoney, formatMonth } from '../../ui/format';
+import ui from '../../ui/ui.module.css';
 
 /** Saves checks moved by `shiftChecks`. */
 export const checkWrites = (rows: readonly Valuation[]): RecordWrite[] =>
@@ -84,5 +85,23 @@ export function InBankChoice({
       ]}
       value={value}
     />
+  );
+}
+
+/** The bank before and after money comes in, ready to spend or invest. */
+export function BankEffect({ before, after }: { before: number | null; after: number | null }) {
+  return (
+    <p className={`${ui.caption} ${ui.formWide}`} role="status">
+      {before === null || after === null ? (
+        'Enter your bank balance on Money, and this is added to it.'
+      ) : after > before ? (
+        <span>
+          In the bank: {formatMoney(before)} → <strong>{formatMoney(after)}</strong>, ready to spend
+          or invest.
+        </span>
+      ) : (
+        `Your bank balance stays at ${formatMoney(before)}.`
+      )}
+    </p>
   );
 }

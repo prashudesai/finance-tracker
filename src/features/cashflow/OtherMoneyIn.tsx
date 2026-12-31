@@ -1,7 +1,8 @@
 import { ArrowDownToLine, Landmark } from 'lucide-react';
 import type { TrackerData } from '../../data/repository';
 import { holdingDisplayName } from '../../domain/activity';
-import { trackingStart } from '../../domain/analytics/flows';
+import { loanReceipts, trackingStart } from '../../domain/analytics/flows';
+import { loanName } from '../../domain/borrowedMoney';
 import { formatDay, formatMoney } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
 import styles from './OtherMoneyIn.module.css';
@@ -14,9 +15,6 @@ interface Row {
   detail: string;
   loan: boolean;
 }
-
-/** A loan's name: its type, with "loan" added when the type doesn't say it. */
-const loanName = (type: string) => (/loan/i.test(type) ? type : `${type} loan`);
 
 /**
  * Money that reached the bank in a month without being income, listed under it: taken out of
@@ -42,29 +40,16 @@ export function OtherMoneyIn({ data, month }: { data: TrackerData; month: string
   // Loans count from when tracking began, as the bank check counts them.
   if (since !== null && month >= since) {
     for (const loan of data.loans) {
-      if (!loan.toBank) continue;
-      const name = loanName(loan.type);
-      if (loan.date.startsWith(month)) {
+      for (const { id, date, amount, topup, toBank } of loanReceipts(loan)) {
+        if (!toBank || !date.startsWith(month)) continue;
         rows.push({
-          id: loan.id,
-          date: loan.date,
-          amount: loan.principal,
-          title: name,
-          detail: 'Loan received',
+          id,
+          date,
+          amount,
+          title: loanName(loan.type),
+          detail: topup ? 'Top-up received' : 'Loan received',
           loan: true,
         });
-      }
-      for (const change of loan.changes) {
-        if (change.type === 'topup' && change.amount && change.date.startsWith(month)) {
-          rows.push({
-            id: change.id,
-            date: change.date,
-            amount: change.amount,
-            title: name,
-            detail: 'Top-up received',
-            loan: true,
-          });
-        }
       }
     }
   }

@@ -19,7 +19,7 @@ export interface BankGap {
   usual: number | null;
   /** Investments begun that month and not marked as paid from the bank, closest amount first. */
   holdings: Holding[];
-  /** Loans begun that month and not marked as paid into the bank, closest amount first. */
+  /** Loans begun that month with nothing said of where the money went, closest amount first. */
   loans: Loan[];
 }
 
@@ -85,7 +85,7 @@ export function bankGap(data: TrackerData, month: string): BankGap | null {
     loans:
       direction === 'extra'
         ? data.loans
-            .filter((row) => !row.toBank && inMonth(row) && explains(row.principal))
+            .filter((row) => row.toBank === undefined && inMonth(row) && explains(row.principal))
             .sort((a, b) => b.principal - a.principal)
         : [],
   };

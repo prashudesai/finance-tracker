@@ -76,3 +76,24 @@ test('tapping the month opens a month picker that jumps straight there, within r
   fireEvent.change(picker, { target: { value: '2027-01' } });
   expect(onMonth).not.toHaveBeenCalled();
 });
+
+test('more going out than the bank had is said in words, as the bank never goes below zero', () => {
+  render(
+    <MonthFlow
+      bank={0}
+      current="2026-11"
+      earliest="2025-11"
+      explainer={null}
+      income={10_000}
+      invested={0}
+      month="2026-11"
+      onBank={() => undefined}
+      onMonth={() => undefined}
+      repaid={0}
+      spent={45_000}
+      started={20_000}
+      unrecorded={0}
+    />,
+  );
+  expect(screen.getByText(/₹15,000 more went out than the bank had/)).toBeDefined();
+});

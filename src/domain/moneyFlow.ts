@@ -25,7 +25,7 @@ const CATEGORIES = 5;
 /**
  * A month's money from where it came to where it went, for the Cash flow chart. It uses the
  * same figures as the month's summary: recorded spending without loan repayments, the
- * unrecorded house expense, repayments, what was invested from income, and what's left,
+ * unrecorded house expense, repayments, what was invested from income, and what the bank gained,
  * with anything taken out of investments coming in beside income.
  */
 export function moneyFlow(
@@ -83,7 +83,7 @@ export function moneyFlow(
     { key: 'unrecorded', label: 'Unrecorded', amount: unrecorded },
     { key: 'emis', label: 'Loan EMIs', amount: repaid },
     { key: 'invested', label: 'Invested', amount: invested },
-    { key: 'left', label: 'Left over', amount: Math.max(0, left) },
+    { key: 'left', label: 'Added to bank', amount: Math.max(0, left) },
   ]
     .map((node) => ({ ...node, amount: roundMoney(node.amount) }))
     .filter((node) => node.amount > 0);

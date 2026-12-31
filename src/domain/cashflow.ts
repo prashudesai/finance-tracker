@@ -65,6 +65,15 @@ export function shiftBalances(
     }));
 }
 
+/** Every balance, with the ones in `changed` in place of their own months'. */
+export function replaceBalances(
+  balances: readonly MonthlyBalance[],
+  changed: readonly MonthlyBalance[],
+): MonthlyBalance[] {
+  const byMonth = new Map(changed.map((row) => [row.month, row]));
+  return balances.map((row) => byMonth.get(row.month) ?? row);
+}
+
 /** `transfers` is money moved out to PMS, which reduces what is available. */
 export function closeFrom(
   monthly: Map<string, MonthTotals>,

@@ -135,5 +135,5 @@ test('money taken out of investments is named, as the balance should have it', (
   const holdings = [{ id: 'h', date: '2026-06-01' }] as TrackerData['holdings'];
   show({ ...opened, holdings, withdrawals });
   expect(working()).toContain('Should be left ₹1,45,000');
-  expect(screen.getByText(/counts ₹25,000 you took out of investments/)).toBeDefined();
+  expect(screen.getByText(/counts ₹25,000 you took out of investments, so/)).toBeDefined();
 });

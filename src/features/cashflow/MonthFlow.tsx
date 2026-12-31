@@ -16,9 +16,10 @@ interface Part {
 const SWIPE = 50;
 
 /**
- * The month as a flow: income at the top, what went out under it, and what's left over,
- * each with its share of income, and one bar showing how the income was split. Swipe it, or
- * use the arrows, to move between months; the whole page follows.
+ * The month as a flow. What's left leads: the bank balance the month started with, and income,
+ * withdrawals and loans that came in, less what went out. Then what came in and went out, and
+ * one bar showing how it was split. Swipe it, or use the arrows, to move between months; the
+ * whole page follows.
  */
 export function MonthFlow({
   income,
@@ -31,6 +32,7 @@ export function MonthFlow({
   explainer,
   flow,
   bank = null,
+  started = null,
   onBank,
   stepper = true,
   picker = false,
@@ -58,9 +60,15 @@ export function MonthFlow({
   explainer: ReactNode;
   /** A chart of where the money went, in place of the rows; drawn when opened. */
   flow?: (open: boolean) => ReactNode;
-  /** The household's money in the bank at the end of the month, or so far in this one. */
+  /**
+   * The household's money in the bank at the end of the month, or so far in this one: what's
+   * left to spend or invest. Null without a balance, or for one person, whose own money in and
+   * out is all there is to go by.
+   */
   bank?: number | null;
-  /** Opens the bank balances. */
+  /** The bank balance the month started with. */
+  started?: number | null;
+  /** Opens the bank balances. Left out for one person's view, as the bank is the household's. */
   onBank?: () => void;
   /** The month arrows and picker; wide screens pick the month in the page header instead. */
   stepper?: boolean;
@@ -86,9 +94,13 @@ export function MonthFlow({
   const share = (amount: number) => (income > 0 ? amount / income : 0);
   const percent = (amount: number) => `${Math.round(share(amount) * 100)}%`;
   const total = Math.max(income + returned + borrowed, spent + repaid + unrecorded + invested, 1);
-  const extra = [
-    ...(returned > 0 ? [`${formatMoney(returned)} back from investments`] : []),
-    ...(borrowed > 0 ? [`${formatMoney(borrowed)} borrowed`] : []),
+  const left = bank ?? balance;
+  // The bank never shows below zero, so more going out than it held is said in words.
+  const short = started !== null && bank === 0 ? Math.max(0, -(started + balance)) : 0;
+  const cameIn = [
+    ...(income > 0 ? [`${formatMoney(income)} income`] : []),
+    ...(returned > 0 ? [`${formatMoney(returned)} from investments`] : []),
+    ...(borrowed > 0 ? [`${formatMoney(borrowed)} loan`] : []),
   ];
   const before = month > earliest ? previousMonth(month) : null;
   const after = month < current ? nextMonth(month) : null;
@@ -198,22 +210,32 @@ export function MonthFlow({
         <div className={styles.figures}>
           <div className={styles.figure}>
             <span className={styles.label}>
-              {month === current ? 'Left so far this month' : 'Left over'}
+              {month === current
+                ? 'Left so far this month'
+                : bank === null
+                  ? 'Left over'
+                  : 'Left at month end'}
             </span>
-            <strong className={styles.balance} data-negative={balance < 0 || undefined}>
-              <CountUp format={formatMoney} value={balance} />
+            <strong className={styles.balance} data-negative={left < 0 || undefined}>
+              <CountUp format={formatMoney} value={left} />
             </strong>
           </div>
-          {/* What's left of one month isn't what's in the bank, so both are named. */}
-          {bank === null ? null : (
+          {/* What's left counts what the bank already held, so that's named beside it. */}
+          {onBank && (bank === null || started !== null) ? (
             <button className={styles.bank} onClick={onBank} type="button">
               <span className={styles.label}>
-                {month === current ? 'In the bank now' : 'In the bank at month end'}
+                {bank === null ? 'Without your bank balance' : 'Started with'}
               </span>
-              <strong>{formatMoney(bank)}</strong>
+              <strong>{bank === null ? 'Add it' : formatMoney(started ?? 0)}</strong>
             </button>
-          )}
+          ) : null}
         </div>
+        {short > 0 ? (
+          <span className={styles.sub}>
+            {formatMoney(short)} more went out than the bank had. Check the opening balance, and for
+            income that isn't recorded.
+          </span>
+        ) : null}
         {flow ? null : (
           <span className={styles.sub}>
             {income > 0
@@ -240,7 +262,9 @@ export function MonthFlow({
 
       {flow ? (
         <>
-          {extra.length > 0 ? <p className={styles.returned}>Plus {extra.join(' and ')}</p> : null}
+          {cameIn.length > 0 ? (
+            <p className={styles.returned}>Came in: {cameIn.join(' + ')}</p>
+          ) : null}
           <ul className={styles.legend}>
             {outgoing
               .filter((part) => part.amount > 0)

@@ -10,7 +10,7 @@ import { Field } from '../../ui/Field';
 import { formatMoney, formatPercent, localDate } from '../../ui/format';
 import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
-import { balanceWrites, checkWrites, InBankChoice, InValueChoice } from './InValue';
+import { BankEffect, balanceWrites, checkWrites, InBankChoice, InValueChoice } from './InValue';
 
 const DRAFT = 'draft';
 
@@ -159,20 +159,7 @@ export function WithdrawForm({ holding, onDone }: { holding: Holding; onDone: ()
           <InBankChoice balances={typedAfter} onChange={setPicked} value={inBank} />
         </div>
       ) : null}
-      {ready ? (
-        <p className={`${ui.caption} ${ui.formWide}`} role="status">
-          {bank === null || bankAfter === null ? (
-            'Enter your bank balance on Money, and this is added to it.'
-          ) : bankAfter > bank ? (
-            <span>
-              In the bank: {formatMoney(bank)} → <strong>{formatMoney(bankAfter)}</strong>, ready to
-              spend or invest.
-            </span>
-          ) : (
-            `Your bank balance stays at ${formatMoney(bank)}.`
-          )}
-        </p>
-      ) : null}
+      {ready ? <BankEffect after={bankAfter} before={bank} /> : null}
       {error && (amount !== '' || date !== today) ? (
         <p className={`${ui.fieldError} ${ui.formWide}`} role="alert">
           {error}

@@ -25,6 +25,9 @@ const colorOf = (node: FlowNode) =>
         ? COLORS.spent
         : (OUTCOME_COLORS[node.key] ?? COLORS.left);
 
+/** Money in that isn't income, so a total with any of it isn't called that. */
+const NOT_INCOME = new Set(['in-bank', 'in-investments', 'in-loans']);
+
 const NODE = 10;
 const GAP = 8;
 /** Room a two-line label needs, so short bands don't stack their labels on each other. */
@@ -82,7 +85,7 @@ const TABLE_LABELS: Partial<Record<string, string>> = {
   unrecorded: 'Unrecorded spending',
   emis: 'Loan EMIs',
   invested: 'Invested from the bank',
-  left: 'Left over',
+  left: 'Added to bank',
 };
 
 export function MoneyFlowChart({
@@ -321,7 +324,7 @@ export function MoneyFlowChart({
             y={top}
           />
           <text className={styles.label} textAnchor="middle" x={xIncome + NODE / 2 + 1} y={top - 8}>
-            {flow.sources.some((row) => row.key === 'in-bank') ? 'In' : 'Income'}{' '}
+            {flow.sources.some((row) => NOT_INCOME.has(row.key)) ? 'In' : 'Income'}{' '}
             {compact(flow.total)}
           </text>
           {sources.map((placed) => node(placed, xSource, wide ? 'left' : 'inside', true))}

@@ -5,10 +5,16 @@ import { trackingStart } from './analytics/flows';
 import { monthCloser } from './analytics/houseExpense';
 import { usualUnrecorded } from './bankGap';
 import { addMonths, nextMonth } from './calendar';
-import { balancesAfter, shiftBalances } from './cashflow';
+import { balancesAfter, replaceBalances, shiftBalances } from './cashflow';
 
 /** How long a withdrawal the bank balance leaves out is asked about. */
-const ASK_MONTHS = 3;
+export const ASK_MONTHS = 3;
+
+/** Whether money moved in a month changes the bank: tracking had begun, with a balance set. */
+export function bankCounts(data: TrackerData, month: string) {
+  const since = trackingStart(data);
+  return since !== null && month >= since && data.monthlyBalances.some((row) => row.month <= month);
+}
 
 /**
  * The bank balances typed in for after a withdrawal that don't seem to include it, by month.
@@ -24,14 +30,13 @@ export function monthsToRaise(
   const month = date.slice(0, 7);
   const later = balancesAfter(data.monthlyBalances, date);
   const next = later[0];
-  const since = trackingStart(data);
   const from = data.monthlyBalances
     .map((row) => row.month)
     .filter((key) => key <= month)
     .sort()
     .at(-1);
   // Before balances were kept, the first one typed in is simply what the bank held.
-  if (!next || from === undefined || since === null || month < since) return [];
+  if (!next || from === undefined || !bankCounts(data, month)) return [];
   const closeOf = monthCloser(data);
   let expected = 0;
   let months = 0;
@@ -50,8 +55,7 @@ export function raisedBalances(
   months: readonly string[],
   by: number,
 ): MonthlyBalance[] {
-  const moved = new Map(shiftBalances(balances, [{ months, by }]).map((row) => [row.month, row]));
-  return balances.map((row) => moved.get(row.month) ?? row);
+  return replaceBalances(balances, shiftBalances(balances, [{ months, by }]));
 }
 
 export interface LeftOut {

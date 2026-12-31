@@ -72,26 +72,26 @@ function BalanceExplainer() {
     <details className={ui.fold}>
       <summary>How this is worked out</summary>
       <p className={ui.caption}>
-        Income recorded this month, less expenses recorded this month, loan EMIs and part payments,
-        its unrecorded house expense once the closing balance is in, and what was invested from the
-        bank. Loan EMIs are shown apart from spending, as they pay off debt; EMIs for something
-        bought on EMI, marked as a lifestyle EMI on the loan, count as spending. PF and NPS come out
-        of salary before it's paid, so they aren't taken off. The opening bank balance isn't part of
-        what's left over, but it is counted when unrecorded spending is worked out. Family members'
-        personal income follows the selected profile, and household expenses stay shared.
+        What your bank balance should be: what the month started with, plus income, money taken out
+        of investments and loans paid into the bank, less spending, loan EMIs and part payments, and
+        what was invested from the bank. Once a closing balance is in, that is what's left, and the
+        difference is unrecorded spending. Loan EMIs are shown apart from spending, as they pay off
+        debt; EMIs for something bought on EMI, marked as a lifestyle EMI on the loan, count as
+        spending. PF and NPS come out of salary before it's paid, so they aren't taken off. The bank
+        balance is the household's, so one person's view shows only their own money in and out.
       </p>
     </details>
   );
 }
 
-/** The same explanation, shown when the chart's Balance band is tapped. */
+/** What the month itself added, shown when the chart's Added to bank band is tapped. */
 function BalanceNote() {
   return (
     <p className={ui.caption} style={{ margin: 0 }}>
-      Income recorded this month, less spending, loan EMIs and part payments, its unrecorded house
-      expense once the closing balance is in, and what was invested from the bank. PF and NPS come
-      out of salary before it's paid, so they aren't taken off. The opening bank balance isn't part
-      of what's left over, but it is counted when unrecorded spending is worked out.
+      What this month added to the bank: income, money taken out of investments and loans paid in,
+      less spending, loan EMIs and part payments, unrecorded spending once the closing balance is
+      in, and what was invested. PF and NPS come out of salary before it's paid, so they aren't
+      taken off.
     </p>
   );
 }
@@ -213,10 +213,11 @@ export function CashFlowPage() {
   const returned = withdrawnToBank(data).get(month) ?? 0;
   const borrowed = borrowedToBank(data).get(month) ?? 0;
   // Money in the bank is the household's, so one person's view leaves it out.
-  const inBank = useMemo(
-    () => (data === household ? bankBalances(household)(month) : null),
-    [data, household, month],
-  );
+  const [startedWith, inBank] = useMemo(() => {
+    if (data !== household) return [null, null];
+    const bankAt = bankBalances(household);
+    return [bankAt(previousMonth(month)), bankAt(month)];
+  }, [data, household, month]);
   // The expense list's total adds up the entries it shows.
   const listed = monthTotals(data).get(month)?.expenses ?? 0;
   const loanType = (id: string | undefined) => data.loans.find((loan) => loan.id === id)?.type;
@@ -286,7 +287,8 @@ export function CashFlowPage() {
         {/* One card: the balance, then where the month's money went. */}
         <MonthFlow
           bank={inBank}
-          onBank={() => scrollToSection('balances')}
+          started={startedWith}
+          {...(data === household ? { onBank: () => scrollToSection('balances') } : {})}
           current={current}
           earliest={months.at(-1) ?? current}
           explainer={<BalanceExplainer />}

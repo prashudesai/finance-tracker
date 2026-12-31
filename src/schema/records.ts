@@ -12,6 +12,10 @@ export const loanChangeSchema = z.object({
   emi: money.optional(),
   repaymentChoice: z.enum(['tenure', 'emi', 'manual']).optional(),
   notes: notes.optional(),
+  /** Whether a top-up was paid into the household's bank account. Missing follows the loan. */
+  toBank: z.boolean().optional(),
+  /** Months whose opening bank balance was raised by a top-up, as on the loan. */
+  raised: z.array(month).max(400).optional(),
 });
 
 export type LoanChange = z.infer<typeof loanChangeSchema>;
@@ -44,10 +48,16 @@ export const loanSchema = z.object({
    */
   lifestyle: z.boolean().optional(),
   /**
-   * Paid into the household's bank account, as a personal loan usually is, so the bank check
-   * counts it and its top-ups as money in. Left out when it went to a builder or dealer.
+   * Paid into the household's bank account, as a gold or personal loan is, so it counts as
+   * money in. False when it went to a builder or dealer, and missing when nobody has said.
    */
   toBank: z.boolean().optional(),
+  /**
+   * Months whose opening bank balance, typed in for after it, didn't include it, so it was
+   * raised by the amount borrowed. Deleting the loan lowers them again. Empty when they're right
+   * as typed, and missing when it hasn't been settled.
+   */
+  raised: z.array(month).max(400).optional(),
 });
 
 export type Loan = z.infer<typeof loanSchema>;

@@ -1,9 +1,13 @@
 import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { reachBank } from '../../domain/borrowedMoney';
+import { isValidDate } from '../../domain/calendar';
+import { shiftBalances } from '../../domain/cashflow';
 import { dailyStatement } from '../../domain/loan/statement';
 import { isLoanFailure } from '../../domain/loan/types';
 import { paymentBalances, quotePayment, rebuildLoan } from '../../domain/loan';
 import { loanPayments } from '../../domain/recurring';
+import { raisedBalances } from '../../domain/withdrawnMoney';
 import { EMI_CATEGORY, type Expense, type Loan, type LoanChange } from '../../schema/records';
 import { useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
@@ -12,6 +16,8 @@ import { Modal } from '../../ui/Modal';
 import { MoneyInput } from '../../ui/MoneyInput';
 import { downloadTablePdf, pdfAmount } from '../../ui/pdf';
 import ui from '../../ui/ui.module.css';
+import { balanceWrites } from '../investments/InValue';
+import { LoanMoney, type Where } from './LoanMoney';
 
 export type Entry = 'payment' | 'part-payment' | 'rate' | 'topup' | 'emi';
 
@@ -32,15 +38,24 @@ function EntryForm({
   onDone: () => void;
   start?: Entry;
 }) {
-  const expenses = useTracker((state) => state.data.expenses);
+  const data = useTracker((state) => state.data);
+  const { expenses } = data;
   const commit = useTracker((state) => state.commit);
   const [entry, setEntry] = useState<Entry>(start);
   const [date, setDate] = useState(localDate());
   const [amount, setAmount] = useState('');
   const [choice, setChoice] = useState<'tenure' | 'emi'>('tenure');
   const [action, setAction] = useState<'keep' | 'reduce'>('keep');
+  // A top-up is paid out to the borrower, unless it's said to have gone elsewhere.
+  const [where, setWhere] = useState<Where>('bank');
+  const [inBank, setInBank] = useState<'yes' | 'no' | null>(null);
   const [error, setError] = useState('');
   const value = Number(amount);
+  const reach =
+    entry === 'topup' && where === 'bank' && value > 0 && isValidDate(date)
+      ? reachBank(data, { date, amount: value }, inBank)
+      : null;
+  const raised = raisedBalances(data.monthlyBalances, reach?.raised ?? [], value);
   const payments = loanPayments(expenses, loan.id);
   const needsAmount = entry !== 'payment';
 
@@ -88,7 +103,14 @@ function EntryForm({
     const base = { id: crypto.randomUUID(), date, type: entry };
     let change: LoanChange;
     if (entry === 'rate') change = { ...base, rate: value, repaymentChoice: choice };
-    else if (entry === 'topup') change = { ...base, amount: value, repaymentChoice: choice };
+    else if (entry === 'topup')
+      change = {
+        ...base,
+        amount: value,
+        repaymentChoice: choice,
+        toBank: where === 'bank',
+        ...(reach && reach.later.length > 0 ? { raised: reach.raised } : {}),
+      };
     else change = { ...base, emi: value, repaymentChoice: 'manual' };
     const next = { ...loan, changes: [...loan.changes, change] };
     const check = rebuildLoan(next, payments, { asOf });
@@ -96,7 +118,10 @@ function EntryForm({
       setError(check.error);
       return;
     }
-    commit([{ type: 'set', collection: 'loans', id: loan.id, value: next }]);
+    commit([
+      { type: 'set', collection: 'loans', id: loan.id, value: next },
+      ...balanceWrites(shiftBalances(data.monthlyBalances, [{ months: reach?.raised, by: value }])),
+    ]);
     onDone();
   };
 
@@ -156,6 +181,34 @@ function EntryForm({
             <option value="emi">Keep EMI</option>
           </select>
         </Field>
+      ) : null}
+      {entry === 'topup' ? (
+        <LoanMoney
+          after={{
+            ...data,
+            monthlyBalances: raised,
+            loans: data.loans.map((row) =>
+              row.id === loan.id
+                ? {
+                    ...row,
+                    changes: [
+                      ...row.changes,
+                      { id: 'draft', type: 'topup', date, amount: value, toBank: true },
+                    ],
+                  }
+                : row,
+            ),
+          }}
+          before={data}
+          date={date}
+          onInBank={setInBank}
+          onWhere={(next) => {
+            setWhere(next);
+            setInBank(null);
+          }}
+          reach={reach}
+          where={where}
+        />
       ) : null}
       {error ? (
         <p className={ui.fieldError} role="alert" style={{ gridColumn: '1 / -1', margin: 0 }}>
@@ -252,7 +305,8 @@ export function LoanHistory({
   /** The kind of entry the form opens on, such as a rate change. */
   start?: Entry;
 }) {
-  const expenses = useTracker((state) => state.data.expenses);
+  const data = useTracker((state) => state.data);
+  const { expenses } = data;
   const commit = useTracker((state) => state.commit);
   const report = useTracker((state) => state.report);
   const [correcting, setCorrecting] = useState<Expense | null>(null);
@@ -348,6 +402,12 @@ export function LoanHistory({
                             changes: loan.changes.filter((row) => row.id !== change.id),
                           },
                         },
+                        // Bank balances a top-up raised come back down.
+                        ...balanceWrites(
+                          shiftBalances(data.monthlyBalances, [
+                            { months: change.raised, by: -(change.amount ?? 0) },
+                          ]),
+                        ),
                       ])
                     }
                     type="button"

@@ -2,7 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import type { TrackerData } from '../../data/repository';
+import { reachBank, usuallyReachesBank, withoutReceipt } from '../../domain/borrowedMoney';
 import { isValidDate } from '../../domain/calendar';
+import { replaceBalances, shiftBalances } from '../../domain/cashflow';
 import { estimateExtraFirstEmiInterest, suggestedEmi } from '../../domain/loan/schedule';
 import { isLoanFailure } from '../../domain/loan/types';
 import { rebuildLoan } from '../../domain/loan';
@@ -13,6 +16,7 @@ import {
   type PaidBeforeTracking,
 } from '../../domain/paidBeforeTracking';
 import { loanPayments } from '../../domain/recurring';
+import { raisedBalances } from '../../domain/withdrawnMoney';
 import type { Loan } from '../../schema/records';
 import { useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
@@ -22,6 +26,8 @@ import { MoneyFormInput } from '../../ui/MoneyFormInput';
 import { MoreOptions } from '../../ui/MoreOptions';
 import { Select } from '../../ui/Select';
 import ui from '../../ui/ui.module.css';
+import { balanceWrites } from '../investments/InValue';
+import { LoanMoney, type Where } from './LoanMoney';
 
 const amount = z.number({ error: 'Enter a number.' }).nonnegative('Enter zero or more.');
 const optional = z.preprocess(
@@ -53,16 +59,25 @@ const formSchema = z.object({
   interestPaidBeforeTracking: optional,
   dailyInterestBasis: z.boolean(),
   lifestyle: z.boolean(),
-  toBank: z.boolean(),
   notes: z.string().max(500, 'Use 500 characters or fewer.'),
 });
 type FormInput = z.input<typeof formSchema>;
 type FormValues = z.output<typeof formSchema>;
 
+const DRAFT_LOAN = {
+  id: 'draft',
+  type: 'draft',
+  member: '',
+  openingRate: 0,
+  openingEmi: 0,
+  changes: [],
+};
+
 export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => void }) {
   const commit = useTracker((state) => state.commit);
   const report = useTracker((state) => state.report);
-  const expenses = useTracker((state) => state.data.expenses);
+  const data = useTracker((state) => state.data);
+  const { expenses } = data;
   const settings = useSettings();
   const options = optionLists(settings);
   const { control, register, handleSubmit, watch, setValue, formState } = useForm<
@@ -86,7 +101,6 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
       firstEmiInterestMethod: initial?.firstEmiInterestMethod ?? 'monthly',
       dailyInterestBasis: initial?.dailyInterestBasis ?? false,
       lifestyle: initial?.lifestyle ?? false,
-      toBank: initial?.toBank ?? false,
       notes: initial?.notes ?? '',
     },
   });
@@ -99,6 +113,42 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
   const startDate = watch('date');
   const firstEmiDate = watch('firstEmiDate');
   const daily = watch('dailyInterestBasis');
+
+  // Where the money went follows the kind of loan until it's chosen. A saved loan nobody was
+  // asked about stays unanswered, so changing its rate doesn't add it to the bank.
+  const [picked, setPicked] = useState<Where | null>(null);
+  const [inBank, setInBank] = useState<'yes' | 'no' | null>(null);
+  const type = watch('type');
+  const lifestyle = watch('lifestyle');
+  const whereOf = (toBank: boolean): Where => (toBank ? 'bank' : 'elsewhere');
+  const where =
+    picked ??
+    (initial
+      ? initial.toBank === undefined
+        ? ''
+        : whereOf(initial.toBank)
+      : whereOf(usuallyReachesBank(type) && !lifestyle));
+  // The bank without this loan, and with it as the form stands. Unchanged, it stays as it is.
+  const received = { date: startDate, amount: Number(principal) || 0 };
+  const moved =
+    !initial ||
+    where !== (initial.toBank === undefined ? '' : whereOf(initial.toBank)) ||
+    received.date !== initial.date ||
+    received.amount !== initial.principal;
+  const lowered = shiftBalances(data.monthlyBalances, [
+    { months: initial?.raised, by: -(initial?.principal ?? 0) },
+  ]);
+  const without: TrackerData = {
+    ...withoutReceipt(data, initial?.id ?? ''),
+    monthlyBalances: replaceBalances(data.monthlyBalances, lowered),
+  };
+  const reach =
+    where === 'bank' && moved && received.amount > 0 && isValidDate(startDate)
+      ? reachBank(without, received, inBank)
+      : null;
+  const balances = moved
+    ? raisedBalances(without.monthlyBalances, reach?.raised ?? [], received.amount)
+    : data.monthlyBalances;
 
   // The EMI fills in from the tenure until someone types their bank's figure.
   useEffect(() => {
@@ -200,7 +250,7 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
   }, [daily, firstEmiDate, principal, rate, setValue, startDate]);
 
   const save = (form: FormValues) => {
-    const { firstEmiDate: first, notes, lifestyle, toBank, ...values } = form;
+    const { firstEmiDate: first, notes, lifestyle: onEmi, ...values } = form;
     delete values.tenure;
     if (!showPaid) {
       delete values.principalPaidBeforeTracking;
@@ -213,15 +263,27 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
       changes: initial?.changes ?? [],
       ...(first ? { firstEmiDate: first } : {}),
       ...(notes ? { notes } : {}),
-      ...(lifestyle ? { lifestyle: true } : {}),
-      ...(toBank ? { toBank: true } : {}),
+      ...(onEmi ? { lifestyle: true } : {}),
+      ...(where === '' ? {} : { toBank: where === 'bank' }),
+      ...(moved
+        ? reach && reach.later.length > 0
+          ? { raised: reach.raised }
+          : {}
+        : initial.raised
+          ? { raised: initial.raised }
+          : {}),
     };
     const check = rebuildLoan(value, loanPayments(expenses, id), { asOf: localDate() });
     if (isLoanFailure(check)) {
       report(check.error);
       return;
     }
-    commit([{ type: 'set', collection: 'loans', id, value }]);
+    commit([
+      { type: 'set', collection: 'loans', id, value },
+      ...balanceWrites(
+        balances.filter((row, at) => row.startBalance !== data.monthlyBalances[at]?.startBalance),
+      ),
+    ]);
     onDone();
   };
 
@@ -283,10 +345,25 @@ export function LoanForm({ initial, onDone }: { initial?: Loan; onDone: () => vo
       <Field label="Start Date" error={errors.date?.message}>
         <input type="date" {...register('date')} />
       </Field>
-      <label className={ui.check} style={{ gridColumn: '1 / -1' }}>
-        <input type="checkbox" {...register('toBank')} /> Paid into our bank account, as a personal
-        loan usually is, so the month&apos;s bank check counts it and any top-up
-      </label>
+      <LoanMoney
+        after={{
+          ...without,
+          monthlyBalances: balances,
+          loans: [
+            ...without.loans,
+            { ...DRAFT_LOAN, date: startDate, principal: received.amount, toBank: true },
+          ],
+        }}
+        before={without}
+        date={startDate}
+        onInBank={setInBank}
+        onWhere={(next) => {
+          setPicked(next);
+          setInBank(null);
+        }}
+        reach={reach}
+        where={where}
+      />
       {showPaid && working && working.count > 0 ? (
         <p className={`${ui.caption} ${ui.formWide}`}>
           Counts {formatMoney(working.principal)} as already repaid, from {working.count} EMI

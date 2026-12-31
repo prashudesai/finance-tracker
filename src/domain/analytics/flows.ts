@@ -1,5 +1,6 @@
 import type { TrackerData } from '../../data/repository';
 import type { Holding } from '../../schema/holdings';
+import type { Loan } from '../../schema/records';
 import { addMonths, lastDayOfMonth, roundMoney } from '../calendar';
 import { isPms } from './positions';
 import { inMonth, inRange, sumAmount } from './shared';
@@ -54,25 +55,53 @@ export function withdrawnToBank(data: TrackerData) {
   return totals;
 }
 
-/** What left the bank for investments in a month, less what came back from them. */
+/** An amount a loan brought in: what was borrowed at the start, or a top-up. */
+export interface LoanReceipt {
+  /** The loan's id, or the top-up's. */
+  id: string;
+  date: string;
+  amount: number;
+  topup: boolean;
+  /** Whether it was paid into the bank, or undefined when nobody has said. */
+  toBank: boolean | undefined;
+  raised: string[] | undefined;
+}
+
+export const loanReceipts = (loan: Loan): LoanReceipt[] =>
+  [
+    {
+      id: loan.id,
+      date: loan.date,
+      amount: loan.principal,
+      topup: false,
+      toBank: loan.toBank,
+      raised: loan.raised,
+    },
+    ...loan.changes
+      .filter((change) => change.type === 'topup')
+      .map((change) => ({
+        id: change.id,
+        date: change.date,
+        amount: change.amount ?? 0,
+        topup: true,
+        toBank: change.toBank ?? loan.toBank,
+        raised: change.raised,
+      })),
+  ].filter((row) => row.amount > 0);
+
 /**
  * Loans paid into the bank each month, keyed by YYYY-MM: the amount borrowed on the start
- * date and any top-up, for loans marked as paid to the bank. Money in, but not income. Only
- * from when tracking began, like what was invested.
+ * date and any top-up, where marked as paid to the bank. Money in, but not income. Only from
+ * when tracking began, like what was invested.
  */
 export function borrowedToBank(data: TrackerData) {
   const since = trackingStart(data);
   const totals = new Map<string, number>();
   if (since === null) return totals;
-  const add = (date: string, amount: number) => {
+  for (const { date, amount, toBank } of data.loans.flatMap(loanReceipts)) {
     const month = date.slice(0, 7);
-    if (month >= since) totals.set(month, roundMoney((totals.get(month) ?? 0) + amount));
-  };
-  for (const loan of data.loans) {
-    if (!loan.toBank) continue;
-    add(loan.date, loan.principal);
-    for (const change of loan.changes) {
-      if (change.type === 'topup' && change.amount) add(change.date, change.amount);
+    if (toBank && month >= since) {
+      totals.set(month, roundMoney((totals.get(month) ?? 0) + amount));
     }
   }
   return totals;

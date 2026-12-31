@@ -143,6 +143,38 @@ test('a withdrawal is added to the bank, even before a balance already typed in'
   await expect(dialog).toBeHidden();
 });
 
+test('a gold loan adds to what is left this month', async ({ page }) => {
+  const left = async () => {
+    await expect(page.getByText('Left so far this month')).toBeVisible();
+    // The figure counts up when the page opens.
+    await page.waitForTimeout(1_000);
+    const text = await page.getByRole('region', { name: 'Selected month' }).innerText();
+    return Number(text.match(/Left so far this month\s*₹([\d,]+)/)?.[1]?.replaceAll(',', ''));
+  };
+  await open(page, '/cash-flow');
+  const before = await left();
+  expect(before).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Wealth', exact: true }).filter({ visible: true }).click();
+  await page
+    .getByRole('link', { name: /^Loans/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Add loan' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a loan' });
+  // A home loan is paid to the builder, so it doesn't.
+  await expect(dialog.getByRole('radio', { name: 'To a seller or builder' })).toBeChecked();
+  await dialog.getByLabel('Debt Type').selectOption('Gold Loan');
+  await expect(dialog.getByRole('radio', { name: 'Into our bank' })).toBeChecked();
+  await dialog.getByLabel('Principal Amount (₹)').fill('300000');
+  await dialog.getByLabel('Interest Rate (% p.a.)').fill('9');
+  await dialog.getByLabel('EMI (₹)', { exact: true }).fill('0');
+  await expect(dialog.getByRole('status')).toContainText('ready to spend or invest');
+  await dialog.getByRole('button', { name: 'Save loan' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('link', { name: 'Money', exact: true }).filter({ visible: true }).click();
+  expect(await left()).toBe(before + 300_000);
+});
+
 test('quick setup opens a form and moves on once it is saved', async ({ page }) => {
   await open(page, '/?setup');
   const setup = page.getByRole('region', { name: 'Set up your finances' });

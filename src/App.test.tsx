@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { createMemoryRepository } from './data/memoryRepository';
 import { previewData } from './data/previewData';
@@ -958,9 +958,7 @@ test('a loan can be marked as paid into the bank, and then shows under income hi
   renderApp('/debts', { loans: [loan] });
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Car' }));
   const form = await screen.findByRole('dialog', { hidden: true });
-  fireEvent.click(
-    within(form).getByRole('checkbox', { name: /Paid into our bank account/, hidden: true }),
-  );
+  fireEvent.click(within(form).getByRole('radio', { name: 'Into our bank', hidden: true }));
   fireEvent.click(within(form).getByRole('button', { name: 'Save loan', hidden: true }));
   await waitFor(() => expect(useTracker.getState().data.loans[0]?.toBank).toBe(true));
   cleanup();
@@ -972,6 +970,20 @@ test('a loan can be marked as paid into the bank, and then shows under income hi
   const group = await screen.findByRole('group', { name: 'Loans received', hidden: true });
   expect(within(group).getByText('Personal loan')).toBeDefined();
   expect(within(group).getAllByText(formatMoney(500_000)).length).toBeGreaterThan(0);
+});
+
+test('deleting a loan takes back what it added to the bank', async () => {
+  const month = localDate().slice(0, 7);
+  const last = previousMonth(month);
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp('/debts', {
+    loans: [{ ...loan, date: `${last}-05`, toBank: true, raised: [month] }],
+    monthlyBalances: [{ month, startBalance: 6_00_000 }],
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Car' }));
+  await waitFor(() => expect(useTracker.getState().data.loans).toEqual([]));
+  expect(useTracker.getState().data.monthlyBalances).toEqual([{ month, startBalance: 1_00_000 }]);
+  confirm.mockRestore();
 });
 
 test('a profit share that varies saves no amount, and asks for it when due', async () => {
@@ -1563,12 +1575,67 @@ test('Money says what is in the bank as well as what is left of the month', asyn
     settings: [{ ...defaultSettings(), onboardingDone: true }],
   });
   const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
+  // What the bank started with counts, not just this month's own money.
+  expect(summary.getByText('Left so far this month').parentElement?.textContent).toContain(
+    '₹2,50,000',
+  );
+  expect(summary.getByRole('button', { name: /^Started with/ }).textContent).toContain('₹2,00,000');
+  expect(summary.getByText('Came in: ₹50,000 income')).toBeDefined();
+});
+
+test('what is left counts withdrawals and loans, last month’s as well as this month’s', async () => {
+  const month = localDate().slice(0, 7);
+  const last = previousMonth(month);
+  const salary = { member: 'A', source: 'Salary', amount: 1_00_000 };
+  const borrowed = { ...loan, type: 'Gold Loan', principal: 2_00_000, toBank: true };
+  renderApp('/cash-flow', {
+    income: [
+      { ...salary, id: 'a', date: `${last}-01` },
+      { ...salary, id: 'b', date: `${month}-01` },
+    ],
+    holdings: [fund],
+    withdrawals: [
+      { id: 'w1', holdingId: fund.id, date: `${last}-05`, amount: 25_000 },
+      { id: 'w2', holdingId: fund.id, date: `${month}-01`, amount: 10_000 },
+    ],
+    loans: [
+      { ...borrowed, id: 'l1', date: `${last}-06` },
+      { ...borrowed, id: 'l2', date: `${month}-01`, principal: 40_000 },
+    ],
+    monthlyBalances: [{ month: last, startBalance: 50_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true }],
+  });
+  const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
+  // ₹50,000 + ₹1,00,000 + ₹25,000 + ₹2,00,000 last month, then ₹1,50,000 more.
+  expect(summary.getByRole('button', { name: /^Started with/ }).textContent).toContain('₹3,75,000');
+  expect(
+    summary.getByText('Came in: ₹1,00,000 income + ₹10,000 from investments + ₹40,000 loan'),
+  ).toBeDefined();
+  expect(summary.getByText('Left so far this month').parentElement?.textContent).toContain(
+    '₹5,25,000',
+  );
+});
+
+test('without a bank balance, or for one person, what is left is the month’s own', async () => {
+  const month = localDate().slice(0, 7);
+  const seed = {
+    income: [{ id: 'i', date: `${month}-01`, member: 'A', source: 'Salary', amount: 50_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true, familyMembers: ['A', 'B'] }],
+  };
+  renderApp('/cash-flow', seed);
+  const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
   expect(summary.getByText('Left so far this month').parentElement?.textContent).toContain(
     '₹50,000',
   );
-  expect(summary.getByRole('button', { name: /^In the bank now/ }).textContent).toContain(
-    '₹2,50,000',
-  );
+  expect(summary.getByRole('button', { name: /^Without your bank balance/ })).toBeDefined();
+  cleanup();
+  renderApp('/cash-flow', { ...seed, monthlyBalances: [{ month, startBalance: 2_00_000 }] });
+  await screen.findByRole('region', { name: 'Selected month' });
+  act(() => useTracker.setState({ profile: 'A' }));
+  const own = within(await screen.findByRole('region', { name: 'Selected month' }));
+  expect(own.getByText('Left so far this month').parentElement?.textContent).toContain('₹50,000');
+  expect(own.queryByRole('button', { name: /Started with|bank balance/ })).toBeNull();
+  act(() => useTracker.setState({ profile: null }));
 });
 
 test('Home and Wealth give the same return, with what was paid out in it', async () => {
@@ -2002,7 +2069,7 @@ test('Cash flow shows what was invested from income and the balance after it', a
   const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
   expect(summary.getByRole('row', { name: 'Invested from the bank ₹20,000' })).toBeDefined();
   // ₹1,00,000 less ₹30,000 spent and ₹20,000 invested: the headline, and the chart's Balance.
-  expect(summary.getByRole('row', { name: 'Left over ₹50,000' })).toBeDefined();
+  expect(summary.getByRole('row', { name: 'Added to bank ₹50,000' })).toBeDefined();
   expect(summary.getAllByText('₹50,000').length).toBeGreaterThan(0);
 });
 

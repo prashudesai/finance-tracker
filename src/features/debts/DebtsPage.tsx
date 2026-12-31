@@ -2,6 +2,8 @@ import { ChevronRight, CreditCard, History, ListChecks, Pencil, Plus, Trash2 } f
 import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { debtProgress } from '../../domain/analytics/netWorth';
+import { loanRaises } from '../../domain/borrowedMoney';
+import { shiftBalances } from '../../domain/cashflow';
 import { loanPayments, stopSchedules } from '../../domain/recurring';
 import {
   debtFreeMonth,
@@ -24,6 +26,7 @@ import { Metric } from '../../ui/Stat';
 import ui from '../../ui/ui.module.css';
 import { useIsPhone } from '../../ui/useIsPhone';
 import { SortHeader, useSort } from '../../ui/useSort';
+import { balanceWrites } from '../investments/InValue';
 import { LoanForm } from './LoanForm';
 import { ENTRY_LABELS, LoanHistory, type Entry } from './LoanHistory';
 
@@ -197,6 +200,8 @@ export function DebtsPage() {
               }
             : { type: 'delete', collection: 'recurringRules', id: rule.id },
         ),
+      // Bank balances it raised come back down.
+      ...balanceWrites(shiftBalances(data.monthlyBalances, loanRaises(loan))),
     ];
     commit(writes);
   };
