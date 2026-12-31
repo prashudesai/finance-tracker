@@ -48,11 +48,14 @@ import { devicePasskey, forgetOnDevice, recallFromDevice, rememberOnDevice } fro
 import { deviceName } from './deviceName';
 import { createPasskey, passkeysAvailable, usePasskey } from './passkey';
 import { COLLECTION_NAMES } from './repository';
+import { keyringDoc as keyringOf, memberKeyDoc } from './opening';
 import type {
+  MemberKey,
   OwnerTools,
   VaultAccess,
   VaultGate,
   VaultMembership,
+  VaultReads,
   VaultTools,
   VaultUser,
 } from './vaultTypes';
@@ -65,12 +68,6 @@ interface StoredDeviceRequest {
   at: Timestamp | null;
   status?: 'approved' | 'denied';
   locked?: LockedHouseholdSecret;
-}
-
-interface MemberKey {
-  email: string;
-  publicKey: JsonWebKey;
-  locked: LockedHouseholdSecret;
 }
 
 const requestExpired = ({ at }: StoredDeviceRequest) =>
@@ -87,15 +84,16 @@ export function watchMembership(db: Firestore, email: string, onRemoved: () => v
   );
 }
 
-/** Sets up one person's encrypted access to one household. */
+/** Sets up one person's encrypted access to one household, starting from any `reads` given. */
 export async function startVault(
   db: Firestore,
   user: VaultUser,
   { householdId, role }: VaultMembership,
+  reads?: VaultReads,
 ): Promise<{ access: VaultAccess } | { gate: VaultGate }> {
   const owner = role === 'owner';
-  const keyringDoc = doc(db, 'keyrings', user.uid);
-  const memberDoc = (uid: string) => doc(db, 'households', householdId, 'keys', uid);
+  const keyringDoc = keyringOf(db, user.uid);
+  const memberDoc = (uid: string) => memberKeyDoc(db, householdId, uid);
   const requestDoc = (uid: string) => doc(db, 'households', householdId, 'requests', uid);
   const deviceArea = collection(keyringDoc, 'deviceRequests');
 
@@ -115,9 +113,12 @@ export async function startVault(
     await setDoc(memberDoc(uid), value);
   };
 
-  const openOwnKeys = async (privateKey: CryptoKey, fromServer: boolean) => {
-    const snapshot = await (fromServer ? getDocFromServer : getDoc)(memberDoc(user.uid));
-    const stored = snapshot.data() as MemberKey | undefined;
+  const readKeys = async (read = getDoc) =>
+    (await read(memberDoc(user.uid))).data() as MemberKey | undefined;
+  const readsKeys = reads?.householdId === householdId ? reads.keys : null;
+
+  const openOwnKeys = async (privateKey: CryptoKey, reading: Promise<MemberKey | undefined>) => {
+    const stored = await reading;
     if (!stored) return null;
     return openForMember(stored.locked, privateKey, householdId, user.uid);
   };
@@ -169,7 +170,7 @@ export async function startVault(
   ): OwnerTools => {
     // Asked of the server each time: a removal that stopped partway has already shared a newer
     // key, and records locked with it would be lost if that key were ever replaced.
-    const latest = async () => (await openOwnKeys(privateKey, true)) ?? start;
+    const latest = async () => (await openOwnKeys(privateKey, readKeys(getDocFromServer))) ?? start;
     const requestArea = collection(db, 'households', householdId, 'requests');
     const toRequests = (rows: QueryDocumentSnapshot[]) =>
       Promise.all(
@@ -325,8 +326,12 @@ export async function startVault(
     };
   };
 
-  const enter = async (privateKey: CryptoKey, publicKey: JsonWebKey): Promise<VaultAccess> => {
-    let secret = await openOwnKeys(privateKey, false).catch(() => {
+  const enter = async (
+    privateKey: CryptoKey,
+    publicKey: JsonWebKey,
+    keys = readKeys(),
+  ): Promise<VaultAccess> => {
+    let secret = await openOwnKeys(privateKey, keys).catch(() => {
       throw new Error('You no longer have access. Ask the owner for a new invite.');
     });
     if (!secret) {
@@ -361,7 +366,7 @@ export async function startVault(
       }
     }
     const codec = createCodec(householdId, secret, async () => {
-      const next = await openOwnKeys(privateKey, true);
+      const next = await openOwnKeys(privateKey, readKeys(getDocFromServer));
       if (!next) throw new Error('Your access to this tracker has ended.');
       return next;
     });
@@ -373,19 +378,25 @@ export async function startVault(
     };
   };
 
-  const enterWith = async (pkcs8: Uint8Array, keyring: Keyring) => {
+  const enterWith = async (
+    pkcs8: Uint8Array,
+    keyring: Keyring,
+    keys?: Promise<MemberKey | undefined>,
+  ) => {
     const privateKey = await importPrivateKey(pkcs8);
     if (devicePasskey(user.uid) === null) await rememberOnDevice(user.uid, privateKey);
-    return enter(privateKey, keyring.publicKey);
+    return enter(privateKey, keyring.publicKey, keys);
   };
 
-  const keyring = await readKeyring();
+  const keyring = await (reads?.keyring ?? readKeyring());
   const mine = devicePasskey(user.uid);
   if (keyring && mine !== null && !keyring.passkeys?.some(({ id }) => id === mine)) {
     devicePasskey(user.uid, null);
   }
   const remembered = keyring ? await recallFromDevice(user.uid) : null;
-  if (keyring && remembered) return { access: await enter(remembered, keyring.publicKey) };
+  if (keyring && remembered) {
+    return { access: await enter(remembered, keyring.publicKey, readsKeys ?? readKeys()) };
+  }
 
   const canUsePasskey = Boolean(keyring?.passkeys?.length) && (await passkeysAvailable());
 
@@ -442,11 +453,14 @@ export async function startVault(
         return withdraw;
       },
       async unlockWithPasskey() {
-        const stored = await readKeyring();
+        // Fetched again, as this screen may have been open a while, but while Face ID is asked.
+        const keys = reads?.onDevice && readsKeys ? readsKeys : readKeys();
+        keys.catch(() => undefined);
+        const stored = await (reads?.onDevice ? reads.keyring : readKeyring());
         if (!stored || !stored.passkeys?.length) throw new Error('Your key could not be found.');
         const { entry, pkcs8 } = await unlockWithSavedPasskey(stored);
         devicePasskey(user.uid, entry.id);
-        return enterWith(pkcs8, stored);
+        return enterWith(pkcs8, stored, keys);
       },
       async create(passphrase) {
         const created = await createKeyring(passphrase);
@@ -460,6 +474,9 @@ export async function startVault(
         };
       },
       async unlock(passphrase) {
+        // Asked for while the passphrase is worked through, which takes a second or so.
+        const keys = readKeys();
+        keys.catch(() => undefined);
         const stored = await readKeyring();
         if (!stored) throw new Error('Your key could not be found.');
         let pkcs8: Uint8Array;
@@ -468,7 +485,7 @@ export async function startVault(
         } catch {
           throw new Error('That passphrase is not correct.');
         }
-        return enterWith(pkcs8, stored);
+        return enterWith(pkcs8, stored, keys);
       },
       async recover(code, passphrase) {
         const stored = await readKeyring();

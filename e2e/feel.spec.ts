@@ -63,6 +63,10 @@ test('pointing along the net worth line reads that month', async ({ page }, info
   const chart = page.getByRole('link', { name: 'Open net worth history' });
   const box = await chart.boundingBox();
   if (!box) throw new Error('No chart');
-  await page.mouse.move(box.x + 30, box.y + box.height / 2);
-  await expect(page.getByText(/^End of /)).toBeVisible();
+  // The sample access request can pop up over the chart just then, so point again once it's gone.
+  await expect(async () => {
+    await page.mouse.move(box.x + 30, box.y + box.height / 2);
+    await page.mouse.move(box.x + 34, box.y + box.height / 2);
+    await expect(page.getByText(/^End of /)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 });

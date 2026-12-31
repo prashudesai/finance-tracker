@@ -20,6 +20,8 @@ Each stored record is tied to its household, collection and document ID as authe
 
 **This device.** The private key is imported as non-extractable and kept in IndexedDB until sign-out, so the passphrase isn't needed each visit and offline use keeps working. Firestore's local cache holds only encrypted data.
 
+**Opening.** `src/data/opening.ts` asks the server for the invitation, the keyring and the household's keys together, rather than one after another. An owner who has opened their tracker on this device before doesn't wait for the answers: it opens with this device's copies of those documents, which are still locked, and Face ID is still asked for first if it's on. `copyIsCurrent` then compares them with the server's. If the keys changed, such as after a removal or starting over on another device, or the person has joined another household, the tracker opens again from the server. Saves wait for that check (`confirmed` in `firestoreRepository.ts`), so nothing is ever written with keys that are out of date. Offline, the device's copy counts as confirmed, as it always has. Family members always wait for the server, so someone removed doesn't see records while online.
+
 **Face ID or fingerprint.** Someone can add a passkey with the WebAuthn PRF extension. The device turns a biometric check into a secret, which locks another copy of the private key in the keyring. A device with this on keeps no key, so each visit needs the check, and returning after 5 minutes away reloads the app. The check starts by itself where the browser allows it, and the unlock button stays as the fallback. Devices without PRF support keep using the passphrase. Turning it off removes only that device's passkey.
 
 Reminders stay on the device for the same reason: a server can't send a reminder for a date it can't read. The app shows them in Needs attention, and a calendar file lets the phone remind people while the app is closed.
@@ -30,7 +32,7 @@ Reminders stay on the device for the same reason: a server can't send a reminder
 
 **Removal.** The owner's device adds a new data key, shares it with everyone else, re-encrypts every record and then removes the membership. If that fails partway, removing them again finishes the job. A damaged record can't be re-encrypted, so it's skipped and doesn't block the removal. Other members pick up the new key the first time they meet a record that needs it.
 
-A removed member's open app watches their membership and signs them out when it goes. If the app was closed, a note on the device catches it on the next visit, and signing in again starts their own tracker.
+A removed member's open app watches their membership and signs them out when it goes. If the app was closed, a note on the device, which holds the household's ID, catches it on the next visit, and signing in again starts their own tracker.
 
 **Lost secrets.** A passphrase can be replaced with the recovery code. Without either, the records can't be opened, and the only way forward is to delete them and start again.
 

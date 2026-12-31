@@ -1010,6 +1010,10 @@ describe('needs attention', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
   });
+  afterEach(() => vi.useRealTimers());
+
+  /** On its last day the running month needs a review too, so these stay clear of it. */
+  const midMonth = () => vi.setSystemTime(new Date(`${localDate().slice(0, 7)}-15T12:00:00`));
 
   test('a balance review opens that month with a way to set the balance', async () => {
     const past = previousMonth(previousMonth(localDate().slice(0, 7)));
@@ -1070,6 +1074,7 @@ describe('needs attention', () => {
   });
 
   test('marking a month reviewed moves on to the next month', async () => {
+    midMonth();
     const newer = previousMonth(localDate().slice(0, 7));
     const older = previousMonth(newer);
     const oldest = previousMonth(older);
@@ -1093,6 +1098,7 @@ describe('needs attention', () => {
   });
 
   test('several months are reviewed together, leaving out one unticked and one with a gap', async () => {
+    midMonth();
     const keys = [localDate().slice(0, 7)];
     while (keys.length < 5) keys.unshift(previousMonth(keys[0] as string));
     const [gap, first, second, third] = keys as [string, string, string, string];
@@ -1126,6 +1132,7 @@ describe('needs attention', () => {
   });
 
   test('reviewing a month saves its unrecorded house expense as an expense', async () => {
+    midMonth();
     const current = localDate().slice(0, 7);
     const newer = previousMonth(current);
     renderApp('/', {
@@ -2052,7 +2059,10 @@ describe('monthly balances', () => {
   test('asks before replacing a balance, and refuses a negative one', async () => {
     renderApp('/cash-flow', { monthlyBalances: [{ month, startBalance: 500 }] });
     fireEvent.click(await screen.findByRole('button', { name: '+ Set bank balance' }));
-    const amount = await screen.findByLabelText(/Bank balance at start/);
+    // On the month's last day the form offers its end first.
+    const start = screen.queryByRole('radio', { name: /Month start/, hidden: true });
+    if (start) fireEvent.click(start);
+    const amount = await screen.findByLabelText(/Bank balance at the start of/);
     const save = screen.getByRole('button', { name: 'Save opening balance', hidden: true });
     fireEvent.change(amount, { target: { value: '-1' } });
     expect(save).toHaveProperty('disabled', true);

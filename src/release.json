@@ -1,7 +1,10 @@
 {
-  "version": "1.63.0",
-  "released": "2026-12-27",
+  "version": "1.64.0",
+  "released": "2026-12-31",
   "notes": [
+    "Set bank balance takes what's left at month end, keeps the opening balance, and shows how unrecorded spending is worked out",
+    "Your tracker opens almost at once on a device you've used before, while it checks for changes in the background",
+    "A family member's tracker opens in about half the time",
     "Retirement and net worth predictions use your average investing over the last 12 months, so they no longer drop every 1 April",
     "An app left open overnight moves on to the new day by itself, and adds the investments scheduled for it",
     "Income shows last year until the new financial year has a full month of income",
@@ -10,9 +13,6 @@
     "Text size: choose Standard, Large or Largest in Settings › Appearance, and the smallest text is larger for everyone",
     "Pop-up panels are solid and easier to read in light mode",
     "Wealth's Investments, Retirement, Loans and Insurance tabs stay in one place under the title",
-    "An investment with one holding shows its figures once, with Update, Add and Withdraw right below",
-    "The search box stays still while you type",
-    "Yearly budget: a new plan fills itself in from your policies, regular payments and spending, and a saved one offers what it's missing",
-    "Your bank balance now shows on Home, Money, Wealth and the emergency summary"
+    "An investment with one holding shows its figures once, with Update, Add and Withdraw right below"
   ]
 }

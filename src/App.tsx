@@ -1,9 +1,10 @@
+import type { User } from 'firebase/auth';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { plainError } from './data/errors';
 import type { TrackerRepository } from './data/repository';
 import { rememberMembership } from './data/membershipMemory';
-import type { VaultAccess, VaultGate } from './data/vaultTypes';
+import type { VaultAccess, VaultGate, VaultMembership, VaultReads } from './data/vaultTypes';
 import { SignIn } from './features/auth/SignIn';
 import release from './release.json';
 import { installErrorReporting } from './ui/errorSink';
@@ -83,6 +84,30 @@ type Session =
 const REMOVED_MESSAGE =
   'Your access to this family tracker was removed. Sign in again to start your own tracker.';
 
+type Database = Awaited<ReturnType<typeof loadDatabase>>;
+
+function accountFor(
+  firebase: Database,
+  user: User,
+  membership: VaultMembership,
+  access: Extract<VaultAccess, { status: 'open' }>,
+  signOut: () => void,
+): Account {
+  return {
+    name: user.displayName ?? user.email ?? 'You',
+    email: user.email ?? '',
+    role: membership.role,
+    ...(user.photoURL ? { photo: user.photoURL } : {}),
+    signOut,
+    deleteAccount: (clearMemberData: () => Promise<void>) =>
+      firebase.deleteAccount(user, membership, clearMemberData),
+    sendFeedback: (kind: FeedbackKind, text: string) =>
+      firebase.sendFeedback({ kind, text, version: release.version, day: localDate() }),
+    security: access.tools,
+    ...(access.owner ? { family: firebase.familyAccess(user.uid, access.owner) } : {}),
+  };
+}
+
 /** Firebase loads on demand, so the preview and tests never touch it. */
 function useFirebaseSession(): Session {
   const [session, setSession] = useState<Session>({ status: 'loading' });
@@ -124,19 +149,96 @@ function useFirebaseSession(): Session {
           loadAhead();
           return;
         }
-        setSession({ status: 'loading' });
-        const start = async () => {
+        let tries = 0;
+        const open = async (fromDevice: boolean) => {
+          tries += 1;
+          const thisTry = tries;
+          // Opening again, such as when the keys changed elsewhere, leaves the first one behind.
+          const latest = () => current() && thisTry === tries;
+          setSession({ status: 'loading' });
+          try {
+            await start(latest, fromDevice);
+          } catch (error) {
+            if (!latest()) return;
+            const message = plainError(
+              error,
+              'Your tracker could not be opened. Please try again.',
+            );
+            setSession({ status: 'signed-out', signIn, error: message });
+          }
+        };
+        const start = async (latest: () => boolean, fromDevice: boolean) => {
           const { firebase, Shell } = await loadTracker();
-          if (!current()) return;
+          if (!latest()) return;
           const onSignOut = () => void firebase.signOutUser();
           const removed = () => {
             farewell = REMOVED_MESSAGE;
             onSignOut();
           };
-          const membership = await firebase.resolveMembership(user);
-          if (!current()) return;
+          const unlock = async (
+            membership: VaultMembership,
+            reads: VaultReads,
+            confirmed?: Promise<void>,
+          ) => {
+            const onAccess = (access: VaultAccess) => {
+              if (!latest()) return;
+              if (access.status === 'waiting') {
+                setSession({ status: 'waiting', access, onAccess, onSignOut });
+                return;
+              }
+              setSession({
+                status: 'ready',
+                Shell,
+                repository: firebase.createFirestoreRepository(
+                  membership.householdId,
+                  access.codec,
+                  confirmed,
+                ),
+                account: accountFor(firebase, user, membership, access, onSignOut),
+              });
+            };
+            const opened = await firebase.openVault(user, membership, reads);
+            if (!latest()) return;
+            if ('access' in opened) onAccess(opened.access);
+            else {
+              const onStartOver = () => void open(false);
+              setSession({ status: 'locked', gate: opened.gate, onAccess, onSignOut, onStartOver });
+            }
+          };
+
+          const answers = firebase.askForKeys(user);
+          const belongs = firebase.resolveMembership(user, answers);
+          // Waited for below, by which time it may already have failed.
+          belongs.catch(() => undefined);
+          const copy = fromDevice ? await firebase.keysOnDevice(user) : null;
+          if (!latest()) return;
+          if (copy) {
+            // An owner's tracker opens with the keys kept here, while the server checks they're
+            // still right. If not, or they've joined someone else's tracker, it opens again.
+            const confirmed = belongs
+              .then(
+                async ({ householdId }) =>
+                  householdId === user.uid && (await firebase.copyIsCurrent(copy, answers)),
+              )
+              .catch(() => false)
+              .then((unchanged) => {
+                if (unchanged) return;
+                if (latest()) void open(false);
+                throw new Error('Your tracker changed on another device. Please try again.');
+              });
+            // Only a save waits for this, and there may not be one.
+            confirmed.catch(() => undefined);
+            const own = { householdId: user.uid, role: 'owner' as const };
+            const opened = await unlock(own, firebase.readsFromDevice(user, copy), confirmed).then(
+              () => true,
+              () => false,
+            );
+            if (opened || !latest()) return;
+          }
+          const membership = await belongs;
+          if (!latest()) return;
           const { householdId, role } = membership;
-          const wasMember = rememberMembership(user.uid, role !== 'owner');
+          const wasMember = rememberMembership(user.uid, role === 'owner' ? null : householdId);
           // Removed while the app was closed. Signing in again starts their own tracker.
           if (wasMember && role === 'owner') {
             removed();
@@ -145,44 +247,9 @@ function useFirebaseSession(): Session {
           stopMembership?.();
           stopMembership =
             role === 'owner' ? undefined : firebase.onMembershipRemoved(user, removed);
-          const onAccess = (access: VaultAccess) => {
-            if (!current()) return;
-            if (access.status === 'waiting') {
-              setSession({ status: 'waiting', access, onAccess, onSignOut });
-              return;
-            }
-            setSession({
-              status: 'ready',
-              Shell,
-              repository: firebase.createFirestoreRepository(householdId, access.codec),
-              account: {
-                name: user.displayName ?? user.email ?? 'You',
-                email: user.email ?? '',
-                role,
-                ...(user.photoURL ? { photo: user.photoURL } : {}),
-                signOut: onSignOut,
-                deleteAccount: (clearMemberData: () => Promise<void>) =>
-                  firebase.deleteAccount(user, membership, clearMemberData),
-                sendFeedback: (kind: FeedbackKind, text: string) =>
-                  firebase.sendFeedback({ kind, text, version: release.version, day: localDate() }),
-                security: access.tools,
-                ...(access.owner ? { family: firebase.familyAccess(user.uid, access.owner) } : {}),
-              },
-            });
-          };
-          const opened = await firebase.openVault(user, membership);
-          if (!current()) return;
-          if ('access' in opened) onAccess(opened.access);
-          else {
-            const onStartOver = () => void start();
-            setSession({ status: 'locked', gate: opened.gate, onAccess, onSignOut, onStartOver });
-          }
+          await unlock(membership, answers);
         };
-        start().catch((error: unknown) => {
-          if (!current()) return;
-          const message = plainError(error, 'Your tracker could not be opened. Please try again.');
-          setSession({ status: 'signed-out', signIn, error: message });
-        });
+        void open(true);
       });
     });
     return () => {

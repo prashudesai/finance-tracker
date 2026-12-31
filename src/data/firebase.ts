@@ -10,7 +10,6 @@ import {
   doc,
   collection,
   deleteDoc,
-  getDoc,
   getDocs,
   query,
   setDoc,
@@ -28,8 +27,9 @@ import { firestoreRepository } from './firestoreRepository';
 import { invitationOrOffline } from './membershipMemory';
 import { deleteHousehold, deleteKeyring, deleteMemberKeys } from './deleteData';
 import { forgetOnDevice } from './deviceKey';
+import { askServer, type DeviceCopy, deviceCopy, readsFrom, type ServerAnswers } from './opening';
 import { startVault, watchMembership } from './vault';
-import type { OwnerTools, VaultMembership } from './vaultTypes';
+import type { OwnerTools, VaultMembership, VaultReads } from './vaultTypes';
 
 // The local cache gives offline reads, queued writes and multi-tab sync.
 const db = initializeFirestore(app, {
@@ -56,8 +56,13 @@ export const sendFeedback = (message: {
 export const onMembershipRemoved = (user: User, onRemoved: () => void) =>
   watchMembership(db, user.email?.toLowerCase() ?? '', onRemoved);
 
-export const openVault = (user: User, membership: VaultMembership) =>
-  startVault(db, { uid: user.uid, email: user.email?.toLowerCase() ?? '' }, membership);
+export { copyIsCurrent } from './opening';
+export const askForKeys = (user: User) => askServer(db, user.uid, user.email?.toLowerCase());
+export const keysOnDevice = (user: User) => deviceCopy(db, user.uid);
+export const readsFromDevice = (user: User, copy: DeviceCopy) => readsFrom(user.uid, copy);
+
+export const openVault = (user: User, membership: VaultMembership, reads?: VaultReads) =>
+  startVault(db, { uid: user.uid, email: user.email?.toLowerCase() ?? '' }, membership, reads);
 
 export interface Membership {
   householdId: string;
@@ -65,11 +70,14 @@ export interface Membership {
 }
 
 /** An accepted invite joins that household. Otherwise each user owns their own. */
-export async function resolveMembership(user: User): Promise<Membership> {
+export async function resolveMembership(
+  user: User,
+  { invitation }: Pick<ServerAnswers, 'invitation'>,
+): Promise<Membership> {
   const email = user.email?.toLowerCase();
-  if (email) {
+  if (email && invitation) {
     const invite = doc(db, 'memberships', email);
-    const data = (await invitationOrOffline(user.uid, () => getDoc(invite)))?.data();
+    const data = (await invitationOrOffline(user.uid, () => invitation))?.data();
     if (data?.accepted === true) return { householdId: data.householdId, role: data.role };
     if (data && window.confirm(`Join a shared family tracker as ${data.role}?`)) {
       await updateDoc(invite, { accepted: true });
@@ -136,5 +144,8 @@ export async function deleteAccount(
   await signOut(auth);
 }
 
-export const createFirestoreRepository = (householdId: string, codec: RecordCodec) =>
-  firestoreRepository(db, householdId, codec);
+export const createFirestoreRepository = (
+  householdId: string,
+  codec: RecordCodec,
+  confirmed?: Promise<void>,
+) => firestoreRepository(db, householdId, codec, confirmed);

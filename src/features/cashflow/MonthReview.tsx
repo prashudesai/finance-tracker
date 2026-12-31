@@ -7,7 +7,7 @@ import {
 } from '../../domain/analytics/houseExpense';
 import { investedFromIncome, withdrawnToBank, borrowedToBank } from '../../domain/analytics/flows';
 import { holdingLabel } from '../../domain/analytics/positions';
-import { isMonthEnd, monthReviewStatus } from '../../domain/analytics/reviews';
+import { canCloseMonth, monthReviewStatus } from '../../domain/analytics/reviews';
 import { bankGap } from '../../domain/bankGap';
 import { reviewWrites } from '../../domain/monthReviews';
 import { holdingContributions } from '../../domain/holdings';
@@ -15,7 +15,7 @@ import { useTracker } from '../../store/tracker';
 import { formatDay, formatMoney, formatMonth, localDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal';
 import ui from '../../ui/ui.module.css';
-import { BalanceForm } from './MonthlyBalances';
+import { BalanceForm } from './BalanceForm';
 import { BankGapPrompt } from './BankGapPrompt';
 
 export function MonthReview({
@@ -45,8 +45,7 @@ export function MonthReview({
   const status = monthReviewStatus(data, month);
   const today = localDate();
   const current = today.slice(0, 7);
-  // A month can only be closed on its last day or later.
-  const closable = month < current || (month === current && isMonthEnd(today));
+  const closable = canCloseMonth(month, today);
   const needsOpening = close.opening === null && month <= current;
   const needsClosing = !needsOpening && close.closing === null && closable;
   const entries = data.holdings.flatMap((holding) =>
@@ -97,9 +96,11 @@ export function MonthReview({
               <span className={ui.amount}>
                 {value !== null
                   ? formatMoney(Number(value))
-                  : label === 'Opening balance'
-                    ? 'Not set'
-                    : 'At month end'}
+                  : label !== 'Opening balance' && !closable
+                    ? 'At month end'
+                    : label === 'Unrecorded house expense'
+                      ? 'Needs both balances'
+                      : 'Not set'}
               </span>
             </li>
           ))}

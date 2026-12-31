@@ -18,11 +18,16 @@ function stripUndefined(value: object) {
 
 const isSealed = (stored: object): stored is SealedRecord => 'c' in stored;
 
-/** Every record passes through `codec`, so the database only sees locked data. */
+/**
+ * Every record passes through `codec`, so the database only sees locked data. Saves wait for
+ * `confirmed`: a tracker opened with this device's copy of its keys saves nothing until the
+ * server has agreed they're still the right ones.
+ */
 export function firestoreRepository(
   db: Firestore,
   householdId: string,
   codec: RecordCodec,
+  confirmed?: Promise<void>,
 ): TrackerRepository {
   const path = (name: CollectionName) => `households/${householdId}/${name}`;
   return {
@@ -65,6 +70,7 @@ export function firestoreRepository(
     flush: () => waitForPendingWrites(db),
     /** Sent in batches, so a large restore stays within Firestore's request limits. */
     async commit(writes) {
+      await confirmed;
       const sealed = await Promise.all(
         writes.map(async (write) => {
           const id = await codec.documentId(write.collection, write.id);

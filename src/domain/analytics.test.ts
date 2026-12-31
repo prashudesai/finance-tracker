@@ -19,6 +19,7 @@ import {
   netWorth,
 } from './analytics/netWorth';
 import {
+  checkClosing,
   closeMonth,
   fullHouseExpense,
   houseExpenses,
@@ -465,6 +466,18 @@ describe('house expense from the bank balances', () => {
       unrecorded: 10_000,
     });
     expect(monthCloser(withdrawn)('2026-10').unrecorded).toBe(10_000);
+  });
+
+  test('a closing balance is checked against the opening one and everything that moved', () => {
+    const open = october({
+      withdrawals: [{ id: 'w', holdingId: 'fund', date: '2026-10-20', amount: 3_00_000 }],
+      monthlyBalances: [{ month: '2026-10', startBalance: 50_000 }],
+    });
+    const sums = { opening: 50_000, moved: 3_40_000, expected: 3_90_000 };
+    expect(checkClosing(open, '2026-10', 3_80_000)).toEqual({ ...sums, unrecorded: 10_000 });
+    expect(checkClosing(open, '2026-10', 3_95_000)).toEqual({ ...sums, unrecorded: -5_000 });
+    expect(checkClosing(open, '2026-10', null)).toEqual({ ...sums, unrecorded: null });
+    expect(checkClosing({ ...open, monthlyBalances: [] }, '2026-10', 3_80_000)).toBeNull();
   });
 
   test('a new holding paid from the bank counts as invested, not as unrecorded spending', () => {

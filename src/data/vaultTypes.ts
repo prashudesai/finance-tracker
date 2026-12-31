@@ -1,4 +1,4 @@
-import { type RecordCodec } from './crypto';
+import type { Keyring, LockedHouseholdSecret, RecordCodec } from './crypto';
 
 export interface VaultUser {
   uid: string;
@@ -8,6 +8,23 @@ export interface VaultUser {
 export interface VaultMembership {
   householdId: string;
   role: 'owner' | 'editor' | 'viewer';
+}
+
+/** The household's keys, locked to one member. */
+export interface MemberKey {
+  email: string;
+  publicKey: JsonWebKey;
+  locked: LockedHouseholdSecret;
+}
+
+/** Keys read before unlocking starts, so it doesn't wait for one before asking for the next. */
+export interface VaultReads {
+  /** Whose keys were read, or null when that wasn't known yet. */
+  householdId: string | null;
+  keyring: Promise<Keyring | undefined>;
+  keys: Promise<MemberKey | undefined> | null;
+  /** This device's own copy, so Face ID can unlock with it rather than ask the server. */
+  onDevice: boolean;
 }
 
 /** Someone waiting for the owner to share the household's keys. */

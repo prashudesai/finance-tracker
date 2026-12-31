@@ -31,7 +31,12 @@ export function toBase64(bytes: Uint8Array) {
 }
 
 export function fromBase64(text: string) {
-  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+  // A plain loop: `Uint8Array.from` with a function took over ten times as long, which showed
+  // when opening thousands of records.
+  const plain = atob(text);
+  const bytes = new Uint8Array(plain.length);
+  for (let at = 0; at < plain.length; at += 1) bytes[at] = plain.charCodeAt(at);
+  return bytes;
 }
 
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));

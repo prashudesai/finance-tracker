@@ -33,6 +33,10 @@ export function monthReviewStatus(data: TrackerData, month: string) {
 /** Things that need a look, shown as the dashboard's attention bar. */
 export const isMonthEnd = (today: string) => today === lastDayOfMonth(today.slice(0, 7));
 
+/** A month can only be closed on its last day or later. */
+export const canCloseMonth = (month: string, today: string) =>
+  month < today.slice(0, 7) || (month === today.slice(0, 7) && isMonthEnd(today));
+
 /** Months missing a balance or a review, newest first. */
 export function monthsToReview(household: TrackerData, today: string) {
   const current = today.slice(0, 7);

@@ -1,0 +1,43 @@
+/* The working under the amount: tight lines, so Save stays in view on a short phone. */
+.working {
+  display: grid;
+  gap: 6px;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.working > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.working dt {
+  color: var(--muted);
+  font-size: max(0.85rem, var(--text-min));
+}
+
+.working dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The answer, once there's an amount to compare. */
+.working > .result {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.result dt {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}

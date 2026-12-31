@@ -75,9 +75,9 @@ function BalanceExplainer() {
         its unrecorded house expense once the closing balance is in, and what was invested from the
         bank. Loan EMIs are shown apart from spending, as they pay off debt; EMIs for something
         bought on EMI, marked as a lifestyle EMI on the loan, count as spending. PF and NPS come out
-        of salary before it's paid, so they aren't taken off. Opening bank balances aren't included.
-        Family members' personal income follows the selected profile, and household expenses stay
-        shared.
+        of salary before it's paid, so they aren't taken off. The opening bank balance isn't part of
+        what's left over, but it is counted when unrecorded spending is worked out. Family members'
+        personal income follows the selected profile, and household expenses stay shared.
       </p>
     </details>
   );
@@ -89,8 +89,8 @@ function BalanceNote() {
     <p className={ui.caption} style={{ margin: 0 }}>
       Income recorded this month, less spending, loan EMIs and part payments, its unrecorded house
       expense once the closing balance is in, and what was invested from the bank. PF and NPS come
-      out of salary before it's paid, so they aren't taken off. Opening bank balances aren't
-      included.
+      out of salary before it's paid, so they aren't taken off. The opening bank balance isn't part
+      of what's left over, but it is counted when unrecorded spending is worked out.
     </p>
   );
 }

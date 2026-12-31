@@ -8,126 +8,16 @@ import {
 import { closeMonth } from '../../domain/analytics/houseExpense';
 import { bankBalances } from '../../domain/analytics/netWorth';
 import { financialYearLabel, financialYearStart, nextMonth } from '../../domain/calendar';
-import { recordId } from '../../data/repository';
 import { useSaveSettings, useSettings, useTracker } from '../../store/tracker';
 import { Field } from '../../ui/Field';
 import { formatMoney, formatMonth, localDate } from '../../ui/format';
 import { useFollowing } from '../../ui/today';
 import { Modal } from '../../ui/Modal';
-import { MoneyInput } from '../../ui/MoneyInput';
 import ui from '../../ui/ui.module.css';
 import { useIsPhone } from '../../ui/useIsPhone';
 import { SortHeader, useSort, type SortValue } from '../../ui/useSort';
+import { BalanceForm } from './BalanceForm';
 import styles from './MonthlyBalances.module.css';
-
-/** With `closing`, the amount is that month's closing balance, which opens the next month. */
-export function BalanceForm({
-  month,
-  closing = false,
-  onDone,
-}: {
-  month: string;
-  closing?: boolean;
-  onDone: () => void;
-}) {
-  const commit = useTracker((state) => state.commit);
-  const balances = useTracker((state) => state.data.monthlyBalances);
-  const startingBalance = (key: string) => balances.find((row) => row.month === key)?.startBalance;
-  const target = closing ? nextMonth(month) : month;
-  const opening = startingBalance(target);
-  const [selected, setSelected] = useState(target);
-  const [amount, setAmount] = useState(opening === undefined ? '' : String(opening));
-  const value = Number(amount);
-  const valid = amount !== '' && Number.isFinite(value) && value >= 0;
-
-  return (
-    <form
-      className={ui.form}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!valid) return;
-        if (
-          startingBalance(selected) !== undefined &&
-          !window.confirm(
-            `A bank balance already exists for ${formatMonth(selected)}. Update the same record?`,
-          )
-        ) {
-          return;
-        }
-        const row = { month: selected, startBalance: value };
-        commit([
-          {
-            type: 'set',
-            collection: 'monthlyBalances',
-            id: recordId.monthlyBalance(row),
-            value: row,
-          },
-        ]);
-        onDone();
-      }}
-    >
-      {closing ? null : (
-        <Field label="Month">
-          <input
-            onChange={(event) => {
-              const existing = startingBalance(event.target.value);
-              setSelected(event.target.value);
-              setAmount(existing === undefined ? '' : String(existing));
-            }}
-            type="month"
-            value={selected}
-          />
-        </Field>
-      )}
-      <Field
-        error={amount !== '' && !valid ? 'Enter a bank balance of zero or more.' : undefined}
-        label={
-          closing
-            ? `Bank balance at the end of ${formatMonth(month)} (₹)`
-            : 'Bank balance at start of selected month (₹)'
-        }
-      >
-        <MoneyInput onValue={setAmount} placeholder="50,000" value={amount} />
-      </Field>
-      <div className={ui.formActions}>
-        <button className={ui.button} disabled={!valid} type="submit">
-          {closing ? 'Save closing balance' : 'Save opening balance'}
-        </button>
-      </div>
-      {closing ? (
-        <p className={ui.caption}>This also becomes {formatMonth(target)}'s opening balance.</p>
-      ) : null}
-      <details className={ui.fold}>
-        <summary>How is the monthly balance calculated?</summary>
-        <div className={ui.caption}>
-          <p>
-            Calculated balance = opening balance + recorded income − recorded expenses − invested
-            from the bank + money back from investments + loans paid into the bank.
-          </p>
-          <p>
-            Invested from the bank is every savings contribution paid from the bank, PMS and PPF
-            included, and any new investment marked as paid from the bank. PF and NPS come out of
-            salary before it's paid, so they aren't deducted.
-          </p>
-          <p>
-            Money back from investments, such as a withdrawal or a matured FD, and a loan marked as
-            paid into the bank add to the balance without counting as income.
-          </p>
-          <p>
-            If the closing balance is lower than the calculated balance, the difference is house
-            expense: spending that wasn't recorded. It counts as an expense on the dashboard, in
-            Analytics and in your goals, and shrinks if you add a forgotten expense later.
-          </p>
-          <p>
-            Enter a bank balance once, at the start of a month. It's also the previous month's
-            closing balance: November 1 opening is October 31 closing. When you first start, older
-            months don't need an opening balance. Don't enter the same expenses twice.
-          </p>
-        </div>
-      </details>
-    </form>
-  );
-}
 
 const NEGATIVE_NOTE = 'Negative difference: review balances or missing income.';
 

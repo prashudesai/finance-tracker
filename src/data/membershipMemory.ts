@@ -1,10 +1,13 @@
 const memberFlag = (uid: string) => `finance-family-member:${uid}`;
 
-/** Remembers someone is a family member, so a removal is noticed on their next visit. */
-export function rememberMembership(uid: string, member: boolean) {
+/**
+ * Remembers whose household a family member belongs to, so a removal is noticed on their next
+ * visit, and their keys can be asked for straight away. Null for someone with their own tracker.
+ */
+export function rememberMembership(uid: string, householdId: string | null) {
   try {
     const was = localStorage.getItem(memberFlag(uid)) !== null;
-    if (member) localStorage.setItem(memberFlag(uid), '1');
+    if (householdId !== null) localStorage.setItem(memberFlag(uid), householdId);
     else localStorage.removeItem(memberFlag(uid));
     return was;
   } catch {
@@ -12,12 +15,25 @@ export function rememberMembership(uid: string, member: boolean) {
   }
 }
 
-function knownMember(uid: string) {
+/** Whether someone was a family member on their last visit here. */
+export function knownMember(uid: string) {
   try {
     return localStorage.getItem(memberFlag(uid)) !== null;
   } catch {
     // Can't tell, so don't assume the tracker is their own.
     return true;
+  }
+}
+
+/** Versions before 1.64 noted only that someone was a member, as this. */
+const HOUSEHOLD_UNKNOWN = '1';
+
+export function memberHousehold(uid: string) {
+  try {
+    const noted = localStorage.getItem(memberFlag(uid));
+    return noted === HOUSEHOLD_UNKNOWN ? null : noted;
+  } catch {
+    return null;
   }
 }
 

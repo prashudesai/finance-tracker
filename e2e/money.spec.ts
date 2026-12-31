@@ -80,3 +80,30 @@ test('unrecorded spending is counted once, through review and a forgotten expens
   expect(later.unrecorded).toBe(before.unrecorded - 5_000);
   expect(later.balance).toBe(before.balance);
 });
+
+test('what is left at month end goes in as the closing balance, with its working', async ({
+  page,
+  isMobile,
+}) => {
+  const month = lastMonth();
+  await page.goto('/cash-flow');
+  await pickMonth(page, isMobile, month);
+  const { unrecorded } = await figures(page);
+  const card = page.locator('#balances');
+  const opening = (await card.innerText()).match(/opening balance\s*(₹[\d,]+)/i)?.[1] ?? 'none';
+  await card.getByRole('button', { name: '+ Set bank balance' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Set bank balance' });
+  await expect(dialog.getByRole('radio', { name: /Month end/ })).toBeChecked();
+  const working = dialog.getByLabel('How it adds up');
+  await expect(working).toContainText(`Opening balance${opening}`);
+  const amount = dialog.getByLabel(/Bank balance at the end of/);
+  const left = rupees(await amount.inputValue());
+  await amount.fill(String(left - 1_000));
+  await expect(working).toContainText(
+    `Unrecorded spending₹${(unrecorded + 1_000).toLocaleString('en-IN')}`,
+  );
+  page.once('dialog', (ask) => void ask.accept());
+  await dialog.getByRole('button', { name: 'Save closing balance' }).click();
+  await expect(card).toContainText(opening);
+  await expect.poll(async () => (await figures(page)).unrecorded).toBe(unrecorded + 1_000);
+});

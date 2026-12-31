@@ -43,6 +43,23 @@ export const closeMonth = (data: TrackerData, month: string) => {
   return monthClose(records, month, netOutgoing(records)(month));
 };
 
+/**
+ * How a month's closing balance would add up, to show while it's typed: what the month opened
+ * with, what the records say moved, and so what should be left. `unrecorded` is what's missing
+ * from that, negative when there's more than expected, and null until there's an amount. Null
+ * without an opening balance, as nothing can be worked out.
+ */
+export function checkClosing(data: TrackerData, month: string, closing: number | null) {
+  const { opening, available } = closeMonth(data, month);
+  if (opening === null) return null;
+  return {
+    opening,
+    moved: roundMoney(available - opening),
+    expected: roundMoney(available),
+    unrecorded: closing === null ? null : roundMoney(available - closing),
+  };
+}
+
 /** Each month's figures from one pass over the records, for work across many months. */
 export function monthCloser(data: TrackerData): (month: string) => MonthClose {
   const records = forClosing(data);
