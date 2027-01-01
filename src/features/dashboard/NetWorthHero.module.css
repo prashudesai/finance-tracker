@@ -162,6 +162,13 @@
   }
 }
 
+/* The narrowest phones: slimmer range buttons, so the title stays on one line at any text size. */
+@media (max-width: 340px) {
+  .range {
+    padding-inline: 6px;
+  }
+}
+
 /* Touch screens: the range buttons and the own and owe links take a finger-sized tap. */
 @media (pointer: coarse) {
   .range,

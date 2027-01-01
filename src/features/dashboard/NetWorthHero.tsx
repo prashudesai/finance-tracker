@@ -10,6 +10,7 @@ import styles from './NetWorthHero.module.css';
 
 const RANGES = [
   { key: '1M', label: '1M', months: 2, words: 'in 1 month' },
+  { key: '3M', label: '3M', months: 4, words: 'in 3 months' },
   { key: '6M', label: '6M', months: 7, words: 'in 6 months' },
   { key: '1Y', label: '1Y', months: 13, words: 'in a year' },
   { key: 'All', label: 'All', months: 600, words: '' },

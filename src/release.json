@@ -1,7 +1,8 @@
 {
-  "version": "1.66.1",
+  "version": "1.67.0",
   "released": "2027-01-01",
   "notes": [
+    "Net worth on Home has a 3 month view, between 1 month and 6 months",
     "Home shows the same amount left this month as Money, counting your bank balance, so a large investment no longer reads as short",
     "Left so far this month starts from your bank balance, so money you took out or borrowed counts, last month's included",
     "A gold, personal or other loan goes to your bank balance by itself, and the loan form asks where the money went",
@@ -12,7 +13,6 @@
     "Your tracker opens almost at once on a device you've used before, while it checks for changes in the background",
     "A family member's tracker opens in about half the time",
     "Retirement and net worth predictions use your average investing over the last 12 months, so they no longer drop every 1 April",
-    "An app left open overnight moves on to the new day by itself, and adds the investments scheduled for it",
-    "Income shows last year until the new financial year has a full month of income"
+    "An app left open overnight moves on to the new day by itself, and adds the investments scheduled for it"
   ]
 }
