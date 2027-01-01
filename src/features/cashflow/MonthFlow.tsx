@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
+import { leftInMonth } from '../../domain/analytics/netWorth';
 import { nextMonth, previousMonth } from '../../domain/calendar';
 import { formatMoney, formatMonth, formatShortMonth } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
@@ -94,9 +95,8 @@ export function MonthFlow({
   const share = (amount: number) => (income > 0 ? amount / income : 0);
   const percent = (amount: number) => `${Math.round(share(amount) * 100)}%`;
   const total = Math.max(income + returned + borrowed, spent + repaid + unrecorded + invested, 1);
-  const left = bank ?? balance;
-  // The bank never shows below zero, so more going out than it held is said in words.
-  const short = started !== null && bank === 0 ? Math.max(0, -(started + balance)) : 0;
+  // More going out than the bank held is said in words, as the bank never shows below zero.
+  const { left, short } = leftInMonth({ started, now: bank }, balance);
   const cameIn = [
     ...(income > 0 ? [`${formatMoney(income)} income`] : []),
     ...(returned > 0 ? [`${formatMoney(returned)} from investments`] : []),

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { investedFromIncome, withdrawnToBank, borrowedToBank } from '../../domain/analytics/flows';
 import { isAnyHouseExpense } from '../../domain/analytics/houseExpense';
-import { bankBalances } from '../../domain/analytics/netWorth';
+import { monthBank, NO_BANK } from '../../domain/analytics/netWorth';
 import { isMonthEnd, monthsToReview } from '../../domain/analytics/reviews';
 import { isRepayment, repaymentsByMonth } from '../../domain/analytics/repayments';
 import { previousMonth } from '../../domain/calendar';
@@ -213,11 +213,10 @@ export function CashFlowPage() {
   const returned = withdrawnToBank(data).get(month) ?? 0;
   const borrowed = borrowedToBank(data).get(month) ?? 0;
   // Money in the bank is the household's, so one person's view leaves it out.
-  const [startedWith, inBank] = useMemo(() => {
-    if (data !== household) return [null, null];
-    const bankAt = bankBalances(household);
-    return [bankAt(previousMonth(month)), bankAt(month)];
-  }, [data, household, month]);
+  const bank = useMemo(
+    () => (data === household ? monthBank(household, month) : NO_BANK),
+    [data, household, month],
+  );
   // The expense list's total adds up the entries it shows.
   const listed = monthTotals(data).get(month)?.expenses ?? 0;
   const loanType = (id: string | undefined) => data.loans.find((loan) => loan.id === id)?.type;
@@ -286,8 +285,8 @@ export function CashFlowPage() {
       <div className={styles.top}>
         {/* One card: the balance, then where the month's money went. */}
         <MonthFlow
-          bank={inBank}
-          started={startedWith}
+          bank={bank.now}
+          started={bank.started}
           {...(data === household ? { onBank: () => scrollToSection('balances') } : {})}
           current={current}
           earliest={months.at(-1) ?? current}

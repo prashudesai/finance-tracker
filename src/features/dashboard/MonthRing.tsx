@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { FigureChange } from '../../domain/analytics';
+import { leftInMonth, type MonthBank } from '../../domain/analytics/netWorth';
 import { formatAmount, formatMoney, formatMonth } from '../../ui/format';
 import ui from '../../ui/ui.module.css';
 import styles from './Home.module.css';
@@ -9,8 +10,9 @@ const R = 38;
 const C = 2 * Math.PI * R;
 
 /**
- * This month so far: what's left in the middle of a ring, with spending, loan EMIs and investing
- * around it, and the figures beside it. Spending shows its change against last month.
+ * This month so far: what's left in the middle of a ring, the same figure as on Money, with
+ * spending, loan EMIs and investing around it. The figures beside it add up to what's left.
+ * Spending shows its change against last month.
  */
 export function MonthRing({
   month,
@@ -20,6 +22,7 @@ export function MonthRing({
   invested,
   returned = 0,
   borrowed = 0,
+  bank,
   spentChange,
 }: {
   month: string;
@@ -31,10 +34,14 @@ export function MonthRing({
   returned?: number;
   /** A loan paid into the bank this month. */
   borrowed?: number;
+  bank: MonthBank;
   spentChange: FigureChange | null;
 }) {
-  const left = income + returned + borrowed - spent - repaid - invested;
-  const whole = Math.max(income + returned + borrowed, spent + repaid + invested, 1);
+  const moneyIn = income + returned + borrowed;
+  const moneyOut = spent + repaid + invested;
+  const started = bank.started ?? 0;
+  const { left, short } = leftInMonth(bank, moneyIn - moneyOut);
+  const whole = Math.max(started + moneyIn, moneyOut, 1);
   const parts = [
     { key: 'spent', amount: spent, color: 'var(--series-expense)' },
     { key: 'emis', amount: repaid, color: 'var(--loss)' },
@@ -49,6 +56,7 @@ export function MonthRing({
   });
   const percent = spentChange ? Math.round(Math.abs(spentChange.change) * 100) : 0;
   const rows = [
+    ...(started > 0 ? [{ label: 'Started with', value: started, color: 'var(--muted)' }] : []),
     { label: 'Income', value: income, color: 'var(--series-income)' },
     { label: 'Spent', value: spent, color: 'var(--series-expense)', change: true },
     { label: 'Loan EMIs', value: repaid, color: 'var(--loss)' },
@@ -87,10 +95,10 @@ export function MonthRing({
             ) : null,
           )}
           <text className={styles.ringLabel} x="48" y="44">
-            {left < 0 ? 'short' : 'left'}
+            {short > 0 || left < 0 ? 'short' : 'left'}
           </text>
           <text className={styles.ringValue} x="48" y="61">
-            <CountUp format={formatAmount} value={Math.abs(left)} />
+            <CountUp format={formatAmount} value={short || Math.abs(left)} />
           </text>
         </svg>
         <dl className={styles.ringRows}>

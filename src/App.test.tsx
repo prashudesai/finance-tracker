@@ -1616,6 +1616,37 @@ test('what is left counts withdrawals and loans, last month’s as well as this 
   );
 });
 
+test('Home and Money say the same is left, with the bank covering a large investment', async () => {
+  const month = localDate().slice(0, 7);
+  const seed = {
+    income: [{ id: 'i', date: `${month}-01`, member: 'A', source: 'Salary', amount: 5_00_000 }],
+    holdings: [fund],
+    contributions: [
+      { id: 'c', holdingId: fund.id, date: `${month}-01`, amount: 80_00_000, automatic: false },
+    ],
+    monthlyBalances: [{ month, startBalance: 84_00_000 }],
+    settings: [{ ...defaultSettings(), onboardingDone: true, familyMembers: ['A', 'B'] }],
+  };
+  const ring = async () => {
+    const region = await screen.findByRole('region', { name: / so far$/ });
+    return [...region.querySelectorAll('svg text')].map((row) => row.textContent);
+  };
+  renderApp('/cash-flow', seed);
+  const summary = within(await screen.findByRole('region', { name: 'Selected month' }));
+  expect(summary.getByText('Left so far this month').parentElement?.textContent).toContain(
+    '₹9,00,000',
+  );
+  cleanup();
+  renderApp('/', seed);
+  expect(await ring()).toEqual(['left', formatAmount(9_00_000)]);
+  const region = within(screen.getByRole('region', { name: / so far$/ }));
+  expect(region.getByText('Started with').closest('div')?.textContent).toContain('₹84,00,000');
+  // The bank is the household's, so one person's view has only their own money in and out.
+  act(() => useTracker.setState({ profile: 'A' }));
+  await waitFor(() => expect(region.queryByText('Started with')).toBeNull());
+  act(() => useTracker.setState({ profile: null }));
+});
+
 test('without a bank balance, or for one person, what is left is the month’s own', async () => {
   const month = localDate().slice(0, 7);
   const seed = {

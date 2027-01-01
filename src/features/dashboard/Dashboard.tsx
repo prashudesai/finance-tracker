@@ -18,6 +18,7 @@ import {
   repaymentsByMonth,
   withoutRepayments,
 } from '../../domain/analytics/repayments';
+import { monthBank, NO_BANK } from '../../domain/analytics/netWorth';
 import { monthlyOverview, overviewTrends } from '../../domain/analytics';
 import { budgetReminders } from '../../domain/budget';
 import { monthlyTrend } from '../../domain/cashflow';
@@ -155,6 +156,11 @@ export function Dashboard({ name = '' }: { name?: string }) {
   const portfolioGain = rows.reduce((sum, row) => sum + row.position.gain, 0);
   const portfolioPaidOut = Math.round(portfolioGain - (portfolioCurrent - portfolioInvested));
 
+  // Money in the bank is the household's, so one person's view leaves it out.
+  const bank = useMemo(
+    () => (data === household ? monthBank(household, month) : NO_BANK),
+    [data, household, month],
+  );
   const invested = investedFromIncome(data);
   // From when tracking began: months before it have no income or spending to compare.
   const since = trackingStart(data) ?? month;
@@ -225,7 +231,7 @@ export function Dashboard({ name = '' }: { name?: string }) {
               { label: 'EMIs', value: splitEmis, color: 'var(--loss)' },
               { label: 'Invested', value: splitInvested, color: 'var(--scenario-base)' },
               {
-                label: 'Left in the bank',
+                label: 'Added to bank',
                 value: Math.max(0, splitLeft),
                 color: 'var(--series-income)',
               },
@@ -475,6 +481,7 @@ export function Dashboard({ name = '' }: { name?: string }) {
           netWorth: <NetWorthHero data={data} today={today} />,
           month: (
             <MonthRing
+              bank={bank}
               income={overview.close.income}
               invested={invested.get(month) ?? 0}
               month={month}

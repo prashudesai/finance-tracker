@@ -59,6 +59,32 @@ export function bankBalances(data: TrackerData): (month: string) => number | nul
   };
 }
 
+/** The bank balance a month started with, and what's in the bank at its end or so far. */
+export interface MonthBank {
+  started: number | null;
+  now: number | null;
+}
+
+/** For one person's view, as money in the bank is the household's. */
+export const NO_BANK: MonthBank = { started: null, now: null };
+
+export function monthBank(data: TrackerData, month: string): MonthBank {
+  const bankAt = bankBalances(data);
+  return { started: bankAt(previousMonth(month)), now: bankAt(month) };
+}
+
+/**
+ * What's left of a month to spend or invest: the money in the bank, which counts what the month
+ * started with. Without a bank balance it's `added`, the month's own money in less money out.
+ * The bank never goes below zero, so `short` is what went out beyond what it held.
+ */
+export function leftInMonth({ started, now }: MonthBank, added: number) {
+  return {
+    left: now ?? added,
+    short: started !== null && now === 0 ? Math.max(0, roundMoney(-(started + added))) : 0,
+  };
+}
+
 export interface NetWorthPoint {
   month: string;
   assets: number;

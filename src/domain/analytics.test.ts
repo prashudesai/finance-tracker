@@ -16,7 +16,10 @@ import {
   balanceYears,
   netWorthHistory,
   bankBalances,
+  leftInMonth,
+  monthBank,
   netWorth,
+  NO_BANK,
 } from './analytics/netWorth';
 import {
   checkClosing,
@@ -100,6 +103,34 @@ test('net worth counts money in the bank, carried forward from the last balance 
   });
   expect(netWorthHistory(records, '2026-02-01').at(-1)?.assets).toBe(4_50_000);
   expect(bankBalances(data({}))('2026-01')).toBeNull();
+});
+
+test('what is left of a month is the bank balance, and short only past what the bank held', () => {
+  const records = data({
+    income: [{ id: 'i', date: '2026-02-01', member: 'A', source: 'Salary', amount: 1_00_000 }],
+    expenses: [
+      {
+        id: 'e',
+        date: '2026-02-03',
+        member: 'A',
+        category: 'Food',
+        amount: 2_50_000,
+        subcategory: '',
+        isAnnual: false,
+      },
+    ],
+    monthlyBalances: [{ month: '2026-01', startBalance: 2_00_000 }],
+  });
+  expect(monthBank(records, '2026-01')).toEqual({ started: 2_00_000, now: 2_00_000 });
+  const bank = monthBank(records, '2026-02');
+  expect(bank).toEqual({ started: 2_00_000, now: 50_000 });
+  // ₹1,50,000 more went out than came in, and the bank covered it.
+  expect(leftInMonth(bank, -1_50_000)).toEqual({ left: 50_000, short: 0 });
+  expect(leftInMonth({ started: 20_000, now: 0 }, -35_000)).toEqual({ left: 0, short: 15_000 });
+  expect(leftInMonth({ started: 20_000, now: 0 }, -20_000)).toEqual({ left: 0, short: 0 });
+  // Without a balance, the month's own money is all there is to go by.
+  expect(monthBank(data({}), '2026-02')).toEqual(NO_BANK);
+  expect(leftInMonth(NO_BANK, -5_000)).toEqual({ left: -5_000, short: 0 });
 });
 
 test('categories rank by value and name retirement kinds', () => {
